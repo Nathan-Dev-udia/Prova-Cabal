@@ -32,6 +32,29 @@ export interface BoardLink {
   fromId: string;
   toId: string;
   label: string;
+  color: string;
+}
+
+export interface PhoneEmailAttachment {
+  id: string;
+  filename: string;
+  title: string;
+  sections: {
+    heading: string;
+    subheading?: string;
+    body: string;
+  }[];
+}
+
+export interface PhoneEmail {
+  id: string;
+  sender: string;
+  subject: string;
+  subtitle: string;
+  time: string;
+  body: string;
+  isRead: boolean;
+  attachments?: PhoneEmailAttachment[];
 }
 
 export type ActiveModal =
@@ -85,6 +108,7 @@ interface GameState {
   caseSummary: string;
   policeReport: string;
   statements: CaseStatement[];
+  phoneEmails: PhoneEmail[];
   collectedClues: CaseClue[];
   timeline: TimelineEvent[];
   infopolRecords: InfopolRecord[];
@@ -111,12 +135,13 @@ interface GameState {
   collectClue: (clue: CaseClue) => void;
   addTimelineEvents: (events: TimelineEvent[]) => void;
   unlockPc: (clue?: CaseClue, timelineEvents?: TimelineEvent[]) => void;
-  recordInfopolMatch: (plate: string) => void;
+  markPhoneEmailRead: (id: string) => void;
+  lookupInfopolPlate: (plate: string) => InfopolRecord | null;
   addBoardCard: (card: BoardCard) => void;
   updateBoardCard: (id: string, patch: Partial<BoardCard>) => void;
   removeBoardCard: (id: string) => void;
-  addBoardLink: (fromId: string, toId: string, label?: string) => void;
-  updateBoardLink: (id: string, label: string) => void;
+  addBoardLink: (fromId: string, toId: string, label?: string, color?: string) => void;
+  updateBoardLink: (id: string, patch: { label?: string; color?: string }) => void;
   removeBoardLink: (id: string) => void;
   setNotepadText: (text: string) => void;
 }
@@ -136,7 +161,11 @@ function mergeTimeline(
   return merged;
 }
 
-export const useGameStore = create<GameState>((set) => ({
+function normalizePlate(value: string): string {
+  return value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+export const useGameStore = create<GameState>((set, get) => ({
   fps: 0,
   sceneName: 'Rua Principal',
   interactionPrompt: null,
@@ -150,6 +179,7 @@ export const useGameStore = create<GameState>((set) => ({
   caseSummary: '',
   policeReport: '',
   statements: [],
+  phoneEmails: [],
   collectedClues: [],
   timeline: [],
   infopolRecords: [],
@@ -171,7 +201,6 @@ export const useGameStore = create<GameState>((set) => ({
       const next = !state.isNotebookOpen;
       return {
         isNotebookOpen: next,
-        isBoardOpen: next ? false : state.isBoardOpen,
         activeModal: next ? null : state.activeModal,
       };
     }),
@@ -179,7 +208,6 @@ export const useGameStore = create<GameState>((set) => ({
   setNotebookOpen: (isNotebookOpen) =>
     set((state) => ({
       isNotebookOpen,
-      isBoardOpen: isNotebookOpen ? false : state.isBoardOpen,
       activeModal: isNotebookOpen ? null : state.activeModal,
     })),
 
@@ -188,7 +216,6 @@ export const useGameStore = create<GameState>((set) => ({
       const next = !state.isBoardOpen;
       return {
         isBoardOpen: next,
-        isNotebookOpen: next ? false : state.isNotebookOpen,
         activeModal: next ? null : state.activeModal,
       };
     }),
@@ -196,7 +223,6 @@ export const useGameStore = create<GameState>((set) => ({
   setBoardOpen: (isBoardOpen) =>
     set((state) => ({
       isBoardOpen,
-      isNotebookOpen: isBoardOpen ? false : state.isNotebookOpen,
       activeModal: isBoardOpen ? null : state.activeModal,
     })),
 
@@ -208,12 +234,49 @@ export const useGameStore = create<GameState>((set) => ({
 
   closeModal: () => set({ activeModal: null }),
 
-  initCase: (data) =>
+  initCase: (data) => {
+    const initialEmails: PhoneEmail[] = [
+      {
+        id: 'case_dossier_email',
+        sender: 'plantao@2dp.pol.gov',
+        subject: 'Caso #01 — Casa 14 (B.O. e Depoimentos)',
+        subtitle: '2ª DP • Plantão Policial',
+        time: '08:09',
+        body: 'Seguem em anexo o Boletim de Ocorrência inicial e os depoimentos colhidos pela equipe.',
+        isRead: false,
+        attachments: [
+          {
+            id: 'doc_bo',
+            filename: 'BO_2010-0842.doc',
+            title: 'Boletim de Ocorrência Nº 2010-0842',
+            sections: [
+              {
+                heading: 'Registro Preliminar',
+                subheading: 'Terça-feira • 07h30 • Rua das Acácias, Casa 14',
+                body: data.policeReport,
+              },
+            ],
+          },
+          {
+            id: 'doc_statements',
+            filename: 'Depoimentos_Caso01.doc',
+            title: 'Depoimentos Colhidos — Caso #01',
+            sections: data.statements.map((stmt) => ({
+              heading: stmt.author,
+              subheading: `${stmt.role} • ${stmt.receivedAt}`,
+              body: `“${stmt.text}”`,
+            })),
+          },
+        ],
+      },
+    ];
+
     set({
       caseTitle: data.title,
       caseSummary: data.summary,
       policeReport: data.policeReport,
       statements: data.statements,
+      phoneEmails: initialEmails,
       timeline: data.initialTimeline,
       infopolRecords: data.infopolRecords,
       infopolClue: data.infopolClue,
@@ -227,7 +290,8 @@ export const useGameStore = create<GameState>((set) => ({
       collectedClues: [],
       activeModal: null,
       pcUnlocked: false,
-    }),
+    });
+  },
 
   collectClue: (clue) =>
     set((state) => {
@@ -260,26 +324,39 @@ export const useGameStore = create<GameState>((set) => ({
       };
     }),
 
-  recordInfopolMatch: (plate) =>
-    set((state) => {
-      const normalized = plate.trim().toUpperCase();
-      const nextQueries = state.infopolQueries.includes(normalized)
-        ? state.infopolQueries
-        : [...state.infopolQueries, normalized];
-      const nextClues =
-        state.infopolClue &&
-        !state.collectedClues.some((c) => c.id === state.infopolClue?.id)
-          ? [...state.collectedClues, state.infopolClue]
-          : state.collectedClues;
-      const nextTimeline = state.infopolTimelineEvent
-        ? mergeTimeline(state.timeline, [state.infopolTimelineEvent])
-        : state.timeline;
-      return {
-        infopolQueries: nextQueries,
-        collectedClues: nextClues,
-        timeline: nextTimeline,
-      };
-    }),
+  markPhoneEmailRead: (id) =>
+    set((state) => ({
+      phoneEmails: state.phoneEmails.map((m) =>
+        m.id === id ? { ...m, isRead: true } : m
+      ),
+    })),
+
+  lookupInfopolPlate: (plate) => {
+    const normalized = normalizePlate(plate);
+    if (!normalized) return null;
+
+    const state = get();
+    const matched = state.infopolRecords.find(
+      (rec) => normalizePlate(rec.plate) === normalized
+    );
+    if (!matched) return null;
+
+    set((prev) => ({
+      infopolQueries: prev.infopolQueries.includes(matched.plate)
+        ? prev.infopolQueries
+        : [...prev.infopolQueries, matched.plate],
+      collectedClues:
+        prev.infopolClue &&
+        !prev.collectedClues.some((c) => c.id === prev.infopolClue?.id)
+          ? [...prev.collectedClues, prev.infopolClue]
+          : prev.collectedClues,
+      timeline: prev.infopolTimelineEvent
+        ? mergeTimeline(prev.timeline, [prev.infopolTimelineEvent])
+        : prev.timeline,
+    }));
+
+    return matched;
+  },
 
   addBoardCard: (card) =>
     set((state) => ({
@@ -301,7 +378,7 @@ export const useGameStore = create<GameState>((set) => ({
       ),
     })),
 
-  addBoardLink: (fromId, toId, label = '') =>
+  addBoardLink: (fromId, toId, label = '', color = '#dc2626') =>
     set((state) => {
       if (fromId === toId) return state;
       const newLink: BoardLink = {
@@ -309,14 +386,21 @@ export const useGameStore = create<GameState>((set) => ({
         fromId,
         toId,
         label: label.trim(),
+        color,
       };
       return { boardLinks: [...state.boardLinks, newLink] };
     }),
 
-  updateBoardLink: (id, label) =>
+  updateBoardLink: (id, patch) =>
     set((state) => ({
       boardLinks: state.boardLinks.map((l) =>
-        l.id === id ? { ...l, label: label.trim() } : l
+        l.id === id
+          ? {
+              ...l,
+              ...(patch.label !== undefined ? { label: patch.label.trim() } : {}),
+              ...(patch.color !== undefined ? { color: patch.color } : {}),
+            }
+          : l
       ),
     })),
 

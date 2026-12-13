@@ -53,6 +53,14 @@ const STICKY_COLORS: Record<
   },
 };
 
+const LINK_COLORS = [
+  { id: 'red', hex: '#dc2626', label: 'Vermelho' },
+  { id: 'yellow', hex: '#eab308', label: 'Amarelo' },
+  { id: 'blue', hex: '#38bdf8', label: 'Azul' },
+  { id: 'green', hex: '#22c55e', label: 'Verde' },
+  { id: 'white', hex: '#e2e8f0', label: 'Branco' },
+] as const;
+
 function getDefaultCardSize(kind: BoardCard['kind']): { w: number; h: number } {
   switch (kind) {
     case 'frame':
@@ -60,13 +68,13 @@ function getDefaultCardSize(kind: BoardCard['kind']): { w: number; h: number } {
     case 'postit':
       return { w: 156, h: 156 };
     case 'unknown':
-      return { w: 154, h: 176 };
+      return { w: 164, h: 196 };
     case 'image':
-      return { w: 224, h: 196 };
+      return { w: 224, h: 210 };
     case 'suspect':
-      return { w: 176, h: 214 };
+      return { w: 186, h: 228 };
     case 'clue':
-      return { w: 216, h: 204 };
+      return { w: 216, h: 228 };
   }
 }
 
@@ -82,6 +90,19 @@ function clampZoom(z: number): number {
   return Math.max(0.25, Math.min(2.0, z));
 }
 
+function CursorIcon() {
+  return (
+    <svg viewBox="0 0 18 18" width="17" height="17" shapeRendering="crispEdges">
+      <polygon
+        points="3,2 3,14 6.5,11 9,16 11,15 8.5,10 13,10"
+        fill="#e6e2d3"
+        stroke="#141712"
+        strokeWidth="1.2"
+      />
+    </svg>
+  );
+}
+
 function SuspectPortrait({ name }: { name: string }) {
   const lower = name.toLowerCase();
   const isSonia = lower.includes('sônia') || lower.includes('sonia');
@@ -93,10 +114,16 @@ function SuspectPortrait({ name }: { name: string }) {
   const tieOrCollar = isCarlos ? '#991b1b' : isSonia ? '#e2e8f0' : '#ca8a04';
 
   return (
-    <svg viewBox="0 0 80 80" width="100%" height="100%" shapeRendering="crispEdges">
+    <svg
+      viewBox="0 0 80 80"
+      width="100%"
+      height="100%"
+      preserveAspectRatio="xMidYMid slice"
+      shapeRendering="crispEdges"
+    >
       <rect x="0" y="0" width="80" height="80" fill={bg} />
-      <rect x="14" y="54" width="52" height="26" fill={outfit} />
-      <rect x="36" y="54" width="8" height="22" fill={tieOrCollar} />
+      <rect x="10" y="54" width="60" height="26" fill={outfit} />
+      <rect x="36" y="54" width="8" height="24" fill={tieOrCollar} />
       <rect x="33" y="45" width="14" height="10" fill="#d9ad8b" />
       <rect x="24" y="18" width="32" height="30" fill="#e2b89b" />
       <rect x="22" y="14" width="36" height="10" fill={hair} />
@@ -114,7 +141,12 @@ function SuspectPortrait({ name }: { name: string }) {
 
 export function InvestigationBoard() {
   const isBoardOpen = useGameStore((s) => s.isBoardOpen);
+  const isNotebookOpen = useGameStore((s) => s.isNotebookOpen);
+  const unreadEmailCount = useGameStore(
+    (s) => s.phoneEmails.filter((m) => !m.isRead).length
+  );
   const setBoardOpen = useGameStore((s) => s.setBoardOpen);
+  const toggleNotebook = useGameStore((s) => s.toggleNotebook);
   const collectedClues = useGameStore((s) => s.collectedClues);
   const statements = useGameStore((s) => s.statements);
   const boardCards = useGameStore((s) => s.boardCards);
@@ -137,6 +169,7 @@ export function InvestigationBoard() {
   const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
 
   const [isLinkMode, setIsLinkMode] = useState(false);
+  const [activeLinkColor, setActiveLinkColor] = useState<string>(LINK_COLORS[0].hex);
   const [linkSourceId, setLinkSourceId] = useState<string | null>(null);
   const [linkPointerWorld, setLinkPointerWorld] = useState<{ x: number; y: number } | null>(null);
 
@@ -401,7 +434,6 @@ export function InvestigationBoard() {
     sourceId: string,
     kind: 'clue' | 'suspect',
     title: string,
-    body: string,
     objectKind?: BoardCard['objectKind']
   ) => {
     if (pinnedSourceIds.has(sourceId)) return;
@@ -412,7 +444,7 @@ export function InvestigationBoard() {
       sourceId,
       kind,
       title,
-      body,
+      body: '',
       color: 'cream',
       x: pos.x,
       y: pos.y,
@@ -432,15 +464,14 @@ export function InvestigationBoard() {
       setLinkPointerWorld(null);
       return;
     }
-    // Immediately create the red connection line between Card A and Card B
-    addBoardLink(linkSourceId, cardId, '');
+    addBoardLink(linkSourceId, cardId, '', activeLinkColor);
     setLinkSourceId(null);
     setLinkPointerWorld(null);
     setIsLinkMode(false);
   };
 
   const commitLinkLabel = (linkId: string) => {
-    updateBoardLink(linkId, editingLinkDraft);
+    updateBoardLink(linkId, { label: editingLinkDraft });
     setEditingLinkId(null);
   };
 
@@ -520,31 +551,14 @@ export function InvestigationBoard() {
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button
-              type="button"
-              onClick={() => setIsNotepadOpen((v) => !v)}
-              className="pp-bevel-btn"
-              style={{
-                padding: '5px 12px',
-                fontSize: 11.5,
-                fontWeight: 700,
-                backgroundColor: isNotepadOpen ? '#5c5228' : '#3b4036',
-                color: '#fef08a',
-              }}
-            >
-              🗒 BLOCO DE NOTAS
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setBoardOpen(false)}
-              className="pp-bevel-btn"
-              style={{ padding: '5px 12px', fontSize: 11.5, fontWeight: 700 }}
-            >
-              FECHAR [ESC / Q]
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setBoardOpen(false)}
+            className="pp-bevel-btn"
+            style={{ padding: '5px 12px', fontSize: 11.5, fontWeight: 700 }}
+          >
+            FECHAR [ESC / Q]
+          </button>
         </div>
 
         {/* Hidden Image File Input */}
@@ -556,7 +570,7 @@ export function InvestigationBoard() {
           onChange={handleImageUpload}
         />
 
-        {/* Main Row: Dark Corkboard Canvas + Optional Docked Bloco de Notas */}
+        {/* Main Row: Dark Corkboard Canvas + Docked Bloco de Notas */}
         <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
           {/* Infinite Corkboard Canvas */}
           <div
@@ -598,15 +612,16 @@ export function InvestigationBoard() {
                   style={{
                     padding: '16px 22px',
                     textAlign: 'center',
-                    maxWidth: 430,
+                    maxWidth: 440,
                     fontSize: 12.5,
                     lineHeight: 1.5,
                     color: '#e6e2d3',
                   }}
                 >
                   Use a barra à esquerda para fixar <strong>Notas Adesivas</strong>,{' '}
-                  <strong>Evidências e Envolvidos</strong>, <strong>Desconhecidos (?)</strong>,{' '}
-                  <strong>Imagens</strong> ou <strong>Áreas</strong>.
+                  <strong>Evidências e Envolvidos no caso</strong>, <strong>Desconhecidos (?)</strong>,{' '}
+                  <strong>Imagens</strong>, <strong>Áreas</strong> ou abrir o{' '}
+                  <strong>Bloco de Notas</strong>.
                 </div>
               </div>
             )}
@@ -623,7 +638,7 @@ export function InvestigationBoard() {
                 height: 1,
               }}
             >
-              {/* Red-String Curved Arrows SVG */}
+              {/* Colored Curved Arrows SVG */}
               <svg
                 style={{
                   position: 'absolute',
@@ -637,16 +652,19 @@ export function InvestigationBoard() {
                 }}
               >
                 <defs>
-                  <marker
-                    id="pp-red-arrow"
-                    markerWidth="8"
-                    markerHeight="8"
-                    refX="6"
-                    refY="3"
-                    orient="auto"
-                  >
-                    <path d="M0,0 L0,6 L7,3 z" fill="#dc2626" />
-                  </marker>
+                  {LINK_COLORS.map((lc) => (
+                    <marker
+                      key={lc.id}
+                      id={`pp-arrow-${lc.id}`}
+                      markerWidth="8"
+                      markerHeight="8"
+                      refX="6"
+                      refY="3"
+                      orient="auto"
+                    >
+                      <path d="M0,0 L0,6 L7,3 z" fill={lc.hex} />
+                    </marker>
+                  ))}
                 </defs>
 
                 {boardLinks.map((link) => {
@@ -661,14 +679,16 @@ export function InvestigationBoard() {
                   const y2 = to.y + tDim.h / 2 + 4000;
                   const mx = (x1 + x2) / 2;
                   const my = (y1 + y2) / 2 - 28;
+                  const colorObj =
+                    LINK_COLORS.find((c) => c.hex === link.color) ?? LINK_COLORS[0];
                   return (
                     <path
                       key={link.id}
                       d={`M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`}
                       fill="none"
-                      stroke="#dc2626"
+                      stroke={colorObj.hex}
                       strokeWidth="2.4"
-                      markerEnd="url(#pp-red-arrow)"
+                      markerEnd={`url(#pp-arrow-${colorObj.id})`}
                     />
                   );
                 })}
@@ -686,7 +706,7 @@ export function InvestigationBoard() {
                       y1={y1}
                       x2={x2}
                       y2={y2}
-                      stroke="#fca5a5"
+                      stroke={activeLinkColor}
                       strokeWidth="2"
                       strokeDasharray="6 4"
                     />
@@ -694,7 +714,7 @@ export function InvestigationBoard() {
                 })()}
               </svg>
 
-              {/* Inline-Editable Link Label Badges */}
+              {/* Inline-Editable Link Label Badges + Color Swatches */}
               {boardLinks.map((link) => {
                 const from = boardCards.find((c) => c.id === link.fromId);
                 const to = boardCards.find((c) => c.id === link.toId);
@@ -704,6 +724,7 @@ export function InvestigationBoard() {
                 const midX = (from.x + fDim.w / 2 + to.x + tDim.w / 2) / 2;
                 const midY = (from.y + fDim.h / 2 + to.y + tDim.h / 2) / 2 - 14;
                 const isEditing = editingLinkId === link.id;
+                const lineColor = link.color || LINK_COLORS[0].hex;
 
                 return (
                   <div
@@ -717,9 +738,9 @@ export function InvestigationBoard() {
                       zIndex: 5,
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: 4,
+                      gap: 5,
                       backgroundColor: '#1f231c',
-                      border: '1.5px solid #dc2626',
+                      border: `1.5px solid ${lineColor}`,
                       padding: '2px 6px',
                       boxShadow: '2px 2px 0 rgba(0,0,0,0.65)',
                     }}
@@ -758,7 +779,7 @@ export function InvestigationBoard() {
                         style={{
                           border: 'none',
                           background: 'transparent',
-                          color: link.label ? '#fef08a' : '#fca5a5',
+                          color: link.label ? '#fef08a' : '#e2e8f0',
                           fontFamily: 'monospace',
                           fontSize: 10.5,
                           fontWeight: 700,
@@ -770,6 +791,30 @@ export function InvestigationBoard() {
                         {link.label || '+ nomear'}
                       </button>
                     )}
+
+                    {/* Quick Line Color Swatches */}
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                      {LINK_COLORS.map((lc) => (
+                        <button
+                          key={lc.id}
+                          type="button"
+                          title={`Cor: ${lc.label}`}
+                          onClick={() => updateBoardLink(link.id, { color: lc.hex })}
+                          style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: '50%',
+                            backgroundColor: lc.hex,
+                            border:
+                              lineColor === lc.hex
+                                ? '1.5px solid #ffffff'
+                                : '1px solid #141712',
+                            padding: 0,
+                            cursor: 'pointer',
+                          }}
+                        />
+                      ))}
+                    </span>
 
                     <button
                       type="button"
@@ -813,7 +858,7 @@ export function InvestigationBoard() {
                         height: dim.h,
                         backgroundColor: 'rgba(20, 23, 18, 0.56)',
                         border: isLinkOrigin
-                          ? '2px solid #dc2626'
+                          ? `2px solid ${activeLinkColor}`
                           : isSelected
                             ? '2px solid #d9b44a'
                             : '1.5px dashed #7a735b',
@@ -906,7 +951,7 @@ export function InvestigationBoard() {
                         backgroundColor: palette.bg,
                         color: palette.text,
                         border: isLinkOrigin
-                          ? '2.5px solid #dc2626'
+                          ? `2.5px solid ${activeLinkColor}`
                           : isSelected
                             ? '2.5px solid #d9b44a'
                             : `1.5px solid ${palette.border}`,
@@ -934,7 +979,7 @@ export function InvestigationBoard() {
                             border: '1px solid #450a0a',
                           }}
                         />
-                        <div style={{ display: 'flex', gap: 4 }}>
+                        <div style={{ display: 'flex', gap: 5 }}>
                           <button
                             type="button"
                             onClick={() => setExpandedCardId(card.id)}
@@ -1040,11 +1085,11 @@ export function InvestigationBoard() {
                       left: card.x,
                       top: card.y,
                       width: dim.w,
-                      minHeight: dim.h,
+                      height: dim.h,
                       backgroundColor: '#e8e1cc',
                       color: '#1c1a13',
                       border: isLinkOrigin
-                        ? '2.5px solid #dc2626'
+                        ? `2.5px solid ${activeLinkColor}`
                         : isSelected
                           ? '2.5px solid #d9b44a'
                           : '2px solid #7d745a',
@@ -1065,6 +1110,7 @@ export function InvestigationBoard() {
                         gap: 4,
                         borderBottom: '1px solid #c7bea3',
                         paddingBottom: 3,
+                        flexShrink: 0,
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -1129,15 +1175,16 @@ export function InvestigationBoard() {
                     {card.kind === 'unknown' && (
                       <div
                         style={{
-                          height: 96,
+                          height: 88,
                           backgroundColor: '#d9d1ba',
                           border: '1px solid #8c8369',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontSize: 44,
+                          fontSize: 40,
                           fontWeight: 800,
                           color: '#991b1b',
+                          flexShrink: 0,
                         }}
                       >
                         ?
@@ -1147,9 +1194,10 @@ export function InvestigationBoard() {
                     {card.kind === 'suspect' && (
                       <div
                         style={{
-                          height: 100,
+                          height: 96,
                           border: '1px solid #8c8369',
                           overflow: 'hidden',
+                          flexShrink: 0,
                         }}
                       >
                         <SuspectPortrait name={card.title} />
@@ -1163,16 +1211,17 @@ export function InvestigationBoard() {
                         draggable={false}
                         style={{
                           width: '100%',
-                          height: 114,
+                          height: 102,
                           objectFit: 'cover',
                           border: '1px solid #8c8369',
                           display: 'block',
+                          flexShrink: 0,
                         }}
                       />
                     )}
 
                     {card.kind === 'clue' && card.objectKind && (
-                      <div style={{ pointerEvents: 'none' }}>
+                      <div style={{ pointerEvents: 'none', flexShrink: 0 }}>
                         <InspectIllustration kind={card.objectKind} />
                       </div>
                     )}
@@ -1184,7 +1233,7 @@ export function InvestigationBoard() {
                         onChange={(e) =>
                           updateBoardCard(card.id, { title: e.target.value })
                         }
-                        placeholder="Legenda..."
+                        placeholder="Nome / Legenda..."
                         style={{
                           border: 'none',
                           borderBottom: '1px dashed #8c8369',
@@ -1196,26 +1245,43 @@ export function InvestigationBoard() {
                           color: '#1c1a13',
                           outline: 'none',
                           padding: '2px 0',
+                          flexShrink: 0,
                         }}
                       />
                     ) : (
-                      <>
-                        <div style={{ fontSize: 11.5, fontWeight: 700, color: '#14120d' }}>
-                          {card.title}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 10.5,
-                            lineHeight: 1.35,
-                            color: '#3f3a2c',
-                            maxHeight: 50,
-                            overflow: 'hidden',
-                          }}
-                        >
-                          {card.body}
-                        </div>
-                      </>
+                      <div
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          color: '#14120d',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {card.title}
+                      </div>
                     )}
+
+                    {/* Investigator's own editable notes (grows cleanly on resize) */}
+                    <textarea
+                      value={card.body}
+                      onChange={(e) =>
+                        updateBoardCard(card.id, { body: e.target.value })
+                      }
+                      placeholder="Anotação do investigador..."
+                      style={{
+                        flex: 1,
+                        minHeight: 40,
+                        border: '1px dashed rgba(140, 131, 105, 0.45)',
+                        background: 'rgba(255, 255, 255, 0.25)',
+                        padding: '4px 5px',
+                        resize: 'none',
+                        fontFamily: 'monospace',
+                        fontSize: 10.5,
+                        lineHeight: 1.35,
+                        color: '#2b261c',
+                        outline: 'none',
+                      }}
+                    />
 
                     {isSelected && (
                       <div
@@ -1239,7 +1305,7 @@ export function InvestigationBoard() {
               })}
             </div>
 
-            {/* Left Floating Vertical Bureaucratic Toolbar */}
+            {/* Left Floating Vertical Bureaucratic Toolbar (including Bloco de Notas) */}
             <div
               data-board-ui="true"
               className="pp-panel"
@@ -1254,20 +1320,33 @@ export function InvestigationBoard() {
                 gap: 6,
               }}
             >
+              <button
+                type="button"
+                title="Selecionar / Mover"
+                onClick={() => {
+                  setOpenTool('none');
+                  setIsLinkMode(false);
+                  setLinkSourceId(null);
+                  setLinkPointerWorld(null);
+                }}
+                className="pp-bevel-btn"
+                style={{
+                  width: 38,
+                  height: 38,
+                  backgroundColor:
+                    openTool === 'none' && !isLinkMode ? '#5c5228' : '#32372e',
+                  borderColor:
+                    openTool === 'none' && !isLinkMode ? '#d9b44a' : '#151813',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <CursorIcon />
+              </button>
+
               {(
                 [
-                  {
-                    id: 'select',
-                    icon: '↖',
-                    title: 'Selecionar / Mover',
-                    active: openTool === 'none' && !isLinkMode,
-                    onClick: () => {
-                      setOpenTool('none');
-                      setIsLinkMode(false);
-                      setLinkSourceId(null);
-                      setLinkPointerWorld(null);
-                    },
-                  },
                   {
                     id: 'sticky',
                     icon: '📝',
@@ -1312,7 +1391,7 @@ export function InvestigationBoard() {
                   {
                     id: 'link',
                     icon: '↗',
-                    title: 'Ligar Cartões com Barbante Vermelho',
+                    title: 'Ligar Cartões com Linha',
                     active: isLinkMode,
                     onClick: () => {
                       setOpenTool('none');
@@ -1320,6 +1399,13 @@ export function InvestigationBoard() {
                       setLinkSourceId(null);
                       setLinkPointerWorld(null);
                     },
+                  },
+                  {
+                    id: 'notepad',
+                    icon: '🗒',
+                    title: 'Bloco de Notas do Detetive',
+                    active: isNotepadOpen,
+                    onClick: () => setIsNotepadOpen((v) => !v),
                   },
                 ] as const
               ).map((btn) => (
@@ -1345,6 +1431,42 @@ export function InvestigationBoard() {
                   {btn.icon}
                 </button>
               ))}
+
+              <button
+                type="button"
+                title="Abrir / Guardar Telefone [N]"
+                onClick={toggleNotebook}
+                className="pp-bevel-btn"
+                style={{
+                  position: 'relative',
+                  width: 38,
+                  height: 38,
+                  fontSize: 16,
+                  fontWeight: 700,
+                  backgroundColor: isNotebookOpen ? '#5c5228' : '#32372e',
+                  borderColor: isNotebookOpen ? '#d9b44a' : '#151813',
+                  color: '#fef08a',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                📱
+                {unreadEmailCount > 0 && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: 2,
+                      right: 2,
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      backgroundColor: '#dc2626',
+                      border: '1px solid #ffffff',
+                    }}
+                  />
+                )}
+              </button>
             </div>
 
             {/* Sticky-Note Pad Popover */}
@@ -1437,12 +1559,7 @@ export function InvestigationBoard() {
                         type="button"
                         disabled={pinned}
                         onClick={() =>
-                          handlePinClueOrPerson(
-                            stmt.id,
-                            'suspect',
-                            stmt.author,
-                            `${stmt.role} — "${stmt.text}"`
-                          )
+                          handlePinClueOrPerson(stmt.id, 'suspect', stmt.author)
                         }
                         className="pp-bevel-btn"
                         style={{
@@ -1476,7 +1593,6 @@ export function InvestigationBoard() {
                             clue.id,
                             'clue',
                             clue.title,
-                            clue.description,
                             clue.objectKind
                           )
                         }
@@ -1503,7 +1619,7 @@ export function InvestigationBoard() {
               </div>
             )}
 
-            {/* Floating Link Mode Banner */}
+            {/* Floating Link Mode Banner with Line Color Picker */}
             {isLinkMode && (
               <div
                 data-board-ui="true"
@@ -1514,15 +1630,43 @@ export function InvestigationBoard() {
                   left: '50%',
                   transform: 'translateX(-50%)',
                   zIndex: 12,
-                  borderColor: '#dc2626',
+                  borderColor: activeLinkColor,
                   padding: '7px 14px',
-                  fontSize: 12,
-                  color: '#fecaca',
+                  fontSize: 11.5,
+                  color: '#f8fafc',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
                 }}
               >
-                {!linkSourceId
-                  ? 'Clique no 1º cartão para iniciar o barbante vermelho.'
-                  : 'Agora clique no 2º cartão para conectar (depois clique na linha para nomear).'}
+                <span>
+                  {!linkSourceId
+                    ? 'Clique no 1º cartão para iniciar a ligação.'
+                    : 'Clique no 2º cartão para conectar (clique na linha para nomear).'}
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <span style={{ fontSize: 10, color: '#cbd5e1' }}>COR:</span>
+                  {LINK_COLORS.map((lc) => (
+                    <button
+                      key={lc.id}
+                      type="button"
+                      title={lc.label}
+                      onClick={() => setActiveLinkColor(lc.hex)}
+                      style={{
+                        width: 13,
+                        height: 13,
+                        borderRadius: '50%',
+                        backgroundColor: lc.hex,
+                        border:
+                          activeLinkColor === lc.hex
+                            ? '2px solid #ffffff'
+                            : '1px solid #141712',
+                        cursor: 'pointer',
+                        padding: 0,
+                      }}
+                    />
+                  ))}
+                </span>
               </div>
             )}
 
@@ -1623,7 +1767,6 @@ export function InvestigationBoard() {
                   display: 'flex',
                 }}
               >
-                {/* Red vertical notebook margin line */}
                 <div
                   style={{
                     position: 'absolute',
@@ -1658,7 +1801,7 @@ export function InvestigationBoard() {
         </div>
       </div>
 
-      {/* Expanded Card Detail Modal ("⤢ Expandir") */}
+      {/* Expanded Card Detail Modal ("⤢ Expandir") — Full text, no truncation */}
       {expandedCard && (
         <div
           data-board-ui="true"
@@ -1681,8 +1824,8 @@ export function InvestigationBoard() {
             className="pp-panel"
             style={{
               width: '100%',
-              maxWidth: 680,
-              maxHeight: '88vh',
+              maxWidth: 720,
+              maxHeight: '90vh',
               overflowY: 'auto',
               padding: 18,
               color: '#e6e2d3',
@@ -1727,7 +1870,14 @@ export function InvestigationBoard() {
             )}
 
             {expandedCard.kind === 'suspect' && (
-              <div style={{ width: 160, height: 160, margin: '0 auto', border: '2px solid #575b4f' }}>
+              <div
+                style={{
+                  width: 170,
+                  height: 170,
+                  margin: '0 auto',
+                  border: '2px solid #575b4f',
+                }}
+              >
                 <SuspectPortrait name={expandedCard.title} />
               </div>
             )}
@@ -1752,8 +1902,9 @@ export function InvestigationBoard() {
                 onChange={(e) =>
                   updateBoardCard(expandedCard.id, { body: e.target.value })
                 }
+                placeholder="Escreva sua anotação..."
                 style={{
-                  minHeight: 180,
+                  minHeight: 220,
                   backgroundColor: STICKY_COLORS[expandedCard.color].bg,
                   color: STICKY_COLORS[expandedCard.color].text,
                   border: '2px solid #575b4f',
@@ -1762,6 +1913,7 @@ export function InvestigationBoard() {
                   fontSize: 14,
                   lineHeight: 1.5,
                   outline: 'none',
+                  resize: 'vertical',
                 }}
               />
             ) : (
@@ -1772,17 +1924,31 @@ export function InvestigationBoard() {
                   padding: 14,
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 8,
+                  gap: 10,
                 }}
               >
-                <div style={{ fontSize: 15, fontWeight: 700, color: '#fef08a' }}>
+                <div style={{ fontSize: 16, fontWeight: 700, color: '#fef08a' }}>
                   {expandedCard.title}
                 </div>
-                {expandedCard.body && (
-                  <div style={{ fontSize: 13, lineHeight: 1.55, color: '#e6e2d3' }}>
-                    {expandedCard.body}
-                  </div>
-                )}
+                <textarea
+                  value={expandedCard.body}
+                  onChange={(e) =>
+                    updateBoardCard(expandedCard.id, { body: e.target.value })
+                  }
+                  placeholder="Anotação do investigador sobre este item..."
+                  style={{
+                    minHeight: 120,
+                    backgroundColor: '#1d211a',
+                    color: '#e6e2d3',
+                    border: '1px solid #3f443a',
+                    padding: 10,
+                    fontFamily: 'monospace',
+                    fontSize: 13,
+                    lineHeight: 1.5,
+                    outline: 'none',
+                    resize: 'vertical',
+                  }}
+                />
               </div>
             )}
           </div>

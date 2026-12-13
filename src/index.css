@@ -68,3 +68,25 @@ body,
 .pp-blink {
   animation: pp-blink 1.1s infinite;
 }
+
+.pp-phone-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #4a594d #0c100d;
+}
+
+.pp-phone-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.pp-phone-scroll::-webkit-scrollbar-track {
+  background: #0c100d;
+}
+
+.pp-phone-scroll::-webkit-scrollbar-thumb {
+  background: #4a594d;
+  border-radius: 3px;
+}
+
+.pp-phone-scroll::-webkit-scrollbar-thumb:hover {
+  background: #6b806f;
+}

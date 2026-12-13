@@ -15,8 +15,9 @@ export function HUD() {
   const isBoardOpen = useGameStore((s) => s.isBoardOpen);
   const activeModal = useGameStore((s) => s.activeModal);
   const isFlashlightOn = useGameStore((s) => s.isFlashlightOn);
-  const collectedCount = useGameStore((s) => s.collectedClues.length);
-  const totalClues = useGameStore((s) => s.totalClues);
+  const unreadEmailCount = useGameStore(
+    (s) => s.phoneEmails.filter((m) => !m.isRead).length
+  );
   const boardCardsCount = useGameStore((s) => s.boardCards.length);
   const toggleNotebook = useGameStore((s) => s.toggleNotebook);
   const toggleBoard = useGameStore((s) => s.toggleBoard);
@@ -156,16 +157,19 @@ export function HUD() {
             }}
           >
             <span>[N] Telefone</span>
-            <span
-              style={{
-                background: 'rgba(250, 204, 21, 0.2)',
-                padding: '2px 7px',
-                borderRadius: 999,
-                fontSize: 12,
-              }}
-            >
-              {collectedCount}/{totalClues}
-            </span>
+            {unreadEmailCount > 0 && (
+              <span
+                style={{
+                  background: 'rgba(220, 38, 38, 0.85)',
+                  color: '#ffffff',
+                  padding: '2px 7px',
+                  borderRadius: 999,
+                  fontSize: 12,
+                }}
+              >
+                ✉ {unreadEmailCount}
+              </span>
+            )}
           </button>
         </div>
 

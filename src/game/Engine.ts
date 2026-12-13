@@ -298,7 +298,15 @@ export class Engine {
       const isTypingInInput = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
 
       if (event.code === 'Escape') {
-        state.setBoardOpen(false);
+        if (state.isNotebookOpen) {
+          state.setNotebookOpen(false);
+        } else {
+          state.setBoardOpen(false);
+        }
+        return;
+      }
+      if (!isTypingInInput && event.code === 'KeyN') {
+        state.toggleNotebook();
         return;
       }
       if (!isTypingInInput && event.code === 'KeyQ') {

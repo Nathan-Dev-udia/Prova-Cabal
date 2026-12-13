@@ -1,15 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import type { InfopolRecord } from '../game/caseTypes';
 import { useGameStore } from '../store/useGameStore';
-import { CLUE_CATEGORY_META } from './clueCategories';
 
-type PhoneApp = 'emails' | 'clues' | 'timeline' | 'infopol';
-
-const PHONE_TABS: { id: PhoneApp; label: string }[] = [
-  { id: 'emails', label: 'E-MAIL' },
-  { id: 'clues', label: 'PISTAS' },
-  { id: 'timeline', label: 'HORAS' },
-  { id: 'infopol', label: 'INFOPOL' },
-];
+type PhoneScreen = 'home' | 'emails' | 'contacts' | 'call';
 
 const T9_KEYS: { digit: string; sub: string }[] = [
   { digit: '1', sub: '.,!' },
@@ -26,139 +19,112 @@ const T9_KEYS: { digit: string; sub: string }[] = [
   { digit: '#', sub: 'OK' },
 ];
 
-function normalizePlate(value: string): string {
-  return value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-}
-
 export function Notebook() {
   const isNotebookOpen = useGameStore((s) => s.isNotebookOpen);
+  const isBoardOpen = useGameStore((s) => s.isBoardOpen);
   const caseTitle = useGameStore((s) => s.caseTitle);
-  const policeReport = useGameStore((s) => s.policeReport);
-  const collectedClues = useGameStore((s) => s.collectedClues);
-  const totalClues = useGameStore((s) => s.totalClues);
-  const statements = useGameStore((s) => s.statements);
-  const timeline = useGameStore((s) => s.timeline);
-  const infopolRecords = useGameStore((s) => s.infopolRecords);
-  const infopolQueries = useGameStore((s) => s.infopolQueries);
-  const recordInfopolMatch = useGameStore((s) => s.recordInfopolMatch);
+  const phoneEmails = useGameStore((s) => s.phoneEmails);
+  const boardCards = useGameStore((s) => s.boardCards);
+  const markPhoneEmailRead = useGameStore((s) => s.markPhoneEmailRead);
+  const lookupInfopolPlate = useGameStore((s) => s.lookupInfopolPlate);
+  const addBoardCard = useGameStore((s) => s.addBoardCard);
   const setNotebookOpen = useGameStore((s) => s.setNotebookOpen);
 
-  const [activeApp, setActiveApp] = useState<PhoneApp>('emails');
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [screen, setScreen] = useState<PhoneScreen>('home');
   const [selectedEmailId, setSelectedEmailId] = useState<string | null>(null);
-  const [readEmailIds, setReadEmailIds] = useState<Set<string>>(() => new Set());
+  const [selectedAttachmentId, setSelectedAttachmentId] = useState<string | null>(null);
   const [plateInput, setPlateInput] = useState('');
-  const [searchedPlate, setSearchedPlate] = useState<string | null>(null);
+  const [callResult, setCallResult] = useState<{
+    queriedPlate: string;
+    record: InfopolRecord | null;
+  } | null>(null);
 
   if (!isNotebookOpen) return null;
 
-  const phoneEmails = [
-    {
-      id: 'bo_email',
-      sender: 'plantao@2dp.pol.gov',
-      subject: 'B.O. Nº 2010-0842 — Casa 14',
-      subtitle: 'Plantão Policial • Ocorrência',
-      time: '07:48',
-      body: policeReport,
-    },
-    ...statements.map((stmt) => ({
-      id: stmt.id,
-      sender: stmt.author,
-      subject: `Depoimento: ${stmt.author}`,
-      subtitle: stmt.role,
-      time: stmt.receivedAt,
-      body: stmt.text,
-    })),
-  ];
-
+  const unreadCount = phoneEmails.filter((m) => !m.isRead).length;
   const selectedEmail =
     selectedEmailId !== null
       ? phoneEmails.find((e) => e.id === selectedEmailId) ?? null
       : null;
+  const selectedAttachment =
+    selectedEmail && selectedAttachmentId
+      ? selectedEmail.attachments?.find((a) => a.id === selectedAttachmentId) ?? null
+      : null;
 
-  const selectApp = (app: PhoneApp) => {
-    setActiveApp(app);
-    setSelectedEmailId(null);
-  };
-
-  const openEmail = (id: string) => {
+  const openEmailDetail = (id: string) => {
     setSelectedEmailId(id);
-    setReadEmailIds((prev) => {
-      if (prev.has(id)) return prev;
-      const next = new Set(prev);
-      next.add(id);
-      return next;
-    });
+    setSelectedAttachmentId(null);
+    markPhoneEmailRead(id);
   };
 
-  const runInfopolQuery = (raw: string) => {
+  const goHome = () => {
+    setScreen('home');
+    setSelectedEmailId(null);
+    setSelectedAttachmentId(null);
+    setCallResult(null);
+  };
+
+  const submitPlateToCall = (raw: string) => {
     const cleaned = raw.trim().toUpperCase();
     if (!cleaned) return;
-    setSearchedPlate(cleaned);
-
-    const matched = infopolRecords.find(
-      (rec) => normalizePlate(rec.plate) === normalizePlate(cleaned)
-    );
-    if (matched) {
-      recordInfopolMatch(matched.plate);
-    }
+    const record = lookupInfopolPlate(cleaned);
+    setCallResult({ queriedPlate: cleaned, record });
   };
 
-  const handleInfopolSearch = (event: FormEvent) => {
+  const handleCallSubmit = (event: FormEvent) => {
     event.preventDefault();
-    runInfopolQuery(plateInput);
-  };
-
-  const cycleTab = (direction: -1 | 1) => {
-    const idx = PHONE_TABS.findIndex((t) => t.id === activeApp);
-    const nextIdx = (idx + direction + PHONE_TABS.length) % PHONE_TABS.length;
-    selectApp(PHONE_TABS[nextIdx].id);
+    submitPlateToCall(plateInput);
   };
 
   const handlePhysicalKey = (digit: string) => {
-    if (activeApp !== 'infopol') return;
+    if (screen !== 'call') return;
     if (digit === '*') {
       setPlateInput('');
+      setCallResult(null);
       return;
     }
     if (digit === '#') {
-      runInfopolQuery(plateInput);
+      submitPlateToCall(plateInput);
       return;
     }
     setPlateInput((prev) => (prev.length < 10 ? prev + digit : prev));
   };
 
-  const activeQuery = searchedPlate ?? infopolQueries[infopolQueries.length - 1] ?? null;
-  const matchedRecord = activeQuery
-    ? infopolRecords.find(
-        (rec) => normalizePlate(rec.plate) === normalizePlate(activeQuery)
-      ) ?? null
-    : null;
+  const handleSendPlateToBoard = (record: InfopolRecord) => {
+    const sourceId = `infopol_${record.plate}`;
+    if (boardCards.some((c) => c.sourceId === sourceId)) return;
+    const idx = boardCards.length;
+    addBoardCard({
+      id: `pin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      sourceId,
+      kind: 'clue',
+      title: `Placa ${record.plate} — ${record.owner}`,
+      body: `${record.vehicle}\n${record.status}\n${record.notes}`,
+      color: 'cream',
+      x: 80 + (idx % 4) * 230,
+      y: 80 + Math.floor(idx / 4) * 220,
+    });
+  };
 
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 30,
-        background: 'rgba(6, 8, 6, 0.78)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 12,
-        pointerEvents: 'auto',
-      }}
-      onClick={() => setNotebookOpen(false)}
-    >
-      {/* 2010 Handheld Physical Phone Silhouette */}
+  const isMatchedRecordPinned = callResult?.record
+    ? boardCards.some((c) => c.sourceId === `infopol_${callResult.record?.plate}`)
+    : false;
+
+  const scrollScreen = (deltaY: number) => {
+    scrollRef.current?.scrollBy({ top: deltaY, behavior: 'smooth' });
+  };
+
+  const phoneBody = (
       <div
         style={{
-          width: '100%',
-          maxWidth: 410,
-          maxHeight: '94vh',
+          width: isBoardOpen ? 390 : '100%',
+          maxWidth: isBoardOpen ? 390 : 480,
+          maxHeight: isBoardOpen ? '90vh' : '95vh',
           backgroundColor: '#232623',
           border: '4px solid #4e534b',
-          borderRadius: 28,
-          padding: '12px 16px 14px',
+          borderRadius: 30,
+          padding: '12px 18px 14px',
           boxShadow:
             'inset 3px 3px 0 #3f433c, inset -3px -3px 0 #111310, 0 24px 60px rgba(0,0,0,0.88)',
           display: 'flex',
@@ -190,7 +156,7 @@ export function Notebook() {
             />
             <span
               style={{
-                width: 58,
+                width: 68,
                 height: 5,
                 borderRadius: 4,
                 backgroundColor: '#0e100d',
@@ -208,7 +174,7 @@ export function Notebook() {
           </div>
           <span
             style={{
-              fontSize: 9.5,
+              fontSize: 10,
               fontWeight: 700,
               letterSpacing: '0.16em',
               color: '#9ca3af',
@@ -218,13 +184,13 @@ export function Notebook() {
           </span>
         </div>
 
-        {/* Recessed Compact LCD Screen ("Telinha") */}
+        {/* Recessed LCD Screen */}
         <div
           style={{
-            height: 350,
+            height: isBoardOpen ? 360 : 420,
             backgroundColor: '#121814',
             border: '4px solid #0c0e0c',
-            boxShadow: 'inset 0 0 12px rgba(0,0,0,0.75)',
+            boxShadow: 'inset 0 0 14px rgba(0,0,0,0.75)',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
@@ -235,11 +201,11 @@ export function Notebook() {
             style={{
               backgroundColor: '#0a0e0b',
               borderBottom: '1px solid #263029',
-              padding: '4px 8px',
+              padding: '5px 10px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              fontSize: 10,
+              fontSize: 10.5,
               color: '#cbd5e1',
               flexShrink: 0,
             }}
@@ -256,7 +222,7 @@ export function Notebook() {
 
             <span style={{ fontWeight: 700, color: '#f8fafc' }}>08:14</span>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
               <span>86%</span>
               <span
                 style={{
@@ -272,90 +238,279 @@ export function Notebook() {
             </div>
           </div>
 
-          {/* Case Strip */}
+          {/* App Subheader */}
           <div
             style={{
-              padding: '5px 8px',
+              padding: '6px 10px',
               backgroundColor: '#1a211c',
               borderBottom: '1px solid #2c362f',
-              fontSize: 10.5,
-              fontWeight: 700,
-              color: '#fef08a',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
               flexShrink: 0,
             }}
           >
-            {caseTitle}
-          </div>
-
-          {/* Menu Tabs inside LCD */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 3,
-              padding: 5,
-              backgroundColor: '#0e1310',
-              borderBottom: '2px solid #2a332d',
-              flexShrink: 0,
-            }}
-          >
-            {PHONE_TABS.map((tab) => {
-              const active = activeApp === tab.id;
-              const badge =
-                tab.id === 'clues'
-                  ? ` ${collectedClues.length}/${totalClues}`
-                  : tab.id === 'timeline'
-                    ? ` ${timeline.length}`
-                    : '';
-              return (
+            {screen === 'home' ? (
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: '#fef08a',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {caseTitle || 'Menu Principal'}
+              </span>
+            ) : (
+              <>
                 <button
-                  key={tab.id}
                   type="button"
-                  onClick={() => selectApp(tab.id)}
-                  style={{
-                    padding: '5px 2px',
-                    fontSize: 9.5,
-                    fontWeight: 700,
-                    fontFamily: 'monospace',
-                    cursor: 'pointer',
-                    border: '1px solid',
-                    borderColor: active ? '#d9b44a' : '#2b342e',
-                    backgroundColor: active ? '#32382b' : '#161c18',
-                    color: active ? '#fef08a' : '#94a3b8',
-                  }}
+                  onClick={goHome}
+                  className="pp-bevel-btn"
+                  style={{ padding: '2px 7px', fontSize: 10, fontWeight: 700 }}
                 >
-                  {tab.label}
-                  {badge}
+                  ← Menu
                 </button>
-              );
-            })}
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#fef08a' }}>
+                  {screen === 'emails' &&
+                    (selectedAttachment ? selectedAttachment.filename : 'CAIXA DE E-MAIL')}
+                  {screen === 'contacts' && 'CONTATOS'}
+                  {screen === 'call' && 'CHAMADA ATIVA'}
+                </span>
+              </>
+            )}
           </div>
 
           {/* Scrollable LCD Body */}
           <div
+            ref={scrollRef}
+            className="pp-phone-scroll"
             style={{
               flex: 1,
               overflowY: 'auto',
-              padding: 9,
+              padding: 12,
               display: 'flex',
               flexDirection: 'column',
-              gap: 8,
+              gap: 10,
             }}
           >
-            {activeApp === 'emails' &&
-              (selectedEmail ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {/* HOME: 2010 App Icon Grid */}
+            {screen === 'home' && (
+              <div
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  padding: '10px 6px',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(2, 1fr)',
+                    gap: 16,
+                    marginTop: 12,
+                  }}
+                >
                   <button
                     type="button"
-                    onClick={() => setSelectedEmailId(null)}
+                    onClick={() => {
+                      setScreen('emails');
+                      setSelectedEmailId(null);
+                      setSelectedAttachmentId(null);
+                    }}
+                    style={{
+                      position: 'relative',
+                      backgroundColor: '#1b231d',
+                      border: '2px solid #3c473e',
+                      borderRadius: 10,
+                      padding: '18px 10px 14px',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 10,
+                      fontFamily: 'monospace',
+                      color: '#f8fafc',
+                    }}
+                  >
+                    {unreadCount > 0 && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: 8,
+                          right: 8,
+                          backgroundColor: '#dc2626',
+                          color: '#ffffff',
+                          border: '1px solid #fecaca',
+                          borderRadius: 999,
+                          padding: '1px 7px',
+                          fontSize: 10.5,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {unreadCount}
+                      </span>
+                    )}
+                    <svg viewBox="0 0 48 36" width="52" height="40" shapeRendering="crispEdges">
+                      <rect x="2" y="2" width="44" height="32" fill="#e8dfc3" />
+                      <rect x="4" y="4" width="40" height="28" fill="#f5eed8" />
+                      <polygon points="4,4 24,20 44,4" fill="#d4c7a1" />
+                      <rect x="2" y="2" width="44" height="2" fill="#7c7358" />
+                      <rect x="2" y="32" width="44" height="2" fill="#7c7358" />
+                      <rect x="2" y="2" width="2" height="32" fill="#7c7358" />
+                      <rect x="44" y="2" width="2" height="32" fill="#7c7358" />
+                    </svg>
+                    <span style={{ fontSize: 12.5, fontWeight: 700, color: '#fef08a' }}>
+                      E-mail
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setScreen('contacts')}
+                    style={{
+                      backgroundColor: '#1b231d',
+                      border: '2px solid #3c473e',
+                      borderRadius: 10,
+                      padding: '18px 10px 14px',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 10,
+                      fontFamily: 'monospace',
+                      color: '#f8fafc',
+                    }}
+                  >
+                    <svg viewBox="0 0 48 40" width="52" height="40" shapeRendering="crispEdges">
+                      <rect x="8" y="2" width="32" height="36" fill="#2b4a61" />
+                      <rect x="12" y="5" width="26" height="30" fill="#38bdf8" opacity="0.28" />
+                      <rect x="19" y="10" width="12" height="10" fill="#e8dfc3" />
+                      <rect x="15" y="22" width="20" height="10" fill="#e8dfc3" />
+                      <rect x="5" y="8" width="4" height="5" fill="#d9b44a" />
+                      <rect x="5" y="17" width="4" height="5" fill="#d9b44a" />
+                      <rect x="5" y="26" width="4" height="5" fill="#d9b44a" />
+                    </svg>
+                    <span style={{ fontSize: 12.5, fontWeight: 700, color: '#bae6fd' }}>
+                      Contatos
+                    </span>
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    padding: '9px 10px',
+                    backgroundColor: '#171d18',
+                    border: '1px solid #2b342d',
+                    fontSize: 11,
+                    color: '#94a3b8',
+                    textAlign: 'center',
+                    lineHeight: 1.45,
+                  }}
+                >
+                  {unreadCount > 0
+                    ? `Você tem ${unreadCount} e-mail(s) não lido(s) na caixa de entrada.`
+                    : 'Todos os e-mails foram lidos.'}
+                </div>
+              </div>
+            )}
+
+            {/* EMAILS APP: Inbox -> Email Detail -> .doc Attachment Viewer */}
+            {screen === 'emails' &&
+              (selectedAttachment ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAttachmentId(null)}
                     className="pp-bevel-btn"
                     style={{
                       alignSelf: 'flex-start',
-                      padding: '4px 9px',
-                      fontSize: 10.5,
+                      padding: '4px 10px',
+                      fontSize: 11,
+                      fontWeight: 700,
+                    }}
+                  >
+                    ← Voltar ao E-mail
+                  </button>
+
+                  {/* Cream Paper .doc Viewer */}
+                  <div
+                    style={{
+                      backgroundColor: '#efe8d2',
+                      color: '#1c1a13',
+                      border: '2px solid #8c8369',
+                      padding: 12,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10,
+                    }}
+                  >
+                    <div
+                      style={{
+                        borderBottom: '2px solid #7c7358',
+                        paddingBottom: 6,
+                      }}
+                    >
+                      <div style={{ fontSize: 10, fontWeight: 700, color: '#5c5441' }}>
+                        DOCUMENTO ANEXO • {selectedAttachment.filename}
+                      </div>
+                      <div style={{ fontSize: 13, fontWeight: 700, marginTop: 2 }}>
+                        {selectedAttachment.title}
+                      </div>
+                    </div>
+
+                    {selectedAttachment.sections.map((sec, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          paddingBottom:
+                            idx < selectedAttachment.sections.length - 1 ? 10 : 0,
+                          borderBottom:
+                            idx < selectedAttachment.sections.length - 1
+                              ? '1px dashed #9c9276'
+                              : 'none',
+                        }}
+                      >
+                        <div style={{ fontSize: 12, fontWeight: 700, color: '#14120d' }}>
+                          {sec.heading}
+                        </div>
+                        {sec.subheading && (
+                          <div style={{ fontSize: 10.5, color: '#5c5441', marginBottom: 4 }}>
+                            {sec.subheading}
+                          </div>
+                        )}
+                        <p
+                          style={{
+                            margin: 0,
+                            fontSize: 11.5,
+                            lineHeight: 1.5,
+                            color: '#2b261c',
+                          }}
+                        >
+                          {sec.body}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : selectedEmail ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedEmailId(null);
+                      setSelectedAttachmentId(null);
+                    }}
+                    className="pp-bevel-btn"
+                    style={{
+                      alignSelf: 'flex-start',
+                      padding: '4px 10px',
+                      fontSize: 11,
                       fontWeight: 700,
                     }}
                   >
@@ -364,12 +519,12 @@ export function Notebook() {
 
                   <div
                     style={{
-                      padding: 10,
+                      padding: 12,
                       backgroundColor: '#1b201d',
                       border: '1px solid #495247',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: 6,
+                      gap: 8,
                     }}
                   >
                     <div
@@ -377,19 +532,19 @@ export function Notebook() {
                         display: 'flex',
                         justifyContent: 'space-between',
                         gap: 6,
-                        fontSize: 10,
+                        fontSize: 10.5,
                         color: '#7dd3fc',
                       }}
                     >
                       <span>DE: {selectedEmail.sender}</span>
                       <span>{selectedEmail.time}</span>
                     </div>
-                    <div style={{ fontSize: 10.5, color: '#94a3b8' }}>
+                    <div style={{ fontSize: 11, color: '#94a3b8' }}>
                       {selectedEmail.subtitle}
                     </div>
                     <div
                       style={{
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight: 700,
                         color: '#fef08a',
                         paddingBottom: 6,
@@ -401,93 +556,76 @@ export function Notebook() {
                     <p
                       style={{
                         margin: 0,
-                        fontSize: 11.5,
-                        lineHeight: 1.5,
+                        fontSize: 12,
+                        lineHeight: 1.55,
                         color: '#e2e8f0',
                       }}
                     >
                       {selectedEmail.body}
                     </p>
-                  </div>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                  <div style={{ fontSize: 9.5, color: '#94a3b8', marginBottom: 2 }}>
-                    CAIXA DE ENTRADA — TOQUE PARA LER ({phoneEmails.length})
-                  </div>
-                  {phoneEmails.map((mail) => {
-                    const isRead = readEmailIds.has(mail.id);
-                    return (
-                      <button
-                        key={mail.id}
-                        type="button"
-                        onClick={() => openEmail(mail.id)}
+
+                    {selectedEmail.attachments && selectedEmail.attachments.length > 0 && (
+                      <div
                         style={{
-                          textAlign: 'left',
-                          width: '100%',
-                          padding: '7px 8px',
-                          backgroundColor: isRead ? '#161b18' : '#20261f',
-                          border: '1px solid',
-                          borderColor: isRead ? '#2a322c' : '#5c5330',
-                          cursor: 'pointer',
-                          fontFamily: 'monospace',
+                          marginTop: 6,
+                          paddingTop: 8,
+                          borderTop: '1px dashed #3a443b',
                           display: 'flex',
                           flexDirection: 'column',
-                          gap: 3,
+                          gap: 6,
                         }}
                       >
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: 6,
-                            fontSize: 10,
-                          }}
-                        >
-                          <span style={{ color: isRead ? '#94a3b8' : '#fef08a', fontWeight: 700 }}>
-                            {isRead ? '○' : '●'} {mail.sender}
-                          </span>
-                          <span style={{ color: '#7dd3fc', fontSize: 9.5 }}>{mail.time}</span>
+                        <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8' }}>
+                          ANEXOS ({selectedEmail.attachments.length}) — TOQUE PARA ABRIR:
                         </div>
-                        <div
-                          style={{
-                            fontSize: 11,
-                            fontWeight: isRead ? 400 : 700,
-                            color: isRead ? '#cbd5e1' : '#f8fafc',
-                          }}
-                        >
-                          {mail.subject}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-
-            {activeApp === 'clues' &&
-              (collectedClues.length === 0 ? (
-                <div
-                  style={{
-                    padding: 16,
-                    textAlign: 'center',
-                    color: '#94a3b8',
-                    fontSize: 11.5,
-                    border: '1px dashed #3f443a',
-                  }}
-                >
-                  Nenhuma evidência registrada. Examine objetos com <strong>[E]</strong>.
+                        {selectedEmail.attachments.map((att) => (
+                          <button
+                            key={att.id}
+                            type="button"
+                            onClick={() => setSelectedAttachmentId(att.id)}
+                            className="pp-bevel-btn"
+                            style={{
+                              textAlign: 'left',
+                              padding: '7px 10px',
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              color: '#fef08a',
+                              backgroundColor: '#2a3027',
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                            }}
+                          >
+                            <span>📄 {att.filename}</span>
+                            <span style={{ fontSize: 10, color: '#7dd3fc' }}>ABRIR ›</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               ) : (
-                collectedClues.map((clue) => {
-                  const meta = CLUE_CATEGORY_META[clue.category];
-                  return (
-                    <div
-                      key={clue.id}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ fontSize: 10, color: '#94a3b8', marginBottom: 2 }}>
+                    CAIXA DE ENTRADA — TOQUE PARA LER ({phoneEmails.length})
+                  </div>
+                  {phoneEmails.map((mail) => (
+                    <button
+                      key={mail.id}
+                      type="button"
+                      onClick={() => openEmailDetail(mail.id)}
                       style={{
-                        padding: 8,
-                        backgroundColor: '#191e1a',
-                        border: '1px solid #2e3630',
+                        textAlign: 'left',
+                        width: '100%',
+                        padding: '8px 10px',
+                        backgroundColor: mail.isRead ? '#161b18' : '#20261f',
+                        border: '1px solid',
+                        borderColor: mail.isRead ? '#2a322c' : '#5c5330',
+                        cursor: 'pointer',
+                        fontFamily: 'monospace',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 3,
                       }}
                     >
                       <div
@@ -496,97 +634,125 @@ export function Notebook() {
                           justifyContent: 'space-between',
                           alignItems: 'center',
                           gap: 6,
-                          marginBottom: 4,
+                          fontSize: 10.5,
                         }}
                       >
-                        <strong style={{ fontSize: 11.5, color: '#f8fafc' }}>
-                          {clue.title}
-                        </strong>
                         <span
                           style={{
-                            fontSize: 9,
+                            color: mail.isRead ? '#94a3b8' : '#fef08a',
                             fontWeight: 700,
-                            padding: '1px 5px',
-                            border: `1px solid ${meta.color}`,
-                            background: meta.bg,
-                            color: meta.color,
-                            flexShrink: 0,
                           }}
                         >
-                          {meta.label}
+                          {mail.isRead ? '○' : '●'} {mail.sender}
                         </span>
+                        <span style={{ color: '#7dd3fc', fontSize: 10 }}>{mail.time}</span>
                       </div>
-                      <p style={{ margin: 0, fontSize: 11, lineHeight: 1.42, color: '#cbd5e1' }}>
-                        {clue.description}
-                      </p>
-                    </div>
-                  );
-                })
+                      <div
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: mail.isRead ? 400 : 700,
+                          color: mail.isRead ? '#cbd5e1' : '#f8fafc',
+                        }}
+                      >
+                        {mail.attachments?.length ? '📎 ' : ''}
+                        {mail.subject}
+                      </div>
+                    </button>
+                  ))}
+                </div>
               ))}
 
-            {activeApp === 'timeline' &&
-              timeline.map((item) => (
+            {/* CONTACTS APP */}
+            {screen === 'contacts' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ fontSize: 10, color: '#94a3b8' }}>
+                  CONTATOS DA DELEGACIA
+                </div>
+
                 <div
-                  key={item.id}
                   style={{
-                    padding: '7px 8px',
-                    backgroundColor: '#191e1a',
-                    border: '1px solid #2b4534',
+                    padding: 12,
+                    backgroundColor: '#192228',
+                    border: '1px solid #355269',
                     display: 'flex',
-                    gap: 8,
-                    alignItems: 'flex-start',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 10,
                   }}
                 >
-                  <span
-                    style={{
-                      fontSize: 10.5,
-                      fontWeight: 700,
-                      color: '#4ade80',
-                      flexShrink: 0,
-                      minWidth: 78,
-                    }}
-                  >
-                    {item.time}
-                  </span>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 11, lineHeight: 1.4, color: '#e2e8f0' }}>
-                      {item.description}
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#bae6fd' }}>
+                      Central INFOPOL
                     </div>
-                    <div style={{ marginTop: 2, fontSize: 9.5, color: '#64748b' }}>
-                      {item.source}
+                    <div style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 2 }}>
+                      2ª DP • Consulta de Placas (Ramal 1904)
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScreen('call');
+                      setCallResult(null);
+                    }}
+                    className="pp-bevel-btn"
+                    style={{
+                      padding: '6px 12px',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      backgroundColor: '#1e462a',
+                      color: '#86efac',
+                      flexShrink: 0,
+                    }}
+                  >
+                    📞 Ligar
+                  </button>
                 </div>
-              ))}
+              </div>
+            )}
 
-            {activeApp === 'infopol' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {/* ACTIVE CALL TO CENTRAL INFOPOL (shows result on screen + Send to Board) */}
+            {screen === 'call' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div
                   style={{
-                    padding: 7,
-                    backgroundColor: '#13202a',
-                    border: '1px solid #2b4a61',
-                    fontSize: 10.5,
-                    color: '#bae6fd',
+                    padding: 10,
+                    backgroundColor: '#14221a',
+                    border: '2px solid #2e6b43',
+                    textAlign: 'center',
                   }}
                 >
-                  INFOPOL MÓVEL — Consulta de placas veiculares
+                  <div
+                    className="pp-blink"
+                    style={{ fontSize: 10, fontWeight: 700, color: '#4ade80' }}
+                  >
+                    ● CHAMADA CONECTADA
+                  </div>
+                  <div style={{ fontSize: 13.5, fontWeight: 700, color: '#f8fafc', marginTop: 3 }}>
+                    Central INFOPOL — 2ª DP
+                  </div>
+                  <div style={{ fontSize: 10.5, color: '#cbd5e1', marginTop: 3 }}>
+                    “Atendente na linha. Qual placa deseja puxar?”
+                  </div>
                 </div>
 
-                <form onSubmit={handleInfopolSearch} style={{ display: 'flex', gap: 6 }}>
+                <form onSubmit={handleCallSubmit} style={{ display: 'flex', gap: 6 }}>
                   <input
                     type="text"
+                    autoFocus
                     value={plateInput}
-                    onChange={(e) => setPlateInput(e.target.value.toUpperCase())}
+                    onChange={(e) => {
+                      setCallResult(null);
+                      setPlateInput(e.target.value.toUpperCase());
+                    }}
                     placeholder="Ex: BRA-4E29"
                     maxLength={10}
                     style={{
                       flex: 1,
-                      padding: '6px 8px',
+                      padding: '8px 10px',
                       backgroundColor: '#090d0b',
                       border: '2px solid #38bdf8',
                       color: '#e0f2fe',
-                      fontSize: 12.5,
+                      fontSize: 13.5,
                       fontWeight: 700,
                       fontFamily: 'monospace',
                       letterSpacing: '0.08em',
@@ -597,56 +763,78 @@ export function Notebook() {
                     type="submit"
                     className="pp-bevel-btn"
                     style={{
-                      padding: '6px 10px',
-                      fontSize: 10.5,
+                      padding: '8px 12px',
+                      fontSize: 11.5,
                       fontWeight: 700,
                       backgroundColor: '#1e4a63',
                     }}
                   >
-                    BUSCAR
+                    Informar Placa
                   </button>
                 </form>
 
-                {activeQuery && matchedRecord && (
+                {callResult && callResult.record && (
                   <div
                     style={{
-                      padding: 9,
+                      padding: 11,
                       backgroundColor: '#18241d',
                       border: '1px solid #4ade80',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: 4,
+                      gap: 5,
                     }}
                   >
                     <div style={{ fontSize: 10.5, fontWeight: 700, color: '#4ade80' }}>
-                      ✓ PLACA: {matchedRecord.plate}
+                      ✓ RETORNO NA LINHA — PLACA {callResult.record.plate}
                     </div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: '#f8fafc' }}>
-                      Proprietário: {matchedRecord.owner}
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: '#f8fafc' }}>
+                      Proprietário: {callResult.record.owner}
                     </div>
-                    <div style={{ fontSize: 11, color: '#cbd5e1' }}>
-                      Veículo: {matchedRecord.vehicle}
+                    <div style={{ fontSize: 11.5, color: '#cbd5e1' }}>
+                      Veículo: {callResult.record.vehicle}
                     </div>
-                    <div style={{ fontSize: 11, color: '#cbd5e1' }}>
-                      Situação: {matchedRecord.status}
+                    <div style={{ fontSize: 11.5, color: '#cbd5e1' }}>
+                      Situação: {callResult.record.status}
                     </div>
-                    <div style={{ fontSize: 10.5, color: '#fde047' }}>
-                      {matchedRecord.notes}
+                    <div style={{ fontSize: 11, color: '#fde047', marginTop: 2 }}>
+                      {callResult.record.notes}
                     </div>
+
+                    <button
+                      type="button"
+                      disabled={isMatchedRecordPinned}
+                      onClick={() => handleSendPlateToBoard(callResult.record!)}
+                      className="pp-bevel-btn"
+                      style={{
+                        marginTop: 6,
+                        alignSelf: 'flex-start',
+                        padding: '6px 11px',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        backgroundColor: isMatchedRecordPinned ? '#28362c' : '#5c5228',
+                        color: isMatchedRecordPinned ? '#86efac' : '#fef08a',
+                        cursor: isMatchedRecordPinned ? 'default' : 'pointer',
+                      }}
+                    >
+                      {isMatchedRecordPinned
+                        ? '✓ Enviado ao Quadro'
+                        : '📌 Enviar para o Quadro'}
+                    </button>
                   </div>
                 )}
 
-                {activeQuery && !matchedRecord && (
+                {callResult && !callResult.record && (
                   <div
                     style={{
-                      padding: 9,
+                      padding: 10,
                       backgroundColor: '#291818',
                       border: '1px solid #f87171',
-                      fontSize: 11,
+                      fontSize: 11.5,
                       color: '#fecaca',
                     }}
                   >
-                    Sem registro para <strong>{activeQuery}</strong>.
+                    Central INFOPOL: “Placa <strong>{callResult.queriedPlate}</strong> não
+                    localizada no sistema.”
                   </div>
                 )}
               </div>
@@ -660,53 +848,54 @@ export function Notebook() {
             marginTop: 10,
             backgroundColor: '#181a18',
             border: '2px solid #0e100d',
-            borderRadius: 14,
-            padding: '10px 10px 8px',
+            borderRadius: 16,
+            padding: '10px 12px 8px',
             display: 'flex',
             flexDirection: 'column',
             gap: 8,
           }}
         >
-          {/* Navigation Row: Softkey L + Call | D-Pad | Hangup + Softkey R */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: 8,
+              gap: 10,
             }}
           >
-            {/* Left Softkey + Green Call */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, width: 82 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, width: 92 }}>
               <button
                 type="button"
-                onClick={() => selectApp('emails')}
+                onClick={() => {
+                  setScreen('emails');
+                  setSelectedEmailId(null);
+                  setSelectedAttachmentId(null);
+                }}
                 className="pp-bevel-btn"
-                style={{ padding: '4px 0', fontSize: 9.5, fontWeight: 700 }}
+                style={{ padding: '4px 0', fontSize: 10, fontWeight: 700 }}
               >
                 E-MAIL
               </button>
               <button
                 type="button"
-                onClick={() => cycleTab(1)}
+                onClick={() => setScreen('contacts')}
                 className="pp-bevel-btn"
                 style={{
                   padding: '4px 0',
-                  fontSize: 11,
+                  fontSize: 10.5,
                   fontWeight: 700,
                   backgroundColor: '#1e462a',
                   color: '#86efac',
                 }}
               >
-                ✆ MENU
+                ✆ CONTATOS
               </button>
             </div>
 
-            {/* Center 4-way D-Pad */}
             <div
               style={{
-                width: 82,
-                height: 54,
+                width: 86,
+                height: 56,
                 backgroundColor: '#2a2e29',
                 border: '2px solid #111310',
                 borderRadius: 10,
@@ -720,7 +909,8 @@ export function Notebook() {
               <span />
               <button
                 type="button"
-                onClick={() => cycleTab(-1)}
+                onClick={() => scrollScreen(-90)}
+                title="Rolar para cima"
                 style={{
                   background: '#3b4039',
                   border: 'none',
@@ -735,8 +925,10 @@ export function Notebook() {
               <span />
               <button
                 type="button"
-                onClick={() => cycleTab(-1)}
-                title="Aba anterior"
+                onClick={() => {
+                  setScreen('emails');
+                  setSelectedAttachmentId(null);
+                }}
                 style={{
                   background: '#3b4039',
                   border: 'none',
@@ -750,8 +942,8 @@ export function Notebook() {
               </button>
               <button
                 type="button"
-                onClick={() => cycleTab(1)}
-                title="Próxima aba"
+                onClick={goHome}
+                title="Menu Inicial"
                 style={{
                   background: '#4e544b',
                   border: '1px solid #141612',
@@ -762,12 +954,11 @@ export function Notebook() {
                   padding: 0,
                 }}
               >
-                OK
+                MENU
               </button>
               <button
                 type="button"
-                onClick={() => cycleTab(1)}
-                title="Próxima aba"
+                onClick={() => setScreen('contacts')}
                 style={{
                   background: '#3b4039',
                   border: 'none',
@@ -782,7 +973,8 @@ export function Notebook() {
               <span />
               <button
                 type="button"
-                onClick={() => cycleTab(1)}
+                onClick={() => scrollScreen(90)}
+                title="Rolar para baixo"
                 style={{
                   background: '#3b4039',
                   border: 'none',
@@ -797,15 +989,14 @@ export function Notebook() {
               <span />
             </div>
 
-            {/* Right Softkey + Red Close */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, width: 82 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, width: 92 }}>
               <button
                 type="button"
-                onClick={() => selectApp('infopol')}
+                onClick={goHome}
                 className="pp-bevel-btn"
-                style={{ padding: '4px 0', fontSize: 9.5, fontWeight: 700 }}
+                style={{ padding: '4px 0', fontSize: 10, fontWeight: 700 }}
               >
-                INFOPOL
+                INÍCIO
               </button>
               <button
                 type="button"
@@ -824,7 +1015,6 @@ export function Notebook() {
             </div>
           </div>
 
-          {/* 3x4 Physical T9 Numeric Keypad */}
           <div
             style={{
               display: 'grid',
@@ -839,7 +1029,7 @@ export function Notebook() {
                 onClick={() => handlePhysicalKey(key.digit)}
                 className="pp-bevel-btn"
                 style={{
-                  padding: '4px 6px',
+                  padding: '5px 6px',
                   borderRadius: 6,
                   display: 'flex',
                   alignItems: 'baseline',
@@ -848,10 +1038,10 @@ export function Notebook() {
                   backgroundColor: '#2d312c',
                 }}
               >
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc' }}>
+                <span style={{ fontSize: 13.5, fontWeight: 700, color: '#f8fafc' }}>
                   {key.digit}
                 </span>
-                <span style={{ fontSize: 8, color: '#9ca3af', letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: 8.5, color: '#9ca3af', letterSpacing: '0.04em' }}>
                   {key.sub}
                 </span>
               </button>
@@ -859,6 +1049,41 @@ export function Notebook() {
           </div>
         </div>
       </div>
+  );
+
+  if (isBoardOpen) {
+    return (
+      <div
+        style={{
+          position: 'fixed',
+          right: 22,
+          top: '50%',
+          transform: 'translateY(-50%)',
+          zIndex: 38,
+          pointerEvents: 'auto',
+        }}
+      >
+        {phoneBody}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 30,
+        background: 'rgba(6, 8, 6, 0.78)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 12,
+        pointerEvents: 'auto',
+      }}
+      onClick={() => setNotebookOpen(false)}
+    >
+      {phoneBody}
     </div>
   );
 }
