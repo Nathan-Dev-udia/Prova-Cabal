@@ -5,3 +5,13 @@ export interface AABB {
   minZ: number;
   maxZ: number;
 }
+
+/** World-space point that triggers an interaction when the player approaches and presses E. */
+export interface Interactable {
+  id: string;
+  x: number;
+  z: number;
+  radius: number;
+  prompt: string;
+  onInteract: () => void;
+}

@@ -1,0 +1,100 @@
+{
+  "id": "case_01",
+  "title": "O Furto do Escritório Nº 42",
+  "summary": "Um relógio antigo e documentos contábeis sumiram do escritório de Artur Mendes durante a madrugada. Não há sinais de arrombamento na porta principal.",
+  "statements": [
+    {
+      "id": "stmt_lucas",
+      "author": "Lucas Ferraz",
+      "role": "Sócio da Vítima",
+      "text": "Saí do escritório às 19h em ponto e passei a noite inteira em casa. Nunca soube a combinação do cofre do Artur; só ele e a secretária tinham acesso ao andar."
+    },
+    {
+      "id": "stmt_marina",
+      "author": "Marina Costa",
+      "role": "Vizinha do Prédio ao Lado",
+      "text": "Por volta das 23h30 ouvi passos pesados na escada e vi uma luz acesa no escritório do Nº 42. Tenho certeza de que alguém fumava um charuto forte na janela."
+    }
+  ],
+  "locations": [
+    {
+      "id": "victim_house_42",
+      "name": "Casa da Vítima — Nº 42",
+      "streetBuildingIndex": 1,
+      "roomSize": { "width": 14, "depth": 11 },
+      "spawnPoint": { "x": 0, "z": 3.4 },
+      "exitDoor": { "x": 0, "z": 4.9 },
+      "objects": [
+        {
+          "id": "obj_desk",
+          "label": "Mesa de Trabalho",
+          "kind": "desk",
+          "position": { "x": 0, "z": -2.4 },
+          "size": { "width": 3.2, "height": 0.9, "depth": 1.5 },
+          "color": "#6b4423",
+          "collidable": true,
+          "clue": {
+            "id": "clue_ash_desk",
+            "title": "Cinzas de Charuto na Mesa",
+            "description": "Há cinzas frescas de charuto importado no cinzeiro da mesa. A vítima não fumava; segundo registros anteriores, Lucas Ferraz costuma fumar essa marca.",
+            "category": "physical"
+          }
+        },
+        {
+          "id": "obj_drawer",
+          "label": "Gaveta Lateral",
+          "kind": "drawer",
+          "position": { "x": -2.3, "z": -2.4 },
+          "size": { "width": 0.9, "height": 0.85, "depth": 1.3 },
+          "color": "#5c3a21",
+          "collidable": true,
+          "clue": {
+            "id": "clue_note_code",
+            "title": "Bilhete com Rascunho",
+            "description": "Um papel amassado no fundo da gaveta mostra a anotação '14-08-92' — exatamente a data de fundação da sociedade entre Artur e Lucas.",
+            "category": "document"
+          }
+        },
+        {
+          "id": "obj_safe",
+          "label": "Cofre de Parede",
+          "kind": "safe",
+          "position": { "x": 5.2, "z": -4.4 },
+          "size": { "width": 1.4, "height": 1.6, "depth": 1.0 },
+          "color": "#374151",
+          "collidable": true,
+          "clue": {
+            "id": "clue_safe_clean",
+            "title": "Cofre Aberto Sem Sinais de Arrombamento",
+            "description": "A porta do cofre está destrancada e o mostrador não apresenta riscos nem marcas de ferramenta. Quem o abriu digitou a combinação correta.",
+            "category": "observation"
+          }
+        },
+        {
+          "id": "obj_papers",
+          "label": "Papéis Espalhados",
+          "kind": "papers",
+          "position": { "x": 2.4, "z": 0.4 },
+          "size": { "width": 1.3, "height": 0.08, "depth": 1.1 },
+          "color": "#e2e8f0",
+          "collidable": false,
+          "clue": {
+            "id": "clue_ledger_sheet",
+            "title": "Folha do Livro-Razão Rasgada",
+            "description": "Uma folha caída no chão revela um desvio de R$ 42.000 assinado com as iniciais 'L.F.' na semana anterior ao furto.",
+            "category": "document"
+          }
+        },
+        {
+          "id": "obj_cabinet",
+          "label": "Armário de Arquivos",
+          "kind": "cabinet",
+          "position": { "x": -5.6, "z": -3.8 },
+          "size": { "width": 1.2, "height": 2.1, "depth": 1.8 },
+          "color": "#475569",
+          "collidable": true
+        }
+      ]
+    }
+  ]
+}
