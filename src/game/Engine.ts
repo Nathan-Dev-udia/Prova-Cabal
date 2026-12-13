@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { CaseManager } from './CaseManager';
+import type { CaseObject } from './caseTypes';
 import { Player } from './Player';
 import { SceneLoader, type LoadedScene } from './SceneLoader';
 import type { AABB, Interactable } from './types';
@@ -9,7 +10,7 @@ const CAMERA_FOLLOW_SPEED = 7;
 const FPS_SAMPLE_INTERVAL_MS = 500;
 const TRANSITION_FADE_MS = 220;
 
-/** Core Three.js engine managing the 60 FPS loop, scene transitions, interactions, and FPS telemetry. */
+/** Core Three.js engine managing the 60 FPS loop, scene transitions, flashlight, and interactions. */
 export class Engine {
   private readonly container: HTMLElement;
   private readonly renderer: THREE.WebGLRenderer;
@@ -17,6 +18,9 @@ export class Engine {
   private readonly camera: THREE.PerspectiveCamera;
   private readonly player: Player;
   private readonly caseManager: CaseManager;
+  private readonly unsubscribeStore: () => void;
+  private hemiLight!: THREE.HemisphereLight;
+  private dirLight!: THREE.DirectionalLight;
 
   private currentLevelGroup: THREE.Group | null = null;
   private obstacles: AABB[] = [];
@@ -27,6 +31,7 @@ export class Engine {
   private lastPrompt: string | null = null;
   private savedStreetPosition: THREE.Vector3 | null = null;
   private currentCameraOffset = new THREE.Vector3(0, 26, 18);
+
   private readonly raycaster = new THREE.Raycaster();
   private readonly rayTarget = new THREE.Vector3();
   private readonly rayDir = new THREE.Vector3();
@@ -61,7 +66,21 @@ export class Engine {
 
     this.caseManager = new CaseManager();
     this.player = new Player();
+    this.player.setFlashlightEnabled(useGameStore.getState().isFlashlightOn);
     this.scene.add(this.player.mesh);
+
+    this.unsubscribeStore = useGameStore.subscribe((state, prevState) => {
+      if (state.isFlashlightOn !== prevState.isFlashlightOn) {
+        this.player.setFlashlightEnabled(state.isFlashlightOn);
+      }
+      if (
+        (state.activeModal !== null && prevState.activeModal === null) ||
+        (state.isNotebookOpen && !prevState.isNotebookOpen) ||
+        (state.isBoardOpen && !prevState.isBoardOpen)
+      ) {
+        this.player.clearInput();
+      }
+    });
 
     const initialScene = this.createStreetScene();
     this.mountScene(initialScene);
@@ -74,22 +93,22 @@ export class Engine {
   }
 
   private setupLighting(): void {
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.9);
-    this.scene.add(hemiLight);
+    this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.9);
+    this.scene.add(this.hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.35);
-    dirLight.position.set(16, 28, 18);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.set(2048, 2048);
-    dirLight.shadow.camera.near = 5;
-    dirLight.shadow.camera.far = 85;
-    dirLight.shadow.camera.left = -42;
-    dirLight.shadow.camera.right = 42;
-    dirLight.shadow.camera.top = 24;
-    dirLight.shadow.camera.bottom = -24;
-    dirLight.shadow.bias = -0.0005;
-    dirLight.shadow.normalBias = 0.02;
-    this.scene.add(dirLight);
+    this.dirLight = new THREE.DirectionalLight(0xfff7ed, 1.35);
+    this.dirLight.position.set(16, 28, 18);
+    this.dirLight.castShadow = true;
+    this.dirLight.shadow.mapSize.set(2048, 2048);
+    this.dirLight.shadow.camera.near = 5;
+    this.dirLight.shadow.camera.far = 85;
+    this.dirLight.shadow.camera.left = -42;
+    this.dirLight.shadow.camera.right = 42;
+    this.dirLight.shadow.camera.top = 24;
+    this.dirLight.shadow.camera.bottom = -24;
+    this.dirLight.shadow.bias = -0.0005;
+    this.dirLight.shadow.normalBias = 0.02;
+    this.scene.add(this.dirLight);
   }
 
   private createStreetScene(spawnOverride?: THREE.Vector3): LoadedScene {
@@ -111,17 +130,62 @@ export class Engine {
         location,
         this.caseManager,
         () => this.exitToStreet(),
-        (clue) => {
-          useGameStore.getState().collectClue(clue);
-          this.refreshActivePrompt();
-        },
-        (label) => {
-          useGameStore
-            .getState()
-            .setInspectionNotice(`Nada de relevante encontrado em "${label}".`);
+        {
+          onInspectObject: (obj, locName) => this.handleInspectObject(obj, locName),
+          onOpenAlarm: (obj, locName) => this.handleOpenAlarm(obj, locName),
+          onOpenPc: (obj, locName) => this.handleOpenPc(obj, locName),
         }
       )
     );
+  }
+
+  private handleInspectObject(obj: CaseObject, locationName: string): void {
+    const store = useGameStore.getState();
+    const clue = CaseManager.buildClue(obj, locationName);
+    const timelineEvents = CaseManager.getTimelineEvents(obj);
+
+    if (clue) store.collectClue(clue);
+    if (timelineEvents.length > 0) store.addTimelineEvents(timelineEvents);
+
+    store.openModal({
+      type: 'inspect',
+      objectKind: obj.kind,
+      title: clue?.title ?? obj.label,
+      description: clue?.description ?? '',
+      category: clue?.category,
+      locationName,
+      isClueSaved: Boolean(clue),
+    });
+  }
+
+  private handleOpenAlarm(obj: CaseObject, locationName: string): void {
+    const store = useGameStore.getState();
+    const clue = CaseManager.buildClue(obj, locationName);
+    const timelineEvents = CaseManager.getTimelineEvents(obj);
+    if (clue) store.collectClue(clue);
+    if (timelineEvents.length > 0) store.addTimelineEvents(timelineEvents);
+
+    store.openModal({
+      type: 'alarm',
+      title: obj.label,
+      logs: obj.alarmLogs ?? [],
+    });
+  }
+
+  private handleOpenPc(obj: CaseObject, locationName: string): void {
+    const store = useGameStore.getState();
+    const clue = CaseManager.buildClue(obj, locationName);
+    const timelineEvents = CaseManager.getTimelineEvents(obj);
+
+    store.openModal({
+      type: 'pc',
+      title: obj.label,
+      hint: obj.pcConfig?.hint ?? '',
+      password: obj.pcConfig?.password ?? '',
+      emails: obj.pcConfig?.emails ?? [],
+      clue,
+      timelineEvents,
+    });
   }
 
   private exitToStreet(): void {
@@ -134,7 +198,7 @@ export class Engine {
 
     const store = useGameStore.getState();
     store.setTransitioning(true);
-    store.clearRecentClue();
+    store.closeModal();
     this.setPromptIfChanged(null);
     this.activeInteractable = null;
 
@@ -165,7 +229,11 @@ export class Engine {
     this.occluders = loaded.occluders;
     this.currentCameraOffset.copy(loaded.cameraOffset);
 
+    this.hemiLight.intensity = loaded.isInterior ? 0.32 : 0.9;
+    this.dirLight.intensity = loaded.isInterior ? 0.22 : 1.35;
+
     this.player.mesh.position.copy(loaded.spawnPoint);
+    this.player.setFlashlightEnabled(useGameStore.getState().isFlashlightOn);
     this.camera.position.copy(loaded.spawnPoint).add(this.currentCameraOffset);
     this.camera.lookAt(loaded.spawnPoint.x, 0.8, loaded.spawnPoint.z);
 
@@ -177,10 +245,6 @@ export class Engine {
       this.lastPrompt = prompt;
       useGameStore.getState().setInteractionPrompt(prompt);
     }
-  }
-
-  private refreshActivePrompt(): void {
-    this.setPromptIfChanged(this.activeInteractable?.prompt ?? null);
   }
 
   private updateNearestInteractable(): void {
@@ -207,27 +271,62 @@ export class Engine {
 
     const state = useGameStore.getState();
 
+    if (state.activeModal !== null) {
+      if (event.code === 'Escape') {
+        state.closeModal();
+      }
+      return;
+    }
+
+    if (state.isNotebookOpen) {
+      const activeTag = document.activeElement?.tagName;
+      const isTypingInInput = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
+
+      if (event.code === 'Escape') {
+        state.setNotebookOpen(false);
+        return;
+      }
+      if (!isTypingInInput && (event.code === 'KeyN' || event.code === 'Tab')) {
+        if (event.code === 'Tab') event.preventDefault();
+        state.setNotebookOpen(false);
+      }
+      return;
+    }
+
+    if (state.isBoardOpen) {
+      const activeTag = document.activeElement?.tagName;
+      const isTypingInInput = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
+
+      if (event.code === 'Escape') {
+        state.setBoardOpen(false);
+        return;
+      }
+      if (!isTypingInInput && event.code === 'KeyQ') {
+        state.setBoardOpen(false);
+      }
+      return;
+    }
+
+    if (state.isTransitioning) return;
+
     if (event.code === 'Tab' || event.code === 'KeyN') {
       if (event.code === 'Tab') event.preventDefault();
-      if (!state.isTransitioning) {
-        state.toggleNotebook();
-      }
+      state.toggleNotebook();
       return;
     }
 
-    if (event.code === 'Escape') {
-      if (state.isNotebookOpen) {
-        state.setNotebookOpen(false);
-      } else if (state.recentClue || state.inspectionNotice) {
-        state.clearRecentClue();
-      }
+    if (event.code === 'KeyQ') {
+      state.toggleBoard();
       return;
     }
 
-    if (event.code === 'KeyE') {
-      if (!state.isTransitioning && !state.isNotebookOpen && this.activeInteractable) {
-        this.activeInteractable.onInteract();
-      }
+    if (event.code === 'KeyF') {
+      state.toggleFlashlight();
+      return;
+    }
+
+    if (event.code === 'KeyE' && this.activeInteractable) {
+      this.activeInteractable.onInteract();
     }
   };
 
@@ -238,9 +337,10 @@ export class Engine {
     this.lastTimeMs = nowMs;
     const deltaTime = Math.min(rawDeltaMs / 1000, 0.05);
 
-    const { isTransitioning, isNotebookOpen } = useGameStore.getState();
+    const { isTransitioning, isNotebookOpen, isBoardOpen, activeModal } =
+      useGameStore.getState();
 
-    if (isTransitioning || isNotebookOpen) {
+    if (isTransitioning || isNotebookOpen || isBoardOpen || activeModal !== null) {
       this.activeInteractable = null;
       this.setPromptIfChanged(null);
     } else {
@@ -248,7 +348,6 @@ export class Engine {
       this.updateNearestInteractable();
     }
 
-    // Smooth top-down camera follow
     const desiredCameraPos = new THREE.Vector3(
       this.player.mesh.position.x + this.currentCameraOffset.x,
       this.currentCameraOffset.y,
@@ -268,7 +367,6 @@ export class Engine {
 
     this.renderer.render(this.scene, this.camera);
 
-    // Update FPS in Zustand only every 500ms to avoid 60 FPS React re-renders
     this.fpsAccumulatedTimeMs += rawDeltaMs;
     this.fpsFrameCount += 1;
     if (this.fpsAccumulatedTimeMs >= FPS_SAMPLE_INTERVAL_MS) {
@@ -328,6 +426,7 @@ export class Engine {
 
   public dispose(): void {
     this.disposed = true;
+    this.unsubscribeStore();
     if (this.animationFrameId !== null) {
       cancelAnimationFrame(this.animationFrameId);
       this.animationFrameId = null;

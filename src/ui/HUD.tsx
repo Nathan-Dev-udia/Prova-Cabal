@@ -12,12 +12,17 @@ export function HUD() {
   const interactionPrompt = useGameStore((s) => s.interactionPrompt);
   const isTransitioning = useGameStore((s) => s.isTransitioning);
   const isNotebookOpen = useGameStore((s) => s.isNotebookOpen);
+  const isBoardOpen = useGameStore((s) => s.isBoardOpen);
+  const activeModal = useGameStore((s) => s.activeModal);
+  const isFlashlightOn = useGameStore((s) => s.isFlashlightOn);
   const collectedCount = useGameStore((s) => s.collectedClues.length);
   const totalClues = useGameStore((s) => s.totalClues);
-  const recentClue = useGameStore((s) => s.recentClue);
-  const inspectionNotice = useGameStore((s) => s.inspectionNotice);
+  const boardCardsCount = useGameStore((s) => s.boardCards.length);
   const toggleNotebook = useGameStore((s) => s.toggleNotebook);
-  const clearRecentClue = useGameStore((s) => s.clearRecentClue);
+  const toggleBoard = useGameStore((s) => s.toggleBoard);
+  const toggleFlashlight = useGameStore((s) => s.toggleFlashlight);
+
+  const isOverlayOpen = isNotebookOpen || isBoardOpen || activeModal !== null;
 
   return (
     <>
@@ -62,101 +67,110 @@ export function HUD() {
           </span>
         </div>
 
-        {/* Top-right: Notebook button */}
-        <button
-          type="button"
-          onClick={toggleNotebook}
+        {/* Top-right: Flashlight + Phone buttons */}
+        <div
           style={{
             position: 'absolute',
             top: 16,
             right: 16,
-            pointerEvents: 'auto',
-            cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
-            gap: 8,
-            background: 'rgba(15, 23, 42, 0.84)',
-            border: '1px solid rgba(250, 204, 21, 0.4)',
-            borderRadius: 8,
-            padding: '8px 14px',
-            backdropFilter: 'blur(6px)',
-            fontSize: 13,
-            fontWeight: 600,
-            color: '#fef08a',
+            gap: 10,
+            pointerEvents: 'auto',
           }}
         >
-          <span>[N] Caderno</span>
-          <span
+          <button
+            type="button"
+            onClick={toggleFlashlight}
             style={{
-              background: 'rgba(250, 204, 21, 0.2)',
-              padding: '2px 7px',
-              borderRadius: 999,
-              fontSize: 12,
-            }}
-          >
-            {collectedCount}/{totalClues}
-          </span>
-        </button>
-
-        {/* Clue Examined / Notice card */}
-        {!isNotebookOpen && (recentClue || inspectionNotice) && (
-          <div
-            onClick={clearRecentClue}
-            style={{
-              position: 'absolute',
-              top: 72,
-              right: 16,
-              width: 340,
-              pointerEvents: 'auto',
               cursor: 'pointer',
-              background: 'rgba(15, 23, 42, 0.92)',
-              border: recentClue
-                ? '1px solid rgba(250, 204, 21, 0.5)'
-                : '1px solid rgba(148, 163, 184, 0.3)',
-              borderRadius: 10,
-              padding: '14px 16px',
-              boxShadow: '0 12px 30px rgba(0, 0, 0, 0.45)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              background: isFlashlightOn
+                ? 'rgba(180, 83, 9, 0.85)'
+                : 'rgba(15, 23, 42, 0.84)',
+              border: isFlashlightOn
+                ? '1px solid rgba(253, 224, 71, 0.85)'
+                : '1px solid rgba(148, 163, 184, 0.32)',
+              borderRadius: 8,
+              padding: '8px 12px',
+              backdropFilter: 'blur(6px)',
+              fontSize: 13,
+              fontWeight: 600,
+              color: isFlashlightOn ? '#fef08a' : '#cbd5e1',
             }}
           >
-            {recentClue ? (
-              <>
-                <div
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.07em',
-                    color: '#facc15',
-                    marginBottom: 4,
-                  }}
-                >
-                  Pista Registrada no Caderno
-                </div>
-                <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 6 }}>
-                  {recentClue.title}
-                </div>
-                <div style={{ fontSize: 13, lineHeight: 1.45, color: '#cbd5e1' }}>
-                  {recentClue.description}
-                </div>
-                <div style={{ marginTop: 8, fontSize: 11, color: '#94a3b8' }}>
-                  Clique ou pressione [Esc] para fechar
-                </div>
-              </>
-            ) : (
-              <>
-                <div style={{ fontSize: 13, lineHeight: 1.45, color: '#cbd5e1' }}>
-                  {inspectionNotice}
-                </div>
-                <div style={{ marginTop: 6, fontSize: 11, color: '#94a3b8' }}>
-                  Clique ou pressione [Esc] para fechar
-                </div>
-              </>
-            )}
-          </div>
-        )}
+            <span>[F] Lanterna: {isFlashlightOn ? 'ON' : 'OFF'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleBoard}
+            style={{
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              background: isBoardOpen
+                ? 'rgba(55, 65, 81, 0.92)'
+                : 'rgba(15, 23, 42, 0.84)',
+              border: '1px solid rgba(125, 211, 252, 0.45)',
+              borderRadius: 8,
+              padding: '8px 13px',
+              backdropFilter: 'blur(6px)',
+              fontSize: 13,
+              fontWeight: 600,
+              color: '#bae6fd',
+            }}
+          >
+            <span>[Q] Quadro</span>
+            <span
+              style={{
+                background: 'rgba(56, 189, 248, 0.2)',
+                padding: '2px 7px',
+                borderRadius: 999,
+                fontSize: 12,
+              }}
+            >
+              {boardCardsCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleNotebook}
+            style={{
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              background: 'rgba(15, 23, 42, 0.84)',
+              border: '1px solid rgba(250, 204, 21, 0.4)',
+              borderRadius: 8,
+              padding: '8px 14px',
+              backdropFilter: 'blur(6px)',
+              fontSize: 13,
+              fontWeight: 600,
+              color: '#fef08a',
+            }}
+          >
+            <span>[N] Telefone</span>
+            <span
+              style={{
+                background: 'rgba(250, 204, 21, 0.2)',
+                padding: '2px 7px',
+                borderRadius: 999,
+                fontSize: 12,
+              }}
+            >
+              {collectedCount}/{totalClues}
+            </span>
+          </button>
+        </div>
 
         {/* Bottom-center: Interaction prompt */}
-        {!isNotebookOpen && interactionPrompt && (
+        {!isOverlayOpen && interactionPrompt && (
           <div
             style={{
               position: 'absolute',
@@ -190,7 +204,7 @@ export function HUD() {
             color: '#cbd5e1',
           }}
         >
-          WASD / Setas: Mover · E: Interagir · N: Caderno
+          WASD / Setas: Mover · E: Interagir · F: Lanterna · N: Telefone · Q: Quadro
         </div>
       </div>
 

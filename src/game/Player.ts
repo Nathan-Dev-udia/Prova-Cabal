@@ -5,17 +5,44 @@ const PLAYER_HALF_EXTENT = 0.42;
 const MOVE_SPEED = 7.5;
 const ROTATION_SPEED = 14;
 
-/** Controls the player mesh, keyboard input, and axis-separated AABB collisions. */
+/** Controls the player mesh, flashlight, keyboard input, and axis-separated AABB collisions. */
 export class Player {
   public readonly mesh: THREE.Group;
+  private readonly flashlight: THREE.SpotLight;
+  private readonly lightTarget: THREE.Object3D;
   private readonly pressedKeys = new Set<string>();
   private targetYaw = 0;
 
   constructor() {
     this.mesh = this.buildMesh();
+
+    this.flashlight = new THREE.SpotLight(0xfff3d6, 0, 12, Math.PI / 4.2, 0.55, 1.4);
+    this.flashlight.position.set(0, 1.25, 0.25);
+    this.flashlight.castShadow = true;
+    this.flashlight.shadow.mapSize.set(512, 512);
+    this.flashlight.shadow.camera.near = 0.4;
+    this.flashlight.shadow.camera.far = 12;
+    this.flashlight.shadow.bias = -0.001;
+    this.flashlight.shadow.normalBias = 0.02;
+
+    this.lightTarget = new THREE.Object3D();
+    this.lightTarget.position.set(0, 0.25, 4.2);
+    this.flashlight.target = this.lightTarget;
+
+    this.mesh.add(this.flashlight);
+    this.mesh.add(this.lightTarget);
+
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('blur', this.handleBlur);
+  }
+
+  public setFlashlightEnabled(enabled: boolean): void {
+    this.flashlight.intensity = enabled ? 7.5 : 0;
+  }
+
+  public clearInput(): void {
+    this.pressedKeys.clear();
   }
 
   private buildMesh(): THREE.Group {

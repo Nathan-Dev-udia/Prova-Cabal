@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { Engine } from './game/Engine';
+import { AlarmModal } from './ui/AlarmModal';
 import { HUD } from './ui/HUD';
+import { InspectModal } from './ui/InspectModal';
+import { InvestigationBoard } from './ui/InvestigationBoard';
 import { Notebook } from './ui/Notebook';
+import { PcModal } from './ui/PcModal';
 
 export function App() {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -21,6 +25,10 @@ export function App() {
       <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
       <HUD />
       <Notebook />
+      <InvestigationBoard />
+      <InspectModal />
+      <AlarmModal />
+      <PcModal />
     </div>
   );
 }
