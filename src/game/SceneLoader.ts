@@ -103,11 +103,17 @@ export class SceneLoader {
       color: 0x78350f,
       roughness: 0.7,
     });
-    const activeDoorMat = new THREE.MeshStandardMaterial({
+    const crimeSceneDoorMat = new THREE.MeshStandardMaterial({
       color: 0xd97706,
       emissive: 0x92400e,
       emissiveIntensity: 0.45,
       roughness: 0.55,
+    });
+    const precinctDoorMat = new THREE.MeshStandardMaterial({
+      color: 0x1d4ed8,
+      emissive: 0x1e40af,
+      emissiveIntensity: 0.5,
+      roughness: 0.45,
     });
 
     STREET_BUILDINGS.forEach((b, index) => {
@@ -122,12 +128,17 @@ export class SceneLoader {
       occluders.push(mesh);
 
       const linkedLocation = caseManager.getLocationByBuildingIndex(index);
+      const isPrecinct = linkedLocation?.locationKind === 'precinct';
       const doorZ =
         b.doorSide === 'south' ? b.z + b.depth / 2 + 0.05 : b.z - b.depth / 2 - 0.05;
 
       const door = new THREE.Mesh(
         new THREE.BoxGeometry(1.5, 2.4, 0.16),
-        linkedLocation ? activeDoorMat : regularDoorMat
+        linkedLocation
+          ? isPrecinct
+            ? precinctDoorMat
+            : crimeSceneDoorMat
+          : regularDoorMat
       );
       door.position.set(b.x, 1.36, doorZ);
       door.receiveShadow = true;
@@ -157,9 +168,9 @@ export class SceneLoader {
         const frame = new THREE.Mesh(
           new THREE.BoxGeometry(1.9, 2.65, 0.08),
           new THREE.MeshStandardMaterial({
-            color: 0xfacc15,
-            emissive: 0xca8a04,
-            emissiveIntensity: 0.4,
+            color: isPrecinct ? 0x38bdf8 : 0xfacc15,
+            emissive: isPrecinct ? 0x0284c7 : 0xca8a04,
+            emissiveIntensity: 0.45,
             roughness: 0.4,
           })
         );
@@ -170,7 +181,7 @@ export class SceneLoader {
         const mat = new THREE.Mesh(
           new THREE.BoxGeometry(1.8, 0.04, 1.2),
           new THREE.MeshStandardMaterial({
-            color: 0xf59e0b,
+            color: isPrecinct ? 0x2563eb : 0xf59e0b,
             roughness: 0.8,
           })
         );
@@ -229,97 +240,127 @@ export class SceneLoader {
     const halfD = depth / 2;
     const wallThickness = 0.4;
     const wallHeight = 2.6;
+    const hasBrokenWindow = location.objects.some((obj) => obj.kind === 'window');
+    const isPrecinct = location.locationKind === 'precinct';
 
-    // Backyard strip outside the north wall so broken window glass shards sit on grass
-    const backyard = new THREE.Mesh(
-      new THREE.PlaneGeometry(width + 2, 3.2),
-      new THREE.MeshStandardMaterial({ color: 0x1e2f23, roughness: 0.95 })
-    );
-    backyard.rotation.x = -Math.PI / 2;
-    backyard.position.set(0, -0.01, -halfD - 1.6);
-    backyard.receiveShadow = true;
-    group.add(backyard);
+    if (hasBrokenWindow) {
+      // Backyard strip outside the north wall so broken window glass shards sit on grass
+      const backyard = new THREE.Mesh(
+        new THREE.PlaneGeometry(width + 2, 3.2),
+        new THREE.MeshStandardMaterial({ color: 0x1e2f23, roughness: 0.95 })
+      );
+      backyard.rotation.x = -Math.PI / 2;
+      backyard.position.set(0, -0.01, -halfD - 1.6);
+      backyard.receiveShadow = true;
+      group.add(backyard);
+    }
 
     // Interior floor
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(width, depth),
-      new THREE.MeshStandardMaterial({ color: 0x3b2f27, roughness: 0.86 })
+      new THREE.MeshStandardMaterial({
+        color: isPrecinct ? 0x334155 : 0x3b2f27,
+        roughness: isPrecinct ? 0.78 : 0.86,
+      })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     group.add(floor);
 
-    // Área de Serviço floor (north-west)
-    const serviceFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.3, 9.5),
-      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })
-    );
-    serviceFloor.rotation.x = -Math.PI / 2;
-    serviceFloor.position.set(-7.3, 0.01, -3.2);
-    serviceFloor.receiveShadow = true;
-    group.add(serviceFloor);
+    if (location.id === 'casa_14') {
+      // Área de Serviço floor (north-west)
+      const serviceFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.3, 9.5),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 })
+      );
+      serviceFloor.rotation.x = -Math.PI / 2;
+      serviceFloor.position.set(-7.3, 0.01, -3.2);
+      serviceFloor.receiveShadow = true;
+      group.add(serviceFloor);
 
-    // Lavabo tile zone (north-east)
-    const tileFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.5, 9.5),
-      new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.72 })
-    );
-    tileFloor.rotation.x = -Math.PI / 2;
-    tileFloor.position.set(7.2, 0.01, -3.2);
-    tileFloor.receiveShadow = true;
-    group.add(tileFloor);
+      // Lavabo tile zone (north-east)
+      const tileFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.5, 9.5),
+        new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.72 })
+      );
+      tileFloor.rotation.x = -Math.PI / 2;
+      tileFloor.position.set(7.2, 0.01, -3.2);
+      tileFloor.receiveShadow = true;
+      group.add(tileFloor);
 
-    // Office rug
-    const rug = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.0, 4.6),
-      new THREE.MeshStandardMaterial({ color: 0x5b2333, roughness: 0.95 })
-    );
-    rug.rotation.x = -Math.PI / 2;
-    rug.position.set(-0.2, 0.01, -2.6);
-    rug.receiveShadow = true;
-    group.add(rug);
+      // Office rug
+      const rug = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.0, 4.6),
+        new THREE.MeshStandardMaterial({ color: 0x5b2333, roughness: 0.95 })
+      );
+      rug.rotation.x = -Math.PI / 2;
+      rug.position.set(-0.2, 0.01, -2.6);
+      rug.receiveShadow = true;
+      group.add(rug);
+    } else if (isPrecinct) {
+      // Navy detective office rug
+      const officeRug = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.4, 4.4),
+        new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.92 })
+      );
+      officeRug.rotation.x = -Math.PI / 2;
+      officeRug.position.set(0, 0.01, -2.5);
+      officeRug.receiveShadow = true;
+      group.add(officeRug);
+    }
 
     const wallMat = new THREE.MeshStandardMaterial({
-      color: 0x475569,
+      color: isPrecinct ? 0x64748b : 0x475569,
       roughness: 0.88,
     });
 
-    // Outer perimeter walls (north wall split around broken window at x = 0.2, width = 2.6)
-    const northLeftWall = new THREE.Mesh(
-      new THREE.BoxGeometry(9.3, wallHeight, wallThickness),
-      wallMat
-    );
-    northLeftWall.position.set(-5.75, wallHeight / 2, -halfD - wallThickness / 2);
-    northLeftWall.castShadow = true;
-    northLeftWall.receiveShadow = true;
-    group.add(northLeftWall);
+    if (hasBrokenWindow) {
+      // Split north wall around broken window at x = 0.2, width = 2.6
+      const northLeftWall = new THREE.Mesh(
+        new THREE.BoxGeometry(9.3, wallHeight, wallThickness),
+        wallMat
+      );
+      northLeftWall.position.set(-5.75, wallHeight / 2, -halfD - wallThickness / 2);
+      northLeftWall.castShadow = true;
+      northLeftWall.receiveShadow = true;
+      group.add(northLeftWall);
 
-    const northRightWall = new THREE.Mesh(
-      new THREE.BoxGeometry(8.9, wallHeight, wallThickness),
-      wallMat
-    );
-    northRightWall.position.set(5.95, wallHeight / 2, -halfD - wallThickness / 2);
-    northRightWall.castShadow = true;
-    northRightWall.receiveShadow = true;
-    group.add(northRightWall);
+      const northRightWall = new THREE.Mesh(
+        new THREE.BoxGeometry(8.9, wallHeight, wallThickness),
+        wallMat
+      );
+      northRightWall.position.set(5.95, wallHeight / 2, -halfD - wallThickness / 2);
+      northRightWall.castShadow = true;
+      northRightWall.receiveShadow = true;
+      group.add(northRightWall);
 
-    const northWindowSill = new THREE.Mesh(
-      new THREE.BoxGeometry(2.6, 0.9, wallThickness),
-      wallMat
-    );
-    northWindowSill.position.set(0.2, 0.45, -halfD - wallThickness / 2);
-    northWindowSill.castShadow = true;
-    northWindowSill.receiveShadow = true;
-    group.add(northWindowSill);
+      const northWindowSill = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 0.9, wallThickness),
+        wallMat
+      );
+      northWindowSill.position.set(0.2, 0.45, -halfD - wallThickness / 2);
+      northWindowSill.castShadow = true;
+      northWindowSill.receiveShadow = true;
+      group.add(northWindowSill);
 
-    const northWindowLintel = new THREE.Mesh(
-      new THREE.BoxGeometry(2.6, 0.3, wallThickness),
-      wallMat
-    );
-    northWindowLintel.position.set(0.2, 2.45, -halfD - wallThickness / 2);
-    northWindowLintel.castShadow = true;
-    northWindowLintel.receiveShadow = true;
-    group.add(northWindowLintel);
+      const northWindowLintel = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 0.3, wallThickness),
+        wallMat
+      );
+      northWindowLintel.position.set(0.2, 2.45, -halfD - wallThickness / 2);
+      northWindowLintel.castShadow = true;
+      northWindowLintel.receiveShadow = true;
+      group.add(northWindowLintel);
+    } else {
+      const solidNorthWall = new THREE.Mesh(
+        new THREE.BoxGeometry(width + wallThickness * 2, wallHeight, wallThickness),
+        wallMat
+      );
+      solidNorthWall.position.set(0, wallHeight / 2, -halfD - wallThickness / 2);
+      solidNorthWall.castShadow = true;
+      solidNorthWall.receiveShadow = true;
+      group.add(solidNorthWall);
+    }
 
     const westWall = new THREE.Mesh(
       new THREE.BoxGeometry(wallThickness, wallHeight, depth),
@@ -339,7 +380,7 @@ export class SceneLoader {
     eastWall.receiveShadow = true;
     group.add(eastWall);
 
-    // Intact house windows on other exterior walls
+    // Intact house/precinct windows on exterior walls
     const intactWindowMat = new THREE.MeshStandardMaterial({
       color: 0x7dd3fc,
       emissive: 0x0c4a6e,
@@ -371,11 +412,16 @@ export class SceneLoader {
       group.add(pane);
     };
 
-    addIntactWindow(-7.3, -halfD - wallThickness / 2, 2.0, 1.0, wallThickness + 0.08);
-    addIntactWindow(7.2, -halfD - wallThickness / 2, 1.8, 1.0, wallThickness + 0.08);
-    addIntactWindow(-halfW - wallThickness / 2, 4.2, wallThickness + 0.08, 1.0, 2.2);
-    addIntactWindow(halfW + wallThickness / 2, 4.2, wallThickness + 0.08, 1.0, 2.2);
-    addIntactWindow(halfW + wallThickness / 2, -2.2, wallThickness + 0.08, 1.0, 1.8);
+    if (location.id === 'casa_14') {
+      addIntactWindow(-7.3, -halfD - wallThickness / 2, 2.0, 1.0, wallThickness + 0.08);
+      addIntactWindow(7.2, -halfD - wallThickness / 2, 1.8, 1.0, wallThickness + 0.08);
+      addIntactWindow(-halfW - wallThickness / 2, 4.2, wallThickness + 0.08, 1.0, 2.2);
+      addIntactWindow(halfW + wallThickness / 2, 4.2, wallThickness + 0.08, 1.0, 2.2);
+      addIntactWindow(halfW + wallThickness / 2, -2.2, wallThickness + 0.08, 1.0, 1.8);
+    } else if (isPrecinct) {
+      addIntactWindow(-4.2, -halfD - wallThickness / 2, 2.2, 1.0, wallThickness + 0.08);
+      addIntactWindow(4.2, -halfD - wallThickness / 2, 2.2, 1.0, wallThickness + 0.08);
+    }
 
     const southWallHeight = 0.35;
     const southWall = new THREE.Mesh(
@@ -442,12 +488,17 @@ export class SceneLoader {
     );
 
     // Interior room ceiling lights + semi-transparent fixtures
-    const roomLights: { color: number; intensity: number; distance: number; pos: [number, number, number] }[] = [
-      { color: 0xffe4b5, intensity: 10, distance: 14, pos: [0, 3.6, 4.4] },
-      { color: 0xffdfa8, intensity: 12, distance: 15, pos: [-0.2, 3.6, -3.0] },
-      { color: 0xdbeafe, intensity: 8, distance: 11, pos: [7.2, 3.4, -3.2] },
-      { color: 0xe2e8f0, intensity: 8, distance: 11, pos: [-7.3, 3.4, -3.2] },
-    ];
+    const roomLights: { color: number; intensity: number; distance: number; pos: [number, number, number] }[] = isPrecinct
+      ? [
+          { color: 0xe0f2fe, intensity: 11, distance: 15, pos: [0, 3.6, -2.5] },
+          { color: 0xffe4b5, intensity: 10, distance: 14, pos: [0, 3.6, 3.4] },
+        ]
+      : [
+          { color: 0xffe4b5, intensity: 10, distance: 14, pos: [0, 3.6, 4.4] },
+          { color: 0xffdfa8, intensity: 12, distance: 15, pos: [-0.2, 3.6, -3.0] },
+          { color: 0xdbeafe, intensity: 8, distance: 11, pos: [7.2, 3.4, -3.2] },
+          { color: 0xe2e8f0, intensity: 8, distance: 11, pos: [-7.3, 3.4, -3.2] },
+        ];
     for (const cfg of roomLights) {
       const light = new THREE.PointLight(cfg.color, cfg.intensity, cfg.distance, 1.5);
       light.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);

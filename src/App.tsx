@@ -6,6 +6,7 @@ import { InspectModal } from './ui/InspectModal';
 import { InvestigationBoard } from './ui/InvestigationBoard';
 import { Notebook } from './ui/Notebook';
 import { PcModal } from './ui/PcModal';
+import { WarrantForm } from './ui/WarrantForm';
 
 export function App() {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -29,6 +30,7 @@ export function App() {
       <InspectModal />
       <AlarmModal />
       <PcModal />
+      <WarrantForm />
     </div>
   );
 }

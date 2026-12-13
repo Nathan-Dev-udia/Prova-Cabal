@@ -14,6 +14,7 @@ export interface InteriorCallbacks {
   onInspectObject: (obj: CaseObject, locationName: string) => void;
   onOpenAlarm: (obj: CaseObject, locationName: string) => void;
   onOpenPc: (obj: CaseObject, locationName: string) => void;
+  onOpenWarrant: (obj: CaseObject, locationName: string) => void;
 }
 
 /** Manages the active case JSON, location lookup, and data-driven interior object spawning. */
@@ -38,6 +39,7 @@ export class CaseManager {
       infopolRecords: this.caseData.infopolRecords ?? [],
       infopolClue: this.caseData.infopolClue ?? null,
       infopolTimelineEvent: this.caseData.infopolTimelineEvent ?? null,
+      warrantConfig: this.caseData.warrantConfig ?? null,
       totalClues,
     });
   }
@@ -79,17 +81,27 @@ export class CaseManager {
         });
       }
 
+      const mode = obj.interactionType ?? 'inspect';
+      const isInteractive =
+        Boolean(obj.clue) ||
+        mode === 'alarm' ||
+        mode === 'pc' ||
+        mode === 'warrant';
+      if (!isInteractive) continue;
+
       const alreadyCollected = obj.clue ? collectedIds.has(obj.clue.id) : false;
       const interactable: Interactable = {
         id: `obj_${obj.id}`,
         x: obj.position.x,
         z: obj.position.z,
         radius: Math.max(obj.size.width, obj.size.depth) / 2 + 1.35,
-        prompt: alreadyCollected
-          ? `[E] Reexaminar: ${obj.label}`
-          : `[E] Examinar: ${obj.label}`,
+        prompt:
+          mode === 'warrant'
+            ? '[E] Sentar na Mesa: Relatório e Mandado'
+            : alreadyCollected
+              ? `[E] Reexaminar: ${obj.label}`
+              : `[E] Examinar: ${obj.label}`,
         onInteract: () => {
-          const mode = obj.interactionType ?? 'inspect';
           if (mode === 'alarm') {
             callbacks.onOpenAlarm(obj, location.name);
             interactable.prompt = `[E] Reexaminar: ${obj.label}`;
@@ -100,6 +112,10 @@ export class CaseManager {
             if (useGameStore.getState().pcUnlocked) {
               interactable.prompt = `[E] Reexaminar: ${obj.label}`;
             }
+            return;
+          }
+          if (mode === 'warrant') {
+            callbacks.onOpenWarrant(obj, location.name);
             return;
           }
 
@@ -152,17 +168,18 @@ export class CaseManager {
 
     this.addKindDetails(objGroup, obj);
 
-    if (obj.clue) {
+    if (obj.clue || obj.kind === 'warrant_desk') {
+      const isWarrant = obj.kind === 'warrant_desk';
       const pin = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.13, 0),
+        new THREE.OctahedronGeometry(0.14, 0),
         new THREE.MeshStandardMaterial({
-          color: 0xfacc15,
-          emissive: 0xca8a04,
-          emissiveIntensity: 0.75,
+          color: isWarrant ? 0x38bdf8 : 0xfacc15,
+          emissive: isWarrant ? 0x0284c7 : 0xca8a04,
+          emissiveIntensity: 0.85,
           roughness: 0.3,
         })
       );
-      pin.position.y = obj.size.height + 0.42;
+      pin.position.y = obj.size.height + 0.65;
       objGroup.add(pin);
     }
 
@@ -464,6 +481,34 @@ export class CaseManager {
         note.position.set(0, obj.size.height + 0.02, 0);
         note.rotation.y = 0.25;
         objGroup.add(note);
+        break;
+      }
+      case 'warrant_desk': {
+        // Precinct monitor
+        const monitor = new THREE.Mesh(
+          new THREE.BoxGeometry(0.75, 0.5, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+        );
+        monitor.position.set(-0.55, obj.size.height + 0.28, -0.25);
+        monitor.castShadow = true;
+        objGroup.add(monitor);
+
+        // Case dossier & warrant sheet
+        const dossier = new THREE.Mesh(
+          new THREE.BoxGeometry(0.65, 0.04, 0.48),
+          new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.85 })
+        );
+        dossier.position.set(0.35, obj.size.height + 0.02, 0.12);
+        dossier.rotation.y = -0.12;
+        objGroup.add(dossier);
+
+        // Desk lamp
+        const lampBase = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.16, 0.38, 10),
+          new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.4 })
+        );
+        lampBase.position.set(1.1, obj.size.height + 0.19, -0.2);
+        objGroup.add(lampBase);
         break;
       }
     }

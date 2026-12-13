@@ -8,6 +8,7 @@ import type {
   InfopolRecord,
   PcEmail,
   TimelineEvent,
+  WarrantConfig,
 } from '../game/caseTypes';
 
 export type PostItColor = 'yellow' | 'blue' | 'orange' | 'pink' | 'cream';
@@ -57,6 +58,26 @@ export interface PhoneEmail {
   attachments?: PhoneEmailAttachment[];
 }
 
+export interface WarrantSubmission {
+  suspectId: string;
+  crimeNatureId: string;
+  alibiProofId: string;
+  weaponId: string;
+  motiveId: string;
+  stagingProofId: string;
+}
+
+export interface WarrantEvaluation {
+  approved: boolean;
+  score: number;
+  maxScore: number;
+  mandatoryPassed: boolean;
+  bonusPoints: number;
+  correctCount: number;
+  wrongCount: number;
+  totalFields: number;
+}
+
 export type ActiveModal =
   | {
       type: 'inspect';
@@ -80,6 +101,10 @@ export type ActiveModal =
       emails: PcEmail[];
       clue?: CaseClue;
       timelineEvents?: TimelineEvent[];
+    }
+  | {
+      type: 'warrant';
+      title: string;
     };
 
 interface CaseInitPayload {
@@ -91,6 +116,7 @@ interface CaseInitPayload {
   infopolRecords: InfopolRecord[];
   infopolClue: CaseClue | null;
   infopolTimelineEvent: TimelineEvent | null;
+  warrantConfig: WarrantConfig | null;
   totalClues: number;
 }
 
@@ -115,6 +141,8 @@ interface GameState {
   infopolClue: CaseClue | null;
   infopolTimelineEvent: TimelineEvent | null;
   infopolQueries: string[];
+  warrantConfig: WarrantConfig | null;
+  warrantResult: WarrantEvaluation | null;
   boardCards: BoardCard[];
   boardLinks: BoardLink[];
   notepadText: string;
@@ -137,6 +165,7 @@ interface GameState {
   unlockPc: (clue?: CaseClue, timelineEvents?: TimelineEvent[]) => void;
   markPhoneEmailRead: (id: string) => void;
   lookupInfopolPlate: (plate: string) => InfopolRecord | null;
+  setWarrantResult: (result: WarrantEvaluation | null) => void;
   addBoardCard: (card: BoardCard) => void;
   updateBoardCard: (id: string, patch: Partial<BoardCard>) => void;
   removeBoardCard: (id: string) => void;
@@ -186,6 +215,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   infopolClue: null,
   infopolTimelineEvent: null,
   infopolQueries: [],
+  warrantConfig: null,
+  warrantResult: null,
   boardCards: [],
   boardLinks: [],
   notepadText: '',
@@ -282,6 +313,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       infopolClue: data.infopolClue,
       infopolTimelineEvent: data.infopolTimelineEvent,
       infopolQueries: [],
+      warrantConfig: data.warrantConfig,
+      warrantResult: null,
       boardCards: [],
       boardLinks: [],
       notepadText: '',
@@ -410,4 +443,6 @@ export const useGameStore = create<GameState>((set, get) => ({
     })),
 
   setNotepadText: (notepadText) => set({ notepadText }),
+
+  setWarrantResult: (warrantResult) => set({ warrantResult }),
 }));

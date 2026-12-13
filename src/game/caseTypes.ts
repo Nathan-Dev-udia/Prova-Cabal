@@ -72,7 +72,8 @@ export type CaseObjectKind =
   | 'sink'
   | 'body_marker'
   | 'trash'
-  | 'mailbox';
+  | 'mailbox'
+  | 'warrant_desk';
 
 export interface CaseObject {
   id: string;
@@ -82,7 +83,7 @@ export interface CaseObject {
   size: { width: number; height: number; depth: number };
   color: string;
   collidable: boolean;
-  interactionType?: 'inspect' | 'alarm' | 'pc';
+  interactionType?: 'inspect' | 'alarm' | 'pc' | 'warrant';
   clue?: Omit<CaseClue, 'locationName'>;
   timelineEvents?: TimelineEvent[];
   alarmLogs?: AlarmLogEntry[];
@@ -96,12 +97,35 @@ export interface CaseObject {
 export interface CaseLocation {
   id: string;
   name: string;
+  locationKind?: 'crime_scene' | 'precinct';
   streetBuildingIndex: number;
   roomSize: { width: number; depth: number };
   spawnPoint: { x: number; z: number };
   exitDoor: { x: number; z: number };
   interiorWalls?: InteriorWall[];
   objects: CaseObject[];
+}
+
+export interface WarrantOption {
+  id: string;
+  label: string;
+}
+
+export interface WarrantConfig {
+  suspects: WarrantOption[];
+  crimeNatures: WarrantOption[];
+  alibiProofs: WarrantOption[];
+  weapons: WarrantOption[];
+  motives: WarrantOption[];
+  stagingProofs: WarrantOption[];
+  solution: {
+    suspectId: string;
+    crimeNatureId: string;
+    validAlibiProofIds: string[];
+    weaponId: string;
+    motiveId: string;
+    validStagingProofIds: string[];
+  };
 }
 
 export interface CaseData {
@@ -115,5 +139,6 @@ export interface CaseData {
   infopolRecords: InfopolRecord[];
   infopolClue?: CaseClue;
   infopolTimelineEvent?: TimelineEvent;
+  warrantConfig?: WarrantConfig;
   locations: CaseLocation[];
 }

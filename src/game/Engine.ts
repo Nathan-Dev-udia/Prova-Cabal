@@ -134,6 +134,12 @@ export class Engine {
           onInspectObject: (obj, locName) => this.handleInspectObject(obj, locName),
           onOpenAlarm: (obj, locName) => this.handleOpenAlarm(obj, locName),
           onOpenPc: (obj, locName) => this.handleOpenPc(obj, locName),
+          onOpenWarrant: (obj) => {
+            useGameStore.getState().openModal({
+              type: 'warrant',
+              title: obj.label,
+            });
+          },
         }
       )
     );

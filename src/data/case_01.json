@@ -57,10 +57,53 @@
     "description": "Sedã cinza placa BRA-4E29 estacionado em frente à Casa 14.",
     "source": "Recado + INFOPOL"
   },
+  "warrantConfig": {
+    "suspects": [
+      { "id": "lucas", "label": "Lucas Nogueira (Sobrinho)" },
+      { "id": "sonia", "label": "Sônia Prado (Governanta)" },
+      { "id": "carlos", "label": "Carlos Vasconcelos (Sócio)" },
+      { "id": "unknown", "label": "Invasor Desconhecido" }
+    ],
+    "crimeNatures": [
+      { "id": "robbery_homicide", "label": "Latrocínio (Assalto seguido de morte)" },
+      { "id": "staged_homicide", "label": "Homicídio com cena forjada" },
+      { "id": "accidental", "label": "Morte acidental / Queda" }
+    ],
+    "alibiProofs": [
+      { "id": "plate_bra4e29", "label": "Consulta INFOPOL da placa BRA-4E29 (20h45–21h20)" },
+      { "id": "pc_email_2045", "label": "E-mail das 17h40 marcando reunião às 20h45" },
+      { "id": "sonia_note_500", "label": "Bilhete sobre retirada de R$ 500 por Sônia" },
+      { "id": "alarm_1928", "label": "Registro do alarme às 19h28" }
+    ],
+    "weapons": [
+      { "id": "bronze_statuette", "label": "Estatueta de bronze (manchas lavadas)" },
+      { "id": "glass_shard", "label": "Estilhaço de vidro da janela" },
+      { "id": "firearm", "label": "Arma de fogo não localizada" }
+    ],
+    "motives": [
+      { "id": "embezzlement", "label": "Encobrir desvio de R$ 240 mil na distribuidora" },
+      { "id": "gambling_debt", "label": "Dívida de jogo e recusa de empréstimo" },
+      { "id": "theft_valuables", "label": "Roubo de relógios e celular do cofre" }
+    ],
+    "stagingProofs": [
+      { "id": "window_glass_outside", "label": "Cacos da janela espalhados pelo lado de fora" },
+      { "id": "trash_watches_receipt", "label": "Relógios, celular e nota das 21h32 na lixeira" },
+      { "id": "safe_empty", "label": "Cofre aberto sem sinais de ferramenta" }
+    ],
+    "solution": {
+      "suspectId": "carlos",
+      "crimeNatureId": "staged_homicide",
+      "validAlibiProofIds": ["plate_bra4e29", "pc_email_2045"],
+      "weaponId": "bronze_statuette",
+      "motiveId": "embezzlement",
+      "validStagingProofIds": ["window_glass_outside", "trash_watches_receipt"]
+    }
+  },
   "locations": [
     {
       "id": "casa_14",
       "name": "Casa 14 — Residência de Roberto Nogueira",
+      "locationKind": "crime_scene",
       "streetBuildingIndex": 1,
       "roomSize": { "width": 20, "depth": 16 },
       "spawnPoint": { "x": 0, "z": 6.2 },
@@ -328,6 +371,67 @@
               "source": "Lixeira (Área de Serviço)"
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "delegacia_2dp",
+      "name": "2ª DP — Delegacia de Polícia",
+      "locationKind": "precinct",
+      "streetBuildingIndex": 5,
+      "roomSize": { "width": 16, "depth": 12 },
+      "spawnPoint": { "x": 0, "z": 4.5 },
+      "exitDoor": { "x": 0, "z": 5.4 },
+      "interiorWalls": [
+        { "x": -4.75, "z": 1.0, "width": 6.5, "depth": 0.35, "height": 2.6 },
+        { "x": 4.75, "z": 1.0, "width": 6.5, "depth": 0.35, "height": 2.6 }
+      ],
+      "objects": [
+        {
+          "id": "obj_detective_desk",
+          "label": "Mesa do Investigador — Relatório e Mandado",
+          "kind": "warrant_desk",
+          "interactionType": "warrant",
+          "position": { "x": 0, "z": -3.2 },
+          "size": { "width": 3.2, "height": 0.9, "depth": 1.5 },
+          "color": "#5c3a21",
+          "collidable": true
+        },
+        {
+          "id": "obj_precinct_reception_table",
+          "label": "Balcão de Recepção",
+          "kind": "table",
+          "position": { "x": -4.8, "z": 3.4 },
+          "size": { "width": 2.2, "height": 0.9, "depth": 1.2 },
+          "color": "#475569",
+          "collidable": true
+        },
+        {
+          "id": "obj_precinct_cabinet_entry",
+          "label": "Arquivo da Recepção",
+          "kind": "cabinet",
+          "position": { "x": 5.2, "z": 3.8 },
+          "size": { "width": 1.8, "height": 2.0, "depth": 1.0 },
+          "color": "#334155",
+          "collidable": true
+        },
+        {
+          "id": "obj_precinct_cabinet_left",
+          "label": "Arquivo de Processos A–L",
+          "kind": "cabinet",
+          "position": { "x": -6.2, "z": -4.8 },
+          "size": { "width": 1.6, "height": 2.1, "depth": 1.2 },
+          "color": "#334155",
+          "collidable": true
+        },
+        {
+          "id": "obj_precinct_cabinet_right",
+          "label": "Arquivo de Processos M–Z",
+          "kind": "cabinet",
+          "position": { "x": 6.2, "z": -4.8 },
+          "size": { "width": 1.6, "height": 2.1, "depth": 1.2 },
+          "color": "#334155",
+          "collidable": true
         }
       ]
     }
