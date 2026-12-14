@@ -13,6 +13,8 @@ import type {
 
 export type PostItColor = 'yellow' | 'blue' | 'orange' | 'pink' | 'cream';
 export type TimeOfDay = 'dusk' | 'day' | 'night';
+/** 'street': rua vista de cima. 'fp': interior em primeira pessoa. */
+export type ViewMode = 'street' | 'fp';
 
 export interface BoardCard {
   id: string;
@@ -130,6 +132,9 @@ interface GameState {
   isBoardOpen: boolean;
   isFlashlightOn: boolean;
   timeOfDay: TimeOfDay;
+  viewMode: ViewMode;
+  isPointerLocked: boolean;
+  renderLabel: string;
   activeModal: ActiveModal | null;
   pcUnlocked: boolean;
   caseTitle: string;
@@ -150,6 +155,9 @@ interface GameState {
   notepadText: string;
   totalClues: number;
   setFps: (fps: number) => void;
+  setViewMode: (viewMode: ViewMode) => void;
+  setPointerLocked: (isPointerLocked: boolean) => void;
+  setRenderLabel: (label: string) => void;
   setSceneName: (sceneName: string) => void;
   setInteractionPrompt: (prompt: string | null) => void;
   setTransitioning: (isTransitioning: boolean) => void;
@@ -199,7 +207,7 @@ function normalizePlate(value: string): string {
 
 export const useGameStore = create<GameState>((set, get) => ({
   fps: 0,
-  sceneName: 'Rua Principal',
+  sceneName: 'Rua das Acácias',
   interactionPrompt: null,
   isTransitioning: false,
   isNotebookOpen: false,
@@ -225,8 +233,14 @@ export const useGameStore = create<GameState>((set, get) => ({
   boardLinks: [],
   notepadText: '',
   totalClues: 0,
+  viewMode: 'street',
+  isPointerLocked: false,
+  renderLabel: '',
 
   setFps: (fps) => set({ fps }),
+  setViewMode: (viewMode) => set({ viewMode }),
+  setPointerLocked: (isPointerLocked) => set({ isPointerLocked }),
+  setRenderLabel: (renderLabel) => set({ renderLabel }),
   setSceneName: (sceneName) => set({ sceneName }),
   setInteractionPrompt: (interactionPrompt) => set({ interactionPrompt }),
   setTransitioning: (isTransitioning) => set({ isTransitioning }),

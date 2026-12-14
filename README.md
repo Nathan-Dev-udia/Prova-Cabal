@@ -11,7 +11,7 @@ Um **"*The Precinct* de detetive"** — jogo de investigação policial ambienta
 * **Visual estilizado neo-noir:** Sem fotorrealismo pesado — foco em atmosfera policial marcante (alternância entre **Entardecer / Noite / Dia**, chuva, iluminação âmbar dos postes, giroflex da viatura e lanterna), com modelos 3D estilizados leves (`.glb`).
 * **Close-ups e ferramentas táteis:** Ao examinar um objeto chave, abre-se uma cena detalhada em pixel art (mesa, computador, alarme, corpo). O close-up é uma camada de interface própria, como um dossiê; o objeto 3D precisa ser reconhecível como o mesmo do close-up.
 
-> **Estado atual:** o protótipo jogável ainda usa um motor **isométrico 2D em Canvas** (rua e interiores) como peça provisória. A migração para Three.js começa pelos interiores em primeira pessoa (ver Roadmap).
+> **Estado atual:** rua e interiores já rodam em Three.js com render pixelado, mas ainda em geometria simples feita em código (sem modelos de kits). O motor isométrico 2D do primeiro protótipo foi removido e continua no histórico do git (commit `b6a16d6`).
 
 ---
 
@@ -33,7 +33,7 @@ Um **"*The Precinct* de detetive"** — jogo de investigação policial ambienta
 | Camada | Tecnologia | Função |
 | :--- | :--- | :--- |
 | **Linguagem** | TypeScript | Tipagem forte entre motor do jogo e interface |
-| **Motor 3D** | Three.js | Um único renderizador com dois modos de câmera: vista de cima na cidade e primeira pessoa nos interiores. Colisão AABB, raycast de interação, lanterna, iluminação e troca de cenas *(o protótipo atual ainda roda em Canvas 2D isométrico)* |
+| **Motor 3D** | Three.js | Um único renderizador com dois modos de câmera: vista de cima na cidade e primeira pessoa nos interiores. Colisão AABB, raycast de interação, lanterna, iluminação, chuva e troca de cenas. Render em baixa resolução com dithering, compartilhado pelas duas câmeras |
 | **Cenários** | Code-first + `.glb` | Paredes, piso, portas e janelas gerados em código a partir da descrição do cômodo no JSON; móveis e objetos vindos de kits CC0 em `.glb`; Blender só para objetos únicos de pista. Posicionamento ajustado no **modo editor** dentro do jogo |
 | **Interface** | React | Telefone 2010, Quadro de Investigação, modais close-up, HUD e Pedido de Mandado |
 | **Estado** | Zustand | Ponte leve entre motor do jogo e React |
@@ -60,17 +60,42 @@ npm run build       # Compila TypeScript e gera bundle de produção em dist/
 
 ## Controles
 
-Controles do protótipo atual:
+Na rua (câmera vista de cima):
 
-* **`WASD` / Setas:** Movimentar o detetive
-* **`E`:** Entrar/sair de locais e examinar objetos próximos
+* **`WASD` / Setas:** Andar (`Shift` para correr)
+* **Z / C:** Girar a câmera 90° (para ver as fachadas da outra calçada)
+* **Roda do mouse:** Zoom da câmera
+* **`E`:** Entrar no local cuja porta está marcada pelo losango amarelo
+
+Em qualquer cena:
+
 * **`F`:** Ligar/desligar a **Lanterna**
 * **`T`:** Alternar clima / horário do dia (**Entardecer / Noite / Dia**)
 * **`N` / `Tab`:** Abrir/fechar o **Telefone do Detetive** (E-mails com anexos `.doc` e Contatos/INFOPOL)
 * **`Q`:** Abrir/fechar o **Quadro de Investigação**
 * **`Esc`:** Fechar inspeção ou janela aberta
 
-Nos interiores em primeira pessoa (em desenvolvimento), o **mouse** controla o olhar e **`E`** examina o objeto sob a mira. Ao abrir o telefone, o quadro ou um close-up, o cursor é liberado; ao fechar, um clique retoma a exploração.
+Nos interiores em primeira pessoa (protótipo em geometria simples), clique na cena para capturar o mouse:
+
+* **Mouse:** Olhar ao redor
+* **`WASD` / Setas:** Andar (`Shift` para correr)
+* **`E`:** Examinar o objeto sob a mira
+* **`Esc`:** Soltar o mouse. Ao abrir o telefone, o quadro ou um close-up, o mouse é liberado automaticamente; um clique retoma a exploração.
+* **`V`:** Alternar a resolução interna do render (270p / 360p / 480p) — teste de arte, vale também na rua
+* **`B`:** Ligar/desligar o dithering — teste de arte, vale também na rua
+
+### Atalhos de desenvolvimento (só no `npm run dev`)
+
+Parâmetros na URL para abrir direto em um local e posicionar a câmera:
+
+* `?local=casa_14` ou `?local=delegacia_2dp` — entra direto no local
+* `?pos=x,z` — posição do jogador em metros (na rua ou, junto com `local`, no interior)
+* `&olhar=yaw,pitch` — direção em graus (na rua, só o yaw: para onde o detetive está virado)
+* `&tempo=day|dusk|night` — horário
+* `&lanterna=1` — lanterna ligada
+* `&camera=180` — giro da câmera na rua, em graus (0 = olhando para o norte)
+
+Exemplo: `http://localhost:5173/?local=casa_14&pos=-0.2,1.4&olhar=0,-14&tempo=night&lanterna=1`
 
 ---
 
@@ -78,9 +103,9 @@ Nos interiores em primeira pessoa (em desenvolvimento), o **mouse** controla o o
 
 1. **Fase 1 — A Rua e o Boneco:** Setup Vite + React + TS + Zustand, rua simples, colisão AABB e contador de FPS. *(Concluída)*
 2. **Fase 2 — Interiores e Interação Data-Driven:** Transição de cenas com fade, carregamento via JSON e inspeção `[E]`. *(Concluída)*
-3. **Fase 3 — Primeiro Caso Jogável (MVP):** Caso 01 completo (*O Latrocínio da Rua das Acácias*), cenas close-up, Telefone 2010 com anexos `.doc` e INFOPOL, Quadro de Investigação, 2ª DP e Formulário de Mandado. *(Concluída, em protótipo isométrico 2D)*
-4. **Fase 4 — Interiores em Primeira Pessoa:** Protótipo no Escritório da Casa 14 (cenário sem acabamento, raycast, pointer lock integrado aos modais), teste de direção de arte em um cômodo, gerador de cômodos em código + objetos `.glb` de kits, modo editor para posicionar objetos, e depois Casa 14 completa e 2ª DP em primeira pessoa.
-5. **Fase 5 — Cidade 3D estilo *The Precinct*:** Migrar a rua para Three.js com câmera vista de cima, só a pé, com iluminação, chuva e transição para os interiores.
+3. **Fase 3 — Primeiro Caso Jogável (MVP):** Caso 01 completo (*O Latrocínio da Rua das Acácias*), cenas close-up, Telefone 2010 com anexos `.doc` e INFOPOL, Quadro de Investigação, 2ª DP e Formulário de Mandado. *(Concluída no protótipo isométrico 2D; já roda no motor 3D novo)*
+4. **Fase 4 — Interiores em Primeira Pessoa:** Protótipo no Escritório da Casa 14 (cenário sem acabamento, raycast, pointer lock integrado aos modais), teste de direção de arte em um cômodo, gerador de cômodos em código + objetos `.glb` de kits, modo editor para posicionar objetos, e depois Casa 14 completa e 2ª DP em primeira pessoa. *(Em andamento: interiores jogáveis em primeira pessoa com geometria simples e render pixelado.)*
+5. **Fase 5 — Cidade 3D estilo *The Precinct*:** Migrar a rua para Three.js com câmera vista de cima, só a pé, com iluminação, chuva e transição para os interiores. *(Primeira versão feita em geometria simples: postes, giroflex, chuva, ciclo de horário e prédios translúcidos quando escondem o detetive.)*
 6. **Fase 6 — Sequência de Casos:** Caso 02 em diante, seleção/progressão entre casos e sistema de save.
 7. **Fase 7 — Expansão, Ação e Empacotamento:** Cidade ampliada, delegacia com departamentos, dirigibilidade de viaturas (Rapier3D), Ato 2 (perseguição/prisão) e Tauri.
 8. **Futuro — Casos Procedurais:** Gerador determinístico de casos + validador de solvabilidade, no mesmo formato JSON dos casos autorais.

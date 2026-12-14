@@ -57,11 +57,11 @@ Projetada para ser **code-first no VS Code**, facilitando o trabalho com agentes
 | **Física (Futuro)** | Rapier3D | Adicionado apenas na fase de direção de veículos e perseguições. |
 
 ### Motor em Modos
-O `Engine` vira um orquestrador que cuida do input global, dos bloqueios da store (modais abertos), das transições e do FPS, delegando para modos que implementam `mount / update / render / dispose / getFocusedInteractable`:
-* **`StreetMode`:** câmera vista de cima, personagem visível.
+O `Engine` é um orquestrador que cuida do input global, dos bloqueios da store (modais abertos), das transições e do FPS, delegando para modos que implementam a interface `GameMode` (`step / getFocusedInteractable / onResize / dispose`):
+* **`StreetMode`:** câmera vista de cima seguindo o detetive, interação por proximidade com as portas. Prédios entre a câmera e o jogador ficam translúcidos.
 * **`FpInteriorMode`:** câmera em primeira pessoa, interação por raycast a partir do centro da tela.
 
-O `WebGLRenderer` é criado uma vez e reaproveitado entre as cenas. Abrir qualquer modal libera o pointer lock; ao fechar, um "clique para continuar" o recupera.
+Os dados de jogo de cada cena (colisão, interativos, spawn) ficam em `scenes/sceneData.ts`, separados do desenho. O `PixelRenderer` (um `WebGLRenderer` + render target em baixa resolução + dithering) é criado uma vez e usado pelos dois modos. Abrir qualquer modal libera o pointer lock; ao fechar, um "clique para continuar" o recupera.
 
 ### Fluxo de Cenários
 Cada tipo de conteúdo é feito com a ferramenta que rende mais:
@@ -75,10 +75,13 @@ Cada tipo de conteúdo é feito com a ferramenta que rende mais:
 src/
 ├── game/              # Lógica 3D pura (Three.js, sem React)
 │   ├── Engine.ts      # Orquestrador: loop, input, transições, troca de modo
-│   ├── modes/         # StreetMode (vista de cima) e FpInteriorMode (1ª pessoa)
-│   ├── RoomBuilder.ts # Gera paredes, piso e aberturas a partir do JSON do cômodo
-│   ├── SceneLoader.ts # Monta a cena: estrutura + modelos .glb posicionados pelo JSON
-│   ├── editor/        # Modo editor (só em dev): câmera livre, TransformControls, exportar JSON
+│   ├── modes/         # GameMode, StreetMode (vista de cima) e FpInteriorMode (1ª pessoa)
+│   ├── render/        # PixelRenderer (render pixelado + dither) e texturas geradas em código
+│   ├── scenes/        # Dados de jogo das cenas: colisão, interativos, prédios da rua
+│   ├── street/        # Rua 3D: fachadas por estilo, mobiliário urbano e personagens low-poly
+│   ├── interior/      # Objetos dos interiores (hoje formas simples; depois .glb de kits)
+│   ├── editor/        # (futuro) Modo editor: câmera livre, TransformControls, exportar JSON
+│   ├── collision.ts   # Colisão AABB com deslizamento
 │   └── CaseManager.ts # Leitura do JSON do caso, pistas e validação
 ├── ui/                # Telas em React (sobrepostas ao Canvas)
 │   ├── HUD.tsx        # FPS, mira, prompts de interação e fade de transição
@@ -99,14 +102,14 @@ public/
 
 A estratégia é validar a diversão e a performance cedo, construindo uma peça de cada vez.
 
-### Fases 1 a 3: Concluídas (protótipo isométrico 2D)
+### Fases 1 a 3: Concluídas
 * Rua, movimentação, colisão AABB e contador de FPS.
 * Interiores data-driven com fade e inspeção `[E]`.
 * Caso 01 completo (*O Latrocínio da Rua das Acácias*): close-ups, Telefone 2010, INFOPOL, Quadro de Investigação, 2ª DP e Formulário de Mandado.
-* O motor atual (Canvas 2D isométrico) é provisório. Toda a camada React, a store e o JSON do caso continuam valendo.
+* Feitas num motor isométrico 2D provisório, já substituído pelo motor 3D. Toda a camada React, a store e o JSON do caso foram mantidos.
 
 ### Fase 4: Interiores em Primeira Pessoa
-* **Protótipo:** Escritório da Casa 14 em Three.js com cenário sem acabamento, movimento `WASD` + mouse, colisão AABB, raycast de interação chamando os mesmos callbacks dos modais atuais, pointer lock integrado ao telefone, quadro, PC e close-ups. A rua isométrica continua como ponto de entrada.
+* **Protótipo:** Escritório da Casa 14 em Three.js com cenário sem acabamento, movimento `WASD` + mouse, colisão AABB, raycast de interação chamando os mesmos callbacks dos modais atuais, pointer lock integrado ao telefone, quadro, PC e close-ups. *(Feito, com Casa 14 e 2ª DP inteiras em geometria simples.)*
 * **Marco de validação:** Sem a visão geral do cômodo, a dedução continua justa e divertida?
 * **Direção de arte:** Teste em um cômodo para definir o estilo dos interiores e uma paleta compartilhada com a cidade.
 * **Fluxo de produção:** Construtor de cômodos em código, carregamento de objetos `.glb` de kits e modo editor para posicionar objetos e exportar o JSON. Ajustar o schema do caso (altura, rotação, fixação na parede/chão/superfície) e refazer o layout em escala humana.
@@ -115,6 +118,7 @@ A estratégia é validar a diversão e a performance cedo, construindo uma peça
 ### Fase 5: Cidade 3D estilo *The Precinct*
 * Migrar a rua para Three.js com câmera vista de cima seguindo o detetive, só a pé.
 * Iluminação dos postes, chuva, ciclo Entardecer / Noite / Dia e transição para os interiores.
+* *(Primeira versão feita em geometria simples. Falta: modelos de kits, mais variedade de fachadas e a decisão final de direção de arte.)*
 
 ### Fase 6: Sequência de Casos
 * Escrever o Caso 02 em diante, reaproveitando o construtor de cômodos, os kits de objetos e o modo editor.
@@ -134,7 +138,6 @@ A estratégia é validar a diversão e a performance cedo, construindo uma peça
 
 ## 5. Controle de Escopo (O que NÃO fazer agora)
 * **Não** instalar Tauri, Rust ou Rapier3D antes da Fase 7.
-* **Não** portar a cidade para 3D antes de validar os interiores em primeira pessoa.
 * **Não** criar inspeção 3D de objetos (girar na mão); o close-up cumpre esse papel.
 * **Não** trabalhar no gerador procedural enquanto a sequência de casos autorais não estiver de pé.
 * **Não** criar sistema de diálogo ou interrogatório procedural.

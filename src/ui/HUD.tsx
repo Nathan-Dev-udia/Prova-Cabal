@@ -30,8 +30,14 @@ export function HUD() {
   const toggleBoard = useGameStore((s) => s.toggleBoard);
   const toggleFlashlight = useGameStore((s) => s.toggleFlashlight);
   const cycleTimeOfDay = useGameStore((s) => s.cycleTimeOfDay);
+  const viewMode = useGameStore((s) => s.viewMode);
+  const isPointerLocked = useGameStore((s) => s.isPointerLocked);
+  const renderLabel = useGameStore((s) => s.renderLabel);
 
   const isOverlayOpen = isNotebookOpen || isBoardOpen || activeModal !== null;
+  const isFp = viewMode === 'fp';
+  const showClickToExplore = isFp && !isPointerLocked && !isOverlayOpen && !isTransitioning;
+  const showCrosshair = isFp && isPointerLocked && !isOverlayOpen;
 
   return (
     <>
@@ -213,12 +219,53 @@ export function HUD() {
           </button>
         </div>
 
-        {/* Bottom-center: Interaction prompt */}
+        {/* Center: crosshair (first person) */}
+        {showCrosshair && (
+          <div
+            style={{
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              width: interactionPrompt ? 8 : 4,
+              height: interactionPrompt ? 8 : 4,
+              transform: 'translate(-50%, -50%)',
+              borderRadius: '50%',
+              background: interactionPrompt ? '#fef08a' : 'rgba(241, 245, 249, 0.75)',
+              boxShadow: '0 0 0 1px rgba(2, 6, 23, 0.7)',
+            }}
+          />
+        )}
+
+        {/* Center: click to capture the mouse (first person) */}
+        {showClickToExplore && (
+          <div
+            style={{
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              background: 'rgba(15, 23, 42, 0.86)',
+              border: '1px solid rgba(250, 204, 21, 0.5)',
+              borderRadius: 8,
+              padding: '14px 22px',
+              textAlign: 'center',
+            }}
+          >
+            <div style={{ fontSize: 16, fontWeight: 700, color: '#fef08a' }}>
+              Clique para explorar
+            </div>
+            <div style={{ fontSize: 12, color: '#cbd5e1', marginTop: 6 }}>
+              Mouse: olhar · WASD: andar · Shift: correr · E: examinar · Esc: soltar o mouse
+            </div>
+          </div>
+        )}
+
+        {/* Interaction prompt: near the crosshair in first person, bottom-center otherwise */}
         {!isOverlayOpen && interactionPrompt && (
           <div
             style={{
               position: 'absolute',
-              bottom: 64,
+              ...(isFp ? { top: 'calc(50% + 22px)' } : { bottom: 64 }),
               left: '50%',
               transform: 'translateX(-50%)',
               background: 'rgba(15, 23, 42, 0.88)',
@@ -248,7 +295,10 @@ export function HUD() {
             color: '#cbd5e1',
           }}
         >
-          WASD / Setas: Mover · E: Interagir · F: Lanterna · T: Clima · N: Telefone · Q: Quadro
+          {isFp
+            ? 'Mouse: Olhar · WASD: Andar · E: Examinar'
+            : 'WASD: Andar · Shift: Correr · Z/C: Girar câmera · Roda: Zoom · E: Entrar'}
+          {` · F: Lanterna · T: Clima · N: Telefone · Q: Quadro · V/B: Render (${renderLabel})`}
         </div>
       </div>
 
