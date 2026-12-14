@@ -5,7 +5,6 @@ Um jogo de investigação policial com **duas perspectivas**: a cidade em **3D v
 
 * **The Painscreek Killings / Scene Investigators:** Interiores em primeira pessoa com exploração livre. Dedução baseada em provas físicas, documentos e observação do ambiente.
 * **The Precinct:** Cidade em 3D vista de cima, atmosfera urbana, patrulha/deslocamento e ação pontual na hora da prisão.
-* **Papers, Please:** Close-ups táteis em pixel art para examinar objetos e documentos.
 * **L.A. Noire:** Estrutura de carreira em delegacia/escritório dividida por departamentos (Furtos, Narcóticos, Homicídios, Pessoas Desaparecidas).
 
 ### Por que primeira pessoa nos interiores

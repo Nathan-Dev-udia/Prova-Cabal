@@ -11,7 +11,7 @@
 | Ferramenta | Onde roda | Papel neste caso |
 | :--- | :--- | :--- |
 | **Telefone do Detetive (`[N]`)** | React (UI 2010) | Receber o B.O. e os depoimentos dos 3 suspeitos por e-mail, revisar evidências, cruzar horários na Timeline e consultar placas no **INFOPOL**. |
-| **Inspeção / Close-Up (`[E]`)** | Three.js + Modal *Papers, Please* | Abrir cenas detalhadas dos objetos físicos (corpo, cacos na janela, quadro, gaveta, lixeira, recado da vizinha). |
+| **Inspeção / Close-Up (`[E]`)** | Three.js + Modal de close-up | Abrir cenas detalhadas dos objetos físicos (corpo, cacos na janela, quadro, gaveta, lixeira, recado da vizinha). |
 | **Lanterna (`[F]`)** | Three.js (`SpotLight`) | Iluminar ambientes escuros durante a exploração da casa. |
 | **Painel do Alarme** | Three.js + UI Eletrônica | Consultar logs cronológicos (`19:28`, `20:50`, `21:15`, `07:31`) e status dos sensores. |
 | **Computador de Mesa (2010)** | Three.js + UI CRT + Menu Iniciar | Ver a mesa completa, usar o post-it com dica, quebrar o PIN (`1408`) e abrir e-mail + planilha de auditoria. |
