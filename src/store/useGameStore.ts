@@ -12,6 +12,7 @@ import type {
 } from '../game/caseTypes';
 
 export type PostItColor = 'yellow' | 'blue' | 'orange' | 'pink' | 'cream';
+export type TimeOfDay = 'dusk' | 'day' | 'night';
 
 export interface BoardCard {
   id: string;
@@ -128,6 +129,7 @@ interface GameState {
   isNotebookOpen: boolean;
   isBoardOpen: boolean;
   isFlashlightOn: boolean;
+  timeOfDay: TimeOfDay;
   activeModal: ActiveModal | null;
   pcUnlocked: boolean;
   caseTitle: string;
@@ -157,6 +159,7 @@ interface GameState {
   setBoardOpen: (isOpen: boolean) => void;
   toggleFlashlight: () => void;
   setFlashlight: (on: boolean) => void;
+  cycleTimeOfDay: () => void;
   openModal: (modal: ActiveModal) => void;
   closeModal: () => void;
   initCase: (data: CaseInitPayload) => void;
@@ -202,6 +205,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   isNotebookOpen: false,
   isBoardOpen: false,
   isFlashlightOn: false,
+  timeOfDay: 'dusk',
   activeModal: null,
   pcUnlocked: false,
   caseTitle: '',
@@ -259,6 +263,12 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   toggleFlashlight: () => set((state) => ({ isFlashlightOn: !state.isFlashlightOn })),
   setFlashlight: (isFlashlightOn) => set({ isFlashlightOn }),
+  cycleTimeOfDay: () =>
+    set((state) => {
+      const order: TimeOfDay[] = ['dusk', 'night', 'day'];
+      const nextIndex = (order.indexOf(state.timeOfDay) + 1) % order.length;
+      return { timeOfDay: order[nextIndex] };
+    }),
 
   openModal: (activeModal) =>
     set({ activeModal, isNotebookOpen: false, isBoardOpen: false }),

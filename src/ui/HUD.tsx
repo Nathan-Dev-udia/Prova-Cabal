@@ -1,4 +1,10 @@
-import { useGameStore } from '../store/useGameStore';
+import { useGameStore, type TimeOfDay } from '../store/useGameStore';
+
+const TIME_OF_DAY_LABELS: Record<TimeOfDay, string> = {
+  dusk: 'Entardecer',
+  day: 'Dia',
+  night: 'Noite',
+};
 
 function getFpsColor(fps: number): string {
   if (fps >= 50) return '#4ade80';
@@ -15,6 +21,7 @@ export function HUD() {
   const isBoardOpen = useGameStore((s) => s.isBoardOpen);
   const activeModal = useGameStore((s) => s.activeModal);
   const isFlashlightOn = useGameStore((s) => s.isFlashlightOn);
+  const timeOfDay = useGameStore((s) => s.timeOfDay);
   const unreadEmailCount = useGameStore(
     (s) => s.phoneEmails.filter((m) => !m.isRead).length
   );
@@ -22,6 +29,7 @@ export function HUD() {
   const toggleNotebook = useGameStore((s) => s.toggleNotebook);
   const toggleBoard = useGameStore((s) => s.toggleBoard);
   const toggleFlashlight = useGameStore((s) => s.toggleFlashlight);
+  const cycleTimeOfDay = useGameStore((s) => s.cycleTimeOfDay);
 
   const isOverlayOpen = isNotebookOpen || isBoardOpen || activeModal !== null;
 
@@ -36,7 +44,7 @@ export function HUD() {
           color: '#f1f5f9',
         }}
       >
-        {/* Top-left: FPS badge & current scene */}
+        {/* Top-left: FPS badge, current scene & HQ Noir time-of-day toggle */}
         <div
           style={{
             position: 'absolute',
@@ -45,27 +53,59 @@ export function HUD() {
             display: 'flex',
             alignItems: 'center',
             gap: 10,
-            background: 'rgba(15, 23, 42, 0.78)',
-            border: '1px solid rgba(148, 163, 184, 0.25)',
-            borderRadius: 8,
-            padding: '8px 12px',
-            backdropFilter: 'blur(6px)',
-            fontSize: 13,
+            pointerEvents: 'auto',
           }}
         >
-          <span
+          <div
             style={{
-              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-              fontWeight: 700,
-              color: getFpsColor(fps),
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              background: 'rgba(15, 23, 42, 0.78)',
+              border: '1px solid rgba(148, 163, 184, 0.25)',
+              borderRadius: 8,
+              padding: '8px 12px',
+              backdropFilter: 'blur(6px)',
+              fontSize: 13,
             }}
           >
-            {fps} FPS
-          </span>
-          <span style={{ opacity: 0.35 }}>|</span>
-          <span style={{ fontWeight: 500, letterSpacing: '0.02em' }}>
-            {sceneName}
-          </span>
+            <span
+              style={{
+                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                fontWeight: 700,
+                color: getFpsColor(fps),
+              }}
+            >
+              {fps} FPS
+            </span>
+            <span style={{ opacity: 0.35 }}>|</span>
+            <span style={{ fontWeight: 500, letterSpacing: '0.02em' }}>
+              {sceneName}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={cycleTimeOfDay}
+            style={{
+              cursor: 'pointer',
+              background: 'rgba(15, 23, 42, 0.84)',
+              border: '1px solid rgba(148, 163, 184, 0.32)',
+              borderRadius: 8,
+              padding: '8px 12px',
+              backdropFilter: 'blur(6px)',
+              fontSize: 13,
+              fontWeight: 600,
+              color:
+                timeOfDay === 'day'
+                  ? '#fde68a'
+                  : timeOfDay === 'night'
+                    ? '#93c5fd'
+                    : '#fdba74',
+            }}
+          >
+            [T] Clima: {TIME_OF_DAY_LABELS[timeOfDay]}
+          </button>
         </div>
 
         {/* Top-right: Flashlight + Phone buttons */}
@@ -208,7 +248,7 @@ export function HUD() {
             color: '#cbd5e1',
           }}
         >
-          WASD / Setas: Mover · E: Interagir · F: Lanterna · N: Telefone · Q: Quadro
+          WASD / Setas: Mover · E: Interagir · F: Lanterna · T: Clima · N: Telefone · Q: Quadro
         </div>
       </div>
 

@@ -1,44 +1,61 @@
-import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { CaseManager } from './CaseManager';
 import type { CaseObject } from './caseTypes';
-import { Player } from './Player';
-import { SceneLoader, type LoadedScene } from './SceneLoader';
-import type { AABB, Interactable } from './types';
+import type { IsoFacingDir, WalkFrame } from './iso/isoCharacters';
+import { IsoLightingLayer } from './iso/isoLighting';
+import {
+  resolveAxisAABB,
+  screenInputToWorldDir,
+  worldToIso,
+} from './iso/isoMath';
+import {
+  buildIsoInteriorScene,
+  buildIsoStreetScene,
+  renderIsoScene,
+  type IsoSceneData,
+} from './iso/isoScenes';
+import type { Interactable } from './types';
 
 const CAMERA_FOLLOW_SPEED = 7;
 const FPS_SAMPLE_INTERVAL_MS = 500;
 const TRANSITION_FADE_MS = 220;
+const PLAYER_HALF_EXTENT = 0.42;
+const MOVE_SPEED = 7.5;
 
-/** Core Three.js engine managing the 60 FPS loop, scene transitions, flashlight, and interactions. */
+/** Motor 2D Isométrico em Canvas HTML5 para o loop principal, iluminação, chuva e interações. */
 export class Engine {
   private readonly container: HTMLElement;
-  private readonly renderer: THREE.WebGLRenderer;
-  private readonly scene: THREE.Scene;
-  private readonly camera: THREE.PerspectiveCamera;
-  private readonly player: Player;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly lightingLayer: IsoLightingLayer;
   private readonly caseManager: CaseManager;
   private readonly unsubscribeStore: () => void;
-  private hemiLight!: THREE.HemisphereLight;
-  private dirLight!: THREE.DirectionalLight;
+  private readonly resizeObserver: ResizeObserver | null = null;
 
-  private currentLevelGroup: THREE.Group | null = null;
-  private obstacles: AABB[] = [];
-  private worldBounds: AABB = { minX: -36, maxX: 36, minZ: -16, maxZ: 16 };
-  private interactables: Interactable[] = [];
-  private occluders: THREE.Mesh[] = [];
+  private viewportWidth = 1280;
+  private viewportHeight = 720;
+  private dpr = 1;
+
+  private currentScene!: IsoSceneData;
+  private savedStreetPosition: { x: number; z: number } | null = null;
   private activeInteractable: Interactable | null = null;
   private lastPrompt: string | null = null;
-  private savedStreetPosition: THREE.Vector3 | null = null;
-  private currentCameraOffset = new THREE.Vector3(0, 26, 18);
 
-  private readonly raycaster = new THREE.Raycaster();
-  private readonly rayTarget = new THREE.Vector3();
-  private readonly rayDir = new THREE.Vector3();
+  private readonly pressedKeys = new Set<string>();
+  private playerX = 0;
+  private playerZ = 2.5;
+  private playerDir: IsoFacingDir = 'dr';
+  private walkTimer = 0;
+  private flashlightAngleScreen = Math.PI * 0.25;
+
+  private camX = 0;
+  private camY = 0;
+  private zoom = 1.05;
 
   private animationFrameId: number | null = null;
   private transitionTimeoutId: number | null = null;
   private lastTimeMs = 0;
+  private elapsedSec = 0;
   private fpsAccumulatedTimeMs = 0;
   private fpsFrameCount = 0;
   private disposed = false;
@@ -46,39 +63,30 @@ export class Engine {
   constructor(container: HTMLElement) {
     this.container = container;
 
-    this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x1b2230);
-    this.scene.fog = new THREE.Fog(0x1b2230, 50, 100);
+    this.canvas = document.createElement('canvas');
+    this.canvas.style.display = 'block';
+    this.canvas.style.width = '100%';
+    this.canvas.style.height = '100%';
+    this.container.appendChild(this.canvas);
 
-    const width = container.clientWidth || window.innerWidth;
-    const height = container.clientHeight || window.innerHeight;
+    const ctx = this.canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Could not initialize 2D canvas context');
+    }
+    this.ctx = ctx;
+    this.lightingLayer = new IsoLightingLayer();
 
-    this.camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 150);
-
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.setSize(width, height);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.container.appendChild(this.renderer.domElement);
-
-    this.setupLighting();
+    this.handleResize();
 
     this.caseManager = new CaseManager();
-    this.player = new Player();
-    this.player.setFlashlightEnabled(useGameStore.getState().isFlashlightOn);
-    this.scene.add(this.player.mesh);
 
     this.unsubscribeStore = useGameStore.subscribe((state, prevState) => {
-      if (state.isFlashlightOn !== prevState.isFlashlightOn) {
-        this.player.setFlashlightEnabled(state.isFlashlightOn);
-      }
       if (
         (state.activeModal !== null && prevState.activeModal === null) ||
         (state.isNotebookOpen && !prevState.isNotebookOpen) ||
         (state.isBoardOpen && !prevState.isBoardOpen)
       ) {
-        this.player.clearInput();
+        this.pressedKeys.clear();
       }
     });
 
@@ -87,46 +95,38 @@ export class Engine {
 
     window.addEventListener('resize', this.handleResize);
     window.addEventListener('keydown', this.handleKeyDown);
+    window.addEventListener('keyup', this.handleKeyUp);
+    window.addEventListener('blur', this.handleBlur);
+    this.canvas.addEventListener('wheel', this.handleWheel, { passive: false });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.handleResize());
+      this.resizeObserver.observe(this.container);
+    }
 
     this.lastTimeMs = performance.now();
     this.animationFrameId = requestAnimationFrame(this.loop);
   }
 
-  private setupLighting(): void {
-    this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.9);
-    this.scene.add(this.hemiLight);
-
-    this.dirLight = new THREE.DirectionalLight(0xfff7ed, 1.35);
-    this.dirLight.position.set(16, 28, 18);
-    this.dirLight.castShadow = true;
-    this.dirLight.shadow.mapSize.set(2048, 2048);
-    this.dirLight.shadow.camera.near = 5;
-    this.dirLight.shadow.camera.far = 85;
-    this.dirLight.shadow.camera.left = -42;
-    this.dirLight.shadow.camera.right = 42;
-    this.dirLight.shadow.camera.top = 24;
-    this.dirLight.shadow.camera.bottom = -24;
-    this.dirLight.shadow.bias = -0.0005;
-    this.dirLight.shadow.normalBias = 0.02;
-    this.scene.add(this.dirLight);
-  }
-
-  private createStreetScene(spawnOverride?: THREE.Vector3): LoadedScene {
-    return SceneLoader.buildStreetScene(
+  private createStreetScene(spawnOverride?: { x: number; z: number }): IsoSceneData {
+    return buildIsoStreetScene(
       this.caseManager,
-      (locationId, returnPosition) => this.enterLocation(locationId, returnPosition),
+      (locationId, returnPos) => this.enterLocation(locationId, returnPos),
       spawnOverride
     );
   }
 
-  private enterLocation(locationId: string, returnPosition: THREE.Vector3): void {
+  private enterLocation(
+    locationId: string,
+    returnPosition: { x: number; z: number }
+  ): void {
     const location = this.caseManager.getLocationById(locationId);
     if (!location) return;
 
-    this.savedStreetPosition = returnPosition.clone();
+    this.savedStreetPosition = { ...returnPosition };
 
     this.transitionTo(() =>
-      SceneLoader.buildInteriorScene(
+      buildIsoInteriorScene(
         location,
         this.caseManager,
         () => this.exitToStreet(),
@@ -199,7 +199,7 @@ export class Engine {
     this.transitionTo(() => this.createStreetScene(returnPos));
   }
 
-  private transitionTo(buildSceneFn: () => LoadedScene): void {
+  private transitionTo(buildSceneFn: () => IsoSceneData): void {
     if (this.transitionTimeoutId !== null || this.disposed) return;
 
     const store = useGameStore.getState();
@@ -212,38 +212,24 @@ export class Engine {
       this.transitionTimeoutId = null;
       if (this.disposed) return;
 
-      if (this.currentLevelGroup) {
-        this.scene.remove(this.currentLevelGroup);
-        SceneLoader.disposeLevelGroup(this.currentLevelGroup);
-        this.currentLevelGroup = null;
-      }
-
       const nextScene = buildSceneFn();
       this.mountScene(nextScene);
-
       useGameStore.getState().setTransitioning(false);
     }, TRANSITION_FADE_MS);
   }
 
-  private mountScene(loaded: LoadedScene): void {
-    this.currentLevelGroup = loaded.group;
-    this.scene.add(loaded.group);
+  private mountScene(scene: IsoSceneData): void {
+    this.currentScene = scene;
+    this.playerX = scene.spawnPoint.x;
+    this.playerZ = scene.spawnPoint.z;
+    this.walkTimer = 0;
+    this.zoom = scene.defaultZoom;
 
-    this.obstacles = loaded.obstacles;
-    this.worldBounds = loaded.worldBounds;
-    this.interactables = loaded.interactables;
-    this.occluders = loaded.occluders;
-    this.currentCameraOffset.copy(loaded.cameraOffset);
+    const isoStart = worldToIso(this.playerX, this.playerZ, 0);
+    this.camX = isoStart.x;
+    this.camY = isoStart.y;
 
-    this.hemiLight.intensity = loaded.isInterior ? 0.32 : 0.9;
-    this.dirLight.intensity = loaded.isInterior ? 0.22 : 1.35;
-
-    this.player.mesh.position.copy(loaded.spawnPoint);
-    this.player.setFlashlightEnabled(useGameStore.getState().isFlashlightOn);
-    this.camera.position.copy(loaded.spawnPoint).add(this.currentCameraOffset);
-    this.camera.lookAt(loaded.spawnPoint.x, 0.8, loaded.spawnPoint.z);
-
-    useGameStore.getState().setSceneName(loaded.sceneName);
+    useGameStore.getState().setSceneName(scene.sceneName);
   }
 
   private setPromptIfChanged(prompt: string | null): void {
@@ -253,15 +239,67 @@ export class Engine {
     }
   }
 
-  private updateNearestInteractable(): void {
-    const px = this.player.mesh.position.x;
-    const pz = this.player.mesh.position.z;
+  private updatePlayer(deltaTime: number): void {
+    let inputX = 0;
+    let inputY = 0;
 
+    if (this.pressedKeys.has('KeyA') || this.pressedKeys.has('ArrowLeft')) inputX -= 1;
+    if (this.pressedKeys.has('KeyD') || this.pressedKeys.has('ArrowRight')) inputX += 1;
+    if (this.pressedKeys.has('KeyW') || this.pressedKeys.has('ArrowUp')) inputY -= 1;
+    if (this.pressedKeys.has('KeyS') || this.pressedKeys.has('ArrowDown')) inputY += 1;
+
+    if (inputX === 0 && inputY === 0) {
+      this.walkTimer = 0;
+      return;
+    }
+
+    const { dx, dz } = screenInputToWorldDir(inputX, inputY);
+    const stepX = dx * MOVE_SPEED * deltaTime;
+    const stepZ = dz * MOVE_SPEED * deltaTime;
+
+    this.playerX = resolveAxisAABB(
+      this.playerX + stepX,
+      this.playerZ,
+      stepX,
+      'x',
+      PLAYER_HALF_EXTENT,
+      this.currentScene.obstacles,
+      this.currentScene.worldBounds
+    );
+    this.playerZ = resolveAxisAABB(
+      this.playerZ + stepZ,
+      this.playerX,
+      stepZ,
+      'z',
+      PLAYER_HALF_EXTENT,
+      this.currentScene.obstacles,
+      this.currentScene.worldBounds
+    );
+
+    const keepsLeft = this.playerDir === 'dl' || this.playerDir === 'ul';
+    if (inputX !== 0) {
+      if (inputY < 0) {
+        this.playerDir = inputX < 0 ? 'ul' : 'ur';
+      } else {
+        this.playerDir = inputX < 0 ? 'dl' : 'dr';
+      }
+    } else if (inputY < 0) {
+      this.playerDir = keepsLeft ? 'ul' : 'ur';
+    } else if (inputY > 0) {
+      this.playerDir = keepsLeft ? 'dl' : 'dr';
+    }
+
+    const isoForward = worldToIso(dx, dz, 0);
+    this.flashlightAngleScreen = Math.atan2(isoForward.y, isoForward.x);
+    this.walkTimer += deltaTime;
+  }
+
+  private updateNearestInteractable(): void {
     let closest: Interactable | null = null;
     let closestDist = Infinity;
 
-    for (const item of this.interactables) {
-      const dist = Math.hypot(px - item.x, pz - item.z);
+    for (const item of this.currentScene.interactables) {
+      const dist = Math.hypot(this.playerX - item.x, this.playerZ - item.z);
       if (dist <= item.radius && dist < closestDist) {
         closest = item;
         closestDist = dist;
@@ -272,7 +310,26 @@ export class Engine {
     this.setPromptIfChanged(closest ? closest.prompt : null);
   }
 
+  private handleKeyUp = (event: KeyboardEvent): void => {
+    this.pressedKeys.delete(event.code);
+  };
+
+  private handleBlur = (): void => {
+    this.pressedKeys.clear();
+  };
+
+  private handleWheel = (event: WheelEvent): void => {
+    const state = useGameStore.getState();
+    if (state.isNotebookOpen || state.isBoardOpen || state.activeModal !== null) {
+      return;
+    }
+    event.preventDefault();
+    const factor = event.deltaY < 0 ? 1.08 : 0.92;
+    this.zoom = Math.max(0.75, Math.min(1.8, this.zoom * factor));
+  };
+
   private handleKeyDown = (event: KeyboardEvent): void => {
+    this.pressedKeys.add(event.code);
     if (event.repeat) return;
 
     const state = useGameStore.getState();
@@ -339,6 +396,11 @@ export class Engine {
       return;
     }
 
+    if (event.code === 'KeyT') {
+      state.cycleTimeOfDay();
+      return;
+    }
+
     if (event.code === 'KeyE' && this.activeInteractable) {
       this.activeInteractable.onInteract();
     }
@@ -350,36 +412,58 @@ export class Engine {
     const rawDeltaMs = nowMs - this.lastTimeMs;
     this.lastTimeMs = nowMs;
     const deltaTime = Math.min(rawDeltaMs / 1000, 0.05);
+    this.elapsedSec += deltaTime;
 
-    const { isTransitioning, isNotebookOpen, isBoardOpen, activeModal } =
-      useGameStore.getState();
+    const {
+      isTransitioning,
+      isNotebookOpen,
+      isBoardOpen,
+      activeModal,
+      isFlashlightOn,
+      timeOfDay,
+    } = useGameStore.getState();
 
     if (isTransitioning || isNotebookOpen || isBoardOpen || activeModal !== null) {
       this.activeInteractable = null;
       this.setPromptIfChanged(null);
+      this.walkTimer = 0;
     } else {
-      this.player.update(deltaTime, this.obstacles, this.worldBounds);
+      this.updatePlayer(deltaTime);
       this.updateNearestInteractable();
     }
 
-    const desiredCameraPos = new THREE.Vector3(
-      this.player.mesh.position.x + this.currentCameraOffset.x,
-      this.currentCameraOffset.y,
-      this.player.mesh.position.z + this.currentCameraOffset.z
-    );
-    this.camera.position.lerp(
-      desiredCameraPos,
-      Math.min(1, CAMERA_FOLLOW_SPEED * deltaTime)
-    );
-    this.camera.lookAt(
-      this.player.mesh.position.x,
-      0.8,
-      this.player.mesh.position.z
-    );
+    const desiredIso = worldToIso(this.playerX, this.playerZ, 0);
+    const lerpFactor = Math.min(1, CAMERA_FOLLOW_SPEED * deltaTime);
+    this.camX += (desiredIso.x - this.camX) * lerpFactor;
+    this.camY += (desiredIso.y - this.camY) * lerpFactor;
 
-    this.updateBuildingOcclusion(deltaTime);
+    const frame: WalkFrame =
+      this.walkTimer > 0 ? ((Math.floor(this.walkTimer * 8) % 4) as WalkFrame) : 0;
 
-    this.renderer.render(this.scene, this.camera);
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.ctx.imageSmoothingEnabled = false;
+
+    renderIsoScene(
+      this.ctx,
+      this.viewportWidth,
+      this.viewportHeight,
+      this.currentScene,
+      {
+        x: this.playerX,
+        z: this.playerZ,
+        dir: this.playerDir,
+        frame,
+        flashlightOn: isFlashlightOn,
+        flashlightAngleScreen: this.flashlightAngleScreen,
+      },
+      this.activeInteractable?.id ?? null,
+      this.camX,
+      this.camY,
+      this.zoom,
+      this.elapsedSec,
+      timeOfDay,
+      this.lightingLayer
+    );
 
     this.fpsAccumulatedTimeMs += rawDeltaMs;
     this.fpsFrameCount += 1;
@@ -393,49 +477,18 @@ export class Engine {
     this.animationFrameId = requestAnimationFrame(this.loop);
   };
 
-  private updateBuildingOcclusion(deltaTime: number): void {
-    if (this.occluders.length === 0) return;
-
-    this.rayTarget.set(
-      this.player.mesh.position.x,
-      1.0,
-      this.player.mesh.position.z
-    );
-    this.rayDir.subVectors(this.rayTarget, this.camera.position);
-    const distance = this.rayDir.length();
-    if (distance <= 0.001) return;
-
-    this.rayDir.divideScalar(distance);
-    this.raycaster.set(this.camera.position, this.rayDir);
-    this.raycaster.near = 0;
-    this.raycaster.far = distance;
-
-    const hits = this.raycaster.intersectObjects(this.occluders, false);
-    const hitMeshes = new Set<THREE.Object3D>(hits.map((h) => h.object));
-    const fadeStep = Math.min(1, 10 * deltaTime);
-
-    for (const mesh of this.occluders) {
-      const mat = mesh.material as THREE.MeshStandardMaterial;
-      const targetOpacity = hitMeshes.has(mesh) ? 0.25 : 1.0;
-      mat.opacity += (targetOpacity - mat.opacity) * fadeStep;
-      if (Math.abs(mat.opacity - targetOpacity) < 0.01) {
-        mat.opacity = targetOpacity;
-      }
-      const isFaded = mat.opacity < 0.99;
-      if (mat.transparent !== isFaded) {
-        mat.transparent = isFaded;
-        mat.depthWrite = !isFaded;
-        mat.needsUpdate = true;
-      }
-    }
-  }
-
   private handleResize = (): void => {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
-    this.renderer.setSize(width, height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    this.viewportWidth = width;
+    this.viewportHeight = height;
+    this.dpr = dpr;
+
+    this.canvas.width = Math.max(1, Math.floor(width * dpr));
+    this.canvas.height = Math.max(1, Math.floor(height * dpr));
+    this.ctx.imageSmoothingEnabled = false;
   };
 
   public dispose(): void {
@@ -451,15 +504,12 @@ export class Engine {
     }
     window.removeEventListener('resize', this.handleResize);
     window.removeEventListener('keydown', this.handleKeyDown);
-    if (this.currentLevelGroup) {
-      this.scene.remove(this.currentLevelGroup);
-      SceneLoader.disposeLevelGroup(this.currentLevelGroup);
-      this.currentLevelGroup = null;
-    }
-    this.player.dispose();
-    this.renderer.dispose();
-    if (this.renderer.domElement.parentElement === this.container) {
-      this.container.removeChild(this.renderer.domElement);
+    window.removeEventListener('keyup', this.handleKeyUp);
+    window.removeEventListener('blur', this.handleBlur);
+    this.canvas.removeEventListener('wheel', this.handleWheel);
+    this.resizeObserver?.disconnect();
+    if (this.canvas.parentElement === this.container) {
+      this.container.removeChild(this.canvas);
     }
   }
 }
