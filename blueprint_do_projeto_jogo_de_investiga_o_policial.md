@@ -37,19 +37,19 @@ Tirar a visão geral do cômodo não pode virar caça a pixel:
 * **Dois formatos de caso:** Casos que já chegam com suspeitos e depoimentos iniciais, e casos "do zero" onde o jogador descobre quem está envolvido a partir da cena do crime.
 * **Simulação leve:** Apenas os **5 a 10 NPCs envolvidos** no caso atual possuem dados profundos. O resto da cidade são figurantes leves.
 * **Interiores separados:** Entrar em casas ou estabelecimentos usa uma transição (fade + cartão com local e horário), durante a qual a cena interna é montada e os shaders são compilados. O jogador surge na porta olhando para dentro; um clique inicia a exploração.
-* **Arquitetura Data-Driven:** A narrativa de cada caso (pistas, depoimentos, timeline, mandado) fica em JSON. A geometria dos cômodos vem de arquivos `.glb`, ligados ao JSON pelo id dos objetos.
+* **Arquitetura Data-Driven:** A narrativa de cada caso (pistas, depoimentos, timeline, mandado) fica em JSON. A estrutura dos cômodos (paredes, aberturas, piso) e a posição de cada objeto também ficam no JSON; o código gera a geometria e carrega os modelos `.glb` dos objetos.
 
 ---
 
 ## 3. Arquitetura e Stack Técnica
 
-Projetada para ser **code-first no VS Code**, facilitando o trabalho com agentes de IA e economizando tokens. Os cenários são a exceção: são montados no Blender.
+Projetada para ser **code-first no VS Code**, facilitando o trabalho com agentes de IA e economizando tokens. Isso vale também para os cenários: a estrutura dos cômodos é descrita em dados e gerada em código, e só os modelos dos objetos vêm de arquivos `.glb`.
 
 | Camada | Tecnologia | Função no Projeto |
 | :--- | :--- | :--- |
 | **Linguagem** | TypeScript | Linguagem única para o motor 3D e para a interface, garantindo tipagem forte. |
 | **Motor 3D** | Three.js | Um único renderizador com dois modos: câmera vista de cima seguindo o detetive na cidade e câmera em primeira pessoa (pointer lock) nos interiores. Loop principal, troca de cenas, colisão simples (AABB) e raycast de interação. |
-| **Cenários** | Blender → `.glb` | Cômodos e ruas montados no Blender. Objetos interativos recebem nomes por convenção (ex: `clue:obj_statuette`) para o jogo ligá-los ao JSON do caso. |
+| **Cenários** | Code-first + `.glb` | Ver "Fluxo de Cenários" abaixo. |
 | **Interface (UI)** | React | Camada transparente sobre o Canvas para HUD, telefone, quadro de investigação, close-ups e formulário de mandado. |
 | **Estado** | Zustand | Ponte leve entre Three.js e React (atualiza a UI apenas quando um evento ocorre, nunca a 60 FPS). |
 | **Build (Dev)** | Vite | Ambiente de desenvolvimento rápido no navegador (sem precisar do Tauri no início). |
@@ -63,13 +63,22 @@ O `Engine` vira um orquestrador que cuida do input global, dos bloqueios da stor
 
 O `WebGLRenderer` é criado uma vez e reaproveitado entre as cenas. Abrir qualquer modal libera o pointer lock; ao fechar, um "clique para continuar" o recupera.
 
+### Fluxo de Cenários
+Cada tipo de conteúdo é feito com a ferramenta que rende mais:
+* **Estrutura em código:** Paredes, piso, teto, portas e janelas são gerados por um construtor de cômodos a partir da descrição no JSON (ex: "parede norte com janela de 2,6 m em x = 0,2"). Fica versionado no git e funciona bem com agentes de IA.
+* **Objetos de kits `.glb`:** Móveis e objetos comuns (mesa, cadeira, estante, pia, lixeira) vêm de kits CC0 (ex: Kenney, Quaternius, Poly Haven). O código carrega e posiciona cada modelo conforme o JSON.
+* **Blender só quando precisar:** Objetos únicos de pista que não existem em kits (ex: a estatueta de bronze). Poucos por caso.
+* **Modo editor (só em desenvolvimento):** Dentro do jogo, uma câmera livre e `TransformControls` do Three.js permitem arrastar e girar objetos na cena; um botão copia o JSON com as posições atualizadas. Com o hot reload do Vite, isso substitui um editor de fases externo e evita ajustar coordenadas às cegas.
+
 ### Estrutura de Pastas Sugerida
 ```text
 src/
 ├── game/              # Lógica 3D pura (Three.js, sem React)
 │   ├── Engine.ts      # Orquestrador: loop, input, transições, troca de modo
 │   ├── modes/         # StreetMode (vista de cima) e FpInteriorMode (1ª pessoa)
-│   ├── SceneLoader.ts # Carrega .glb e liga objetos nomeados ao JSON do caso
+│   ├── RoomBuilder.ts # Gera paredes, piso e aberturas a partir do JSON do cômodo
+│   ├── SceneLoader.ts # Monta a cena: estrutura + modelos .glb posicionados pelo JSON
+│   ├── editor/        # Modo editor (só em dev): câmera livre, TransformControls, exportar JSON
 │   └── CaseManager.ts # Leitura do JSON do caso, pistas e validação
 ├── ui/                # Telas em React (sobrepostas ao Canvas)
 │   ├── HUD.tsx        # FPS, mira, prompts de interação e fade de transição
@@ -81,7 +90,7 @@ src/
 ├── data/              # Casos em JSON escritos à mão
 └── App.tsx            # Ponto de entrada que une Canvas + UI
 public/
-└── scenes/            # Cômodos e ruas exportados do Blender (.glb)
+└── models/            # Modelos .glb dos objetos (kits CC0 e peças únicas)
 ```
 
 ---
@@ -100,7 +109,7 @@ A estratégia é validar a diversão e a performance cedo, construindo uma peça
 * **Protótipo:** Escritório da Casa 14 em Three.js com cenário sem acabamento, movimento `WASD` + mouse, colisão AABB, raycast de interação chamando os mesmos callbacks dos modais atuais, pointer lock integrado ao telefone, quadro, PC e close-ups. A rua isométrica continua como ponto de entrada.
 * **Marco de validação:** Sem a visão geral do cômodo, a dedução continua justa e divertida?
 * **Direção de arte:** Teste em um cômodo para definir o estilo dos interiores e uma paleta compartilhada com a cidade.
-* **Fluxo de produção:** Blender → `.glb` com convenção de nomes + JSON narrativo. Ajustar o schema do caso (altura, rotação, fixação na parede/chão/superfície) e refazer o layout em escala humana.
+* **Fluxo de produção:** Construtor de cômodos em código, carregamento de objetos `.glb` de kits e modo editor para posicionar objetos e exportar o JSON. Ajustar o schema do caso (altura, rotação, fixação na parede/chão/superfície) e refazer o layout em escala humana.
 * **Conteúdo:** Casa 14 completa e 2ª DP em primeira pessoa.
 
 ### Fase 5: Cidade 3D estilo *The Precinct*
@@ -108,7 +117,7 @@ A estratégia é validar a diversão e a performance cedo, construindo uma peça
 * Iluminação dos postes, chuva, ciclo Entardecer / Noite / Dia e transição para os interiores.
 
 ### Fase 6: Sequência de Casos
-* Escrever o Caso 02 em diante, reaproveitando um kit modular de cenários.
+* Escrever o Caso 02 em diante, reaproveitando o construtor de cômodos, os kits de objetos e o modo editor.
 * Seleção/progressão entre casos (hoje o `CaseManager` carrega só o `case_01.json`) e sistema de save.
 
 ### Fase 7: Expansão, Ação e Empacotamento

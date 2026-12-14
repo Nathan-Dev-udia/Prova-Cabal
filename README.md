@@ -34,7 +34,7 @@ Um **"*The Precinct* de detetive"** — jogo de investigação policial ambienta
 | :--- | :--- | :--- |
 | **Linguagem** | TypeScript | Tipagem forte entre motor do jogo e interface |
 | **Motor 3D** | Three.js | Um único renderizador com dois modos de câmera: vista de cima na cidade e primeira pessoa nos interiores. Colisão AABB, raycast de interação, lanterna, iluminação e troca de cenas *(o protótipo atual ainda roda em Canvas 2D isométrico)* |
-| **Cenários** | Blender → `.glb` | Cômodos montados no Blender; objetos interativos identificados por convenção de nomes e ligados ao JSON do caso |
+| **Cenários** | Code-first + `.glb` | Paredes, piso, portas e janelas gerados em código a partir da descrição do cômodo no JSON; móveis e objetos vindos de kits CC0 em `.glb`; Blender só para objetos únicos de pista. Posicionamento ajustado no **modo editor** dentro do jogo |
 | **Interface** | React | Telefone 2010, Quadro de Investigação, modais close-up, HUD e Pedido de Mandado |
 | **Estado** | Zustand | Ponte leve entre motor do jogo e React |
 | **Build (Dev)** | Vite | Ambiente rápido no navegador |
@@ -79,7 +79,7 @@ Nos interiores em primeira pessoa (em desenvolvimento), o **mouse** controla o o
 1. **Fase 1 — A Rua e o Boneco:** Setup Vite + React + TS + Zustand, rua simples, colisão AABB e contador de FPS. *(Concluída)*
 2. **Fase 2 — Interiores e Interação Data-Driven:** Transição de cenas com fade, carregamento via JSON e inspeção `[E]`. *(Concluída)*
 3. **Fase 3 — Primeiro Caso Jogável (MVP):** Caso 01 completo (*O Latrocínio da Rua das Acácias*), cenas close-up, Telefone 2010 com anexos `.doc` e INFOPOL, Quadro de Investigação, 2ª DP e Formulário de Mandado. *(Concluída, em protótipo isométrico 2D)*
-4. **Fase 4 — Interiores em Primeira Pessoa:** Protótipo no Escritório da Casa 14 (cenário sem acabamento, raycast, pointer lock integrado aos modais), teste de direção de arte em um cômodo, fluxo Blender → `.glb` + JSON narrativo, e depois Casa 14 completa e 2ª DP em primeira pessoa.
+4. **Fase 4 — Interiores em Primeira Pessoa:** Protótipo no Escritório da Casa 14 (cenário sem acabamento, raycast, pointer lock integrado aos modais), teste de direção de arte em um cômodo, gerador de cômodos em código + objetos `.glb` de kits, modo editor para posicionar objetos, e depois Casa 14 completa e 2ª DP em primeira pessoa.
 5. **Fase 5 — Cidade 3D estilo *The Precinct*:** Migrar a rua para Three.js com câmera vista de cima, só a pé, com iluminação, chuva e transição para os interiores.
 6. **Fase 6 — Sequência de Casos:** Caso 02 em diante, seleção/progressão entre casos e sistema de save.
 7. **Fase 7 — Expansão, Ação e Empacotamento:** Cidade ampliada, delegacia com departamentos, dirigibilidade de viaturas (Rapier3D), Ato 2 (perseguição/prisão) e Tauri.
