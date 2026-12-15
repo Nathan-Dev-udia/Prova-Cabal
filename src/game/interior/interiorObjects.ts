@@ -85,23 +85,42 @@ function buildDesk(obj: CaseObject, group: THREE.Group): void {
   }
 
   if (obj.kind === 'pc') {
-    // Monitor CRT bege com tela azul de login e post-it amarelo
+    // Monitor CRT bege com tela azul de login, post-it, torre ATX, teclado, mouse e caneca
     const beige = lambert('#d6cfb8');
-    group.add(box(0.46, 0.4, 0.44, beige, -0.3, topY + 0.2, -0.15));
+    const darkBezel = lambert('#475569');
+    group.add(box(0.46, 0.4, 0.4, beige, -0.22, topY + 0.2, -0.14));
+    group.add(box(0.4, 0.32, 0.02, darkBezel, -0.22, topY + 0.21, 0.065));
     const screen = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.36, 0.28),
+      new THREE.PlaneGeometry(0.35, 0.27),
       new THREE.MeshBasicMaterial({ color: '#2f63c4' })
     );
-    screen.position.set(-0.3, topY + 0.21, 0.075);
+    screen.position.set(-0.22, topY + 0.21, 0.078);
     group.add(screen);
     const postIt = new THREE.Mesh(
       new THREE.PlaneGeometry(0.08, 0.08),
       new THREE.MeshBasicMaterial({ color: '#facc15' })
     );
-    postIt.position.set(-0.12, topY + 0.34, 0.072);
+    postIt.position.set(-0.04, topY + 0.34, 0.077);
     group.add(postIt);
-    group.add(box(0.44, 0.03, 0.16, beige, -0.3, topY + 0.015, 0.3));
-    group.add(box(0.07, 0.03, 0.1, beige, 0.05, topY + 0.015, 0.3));
+    // Teclado + mousepad + mouse
+    group.add(box(0.44, 0.025, 0.16, beige, -0.22, topY + 0.013, 0.22));
+    group.add(box(0.22, 0.008, 0.22, lambert('#1e3a5f'), 0.12, topY + 0.004, 0.22));
+    group.add(box(0.06, 0.028, 0.1, beige, 0.12, topY + 0.018, 0.22));
+    // Torre desktop ATX bege à direita
+    group.add(box(0.22, 0.44, 0.46, beige, 0.56, topY + 0.22, -0.06));
+    group.add(box(0.18, 0.04, 0.02, lambert('#94a3b8'), 0.56, topY + 0.36, 0.175));
+    group.add(box(0.18, 0.03, 0.02, lambert('#64748b'), 0.56, topY + 0.29, 0.175));
+    const powerLed = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.025, 0.025),
+      new THREE.MeshBasicMaterial({ color: '#22c55e' })
+    );
+    powerLed.position.set(0.56, topY + 0.12, 0.176);
+    group.add(powerLed);
+    // Caneca / porta-canetas à esquerda
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.1, 8), lambert('#991b1b'));
+    mug.position.set(-0.66, topY + 0.05, 0.12);
+    mug.castShadow = true;
+    group.add(mug);
   }
 
   if (obj.kind === 'warrant_desk') {
@@ -244,12 +263,48 @@ function buildWindow(obj: CaseObject, group: THREE.Group): void {
 }
 
 function buildSink(obj: CaseObject, group: THREE.Group): void {
-  const ceramic = lambert(obj.color || '#d9dde3');
-  group.add(box(0.2, 0.78, 0.2, ceramic, 0, 0.39, -0.1));
-  group.add(box(0.62, 0.16, 0.46, ceramic, 0, 0.86, 0));
-  // Resíduo escuro diluído ao redor do ralo
-  group.add(floorDecal(new THREE.CircleGeometry(0.1, 8), lambert('#3a1a16'), 0, 0.942, 0.02));
-  group.add(floorDecal(new THREE.CircleGeometry(0.05, 6), lambert('#3a1a16'), 0.18, 0.012, 0.35));
+  const ceramic = lambert(obj.color || '#e2e8f0');
+  const cabinet = lambert('#d6d3cb');
+  const doorLine = lambert('#9ca3af');
+  const chrome = lambert('#cbd5e1');
+
+  // Gabinete do banheiro com duas portinhas e puxadores cromados
+  group.add(box(0.9, 0.76, 0.52, cabinet, 0, 0.38, 0));
+  group.add(box(0.015, 0.68, 0.02, doorLine, 0, 0.39, 0.262));
+  group.add(box(0.03, 0.1, 0.03, chrome, -0.08, 0.56, 0.275));
+  group.add(box(0.03, 0.1, 0.03, chrome, 0.08, 0.56, 0.275));
+
+  // Bancada de pedra/porcelana e cuba embutida
+  group.add(box(0.96, 0.06, 0.56, ceramic, 0, 0.79, 0));
+  group.add(box(0.56, 0.04, 0.38, lambert('#f1f5f9'), 0, 0.83, 0.02));
+  group.add(box(0.46, 0.02, 0.3, lambert('#cbd5e1'), 0, 0.845, 0.02));
+
+  // Torneira cromada (base, bica alta e dois registros)
+  group.add(box(0.06, 0.18, 0.06, chrome, 0, 0.91, -0.18));
+  group.add(box(0.05, 0.04, 0.14, chrome, 0, 0.99, -0.13));
+  group.add(box(0.04, 0.05, 0.04, chrome, -0.11, 0.86, -0.18));
+  group.add(box(0.04, 0.05, 0.04, chrome, 0.11, 0.86, -0.18));
+
+  // Saboneteira líquida e copo de escovas na bancada
+  group.add(box(0.07, 0.12, 0.07, lambert('#0284c7'), -0.34, 0.88, -0.14));
+  group.add(box(0.03, 0.04, 0.03, chrome, -0.34, 0.95, -0.14));
+  group.add(box(0.07, 0.1, 0.07, lambert('#e2e8f0'), 0.34, 0.87, -0.14));
+  group.add(box(0.015, 0.09, 0.015, lambert('#dc2626'), 0.33, 0.94, -0.14));
+  group.add(box(0.015, 0.09, 0.015, lambert('#2563eb'), 0.355, 0.94, -0.13));
+
+  // Espelho emoldurado na parede acima da pia
+  group.add(box(0.84, 0.7, 0.03, lambert('#64748b'), 0, 1.55, -0.27));
+  const mirror = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.76, 0.62),
+    new THREE.MeshBasicMaterial({ color: '#b9cedc' })
+  );
+  mirror.position.set(0, 1.55, -0.252);
+  group.add(mirror);
+
+  // Ralo e resíduo escuro diluído ao redor do ralo + gota no piso
+  group.add(floorDecal(new THREE.CircleGeometry(0.045, 8), lambert('#334155'), 0, 0.858, 0.02));
+  group.add(floorDecal(new THREE.CircleGeometry(0.11, 8), lambert('#4a1916'), 0, 0.856, 0.02));
+  group.add(floorDecal(new THREE.CircleGeometry(0.045, 6), lambert('#3a1a16'), 0.18, 0.012, 0.36));
 }
 
 function buildBodyMarker(_obj: CaseObject, group: THREE.Group): void {
@@ -286,7 +341,7 @@ function buildTrash(obj: CaseObject, group: THREE.Group): void {
 }
 
 function buildNoteTable(obj: CaseObject, group: THREE.Group): void {
-  // Mesinha da entrada com o recado da vizinha
+  // Mesinha da entrada com o recado da vizinha, pratinho de chaves e abajur pequeno
   const wood = lambert(obj.color);
   group.add(box(0.8, 0.04, 0.5, wood, 0, 0.72, 0));
   for (const sx of [-1, 1]) {
@@ -294,7 +349,17 @@ function buildNoteTable(obj: CaseObject, group: THREE.Group): void {
       group.add(box(0.04, 0.7, 0.04, wood, sx * 0.35, 0.35, sz * 0.2));
     }
   }
-  group.add(box(0.15, 0.005, 0.2, lambert('#f3eedf'), 0.1, 0.745, 0));
+  group.add(box(0.15, 0.005, 0.2, lambert('#f3eedf'), 0.1, 0.745, 0.04));
+  // Pratinho cerâmico com chave
+  group.add(box(0.14, 0.02, 0.12, lambert('#cbd5e1'), -0.14, 0.75, 0.06));
+  group.add(box(0.06, 0.01, 0.025, lambert('#d97706'), -0.14, 0.765, 0.06));
+  // Pequeno abajur decorativo
+  group.add(box(0.1, 0.03, 0.1, lambert('#78350f'), -0.26, 0.755, -0.12));
+  group.add(box(0.03, 0.14, 0.03, lambert('#92400e'), -0.26, 0.84, -0.12));
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.14, 8), lambert('#efe6cf'));
+  shade.position.set(-0.26, 0.96, -0.12);
+  shade.castShadow = true;
+  group.add(shade);
 }
 
 function buildCabinet(obj: CaseObject, group: THREE.Group): void {

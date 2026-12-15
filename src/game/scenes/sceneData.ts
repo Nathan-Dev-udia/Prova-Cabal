@@ -1,5 +1,6 @@
 import type { CaseManager, InteriorCallbacks } from '../CaseManager';
 import type { CaseLocation } from '../caseTypes';
+import { CASA14_DECOR_OBSTACLES } from '../interior/casa14Decor';
 import type { AABB, Interactable } from '../types';
 
 /**
@@ -110,14 +111,117 @@ export const STREET_BUILDINGS: BuildingSpec[] = [
   },
   { x: 6.75, z: 11.5, width: 6.5, depth: 7, height: 0, wallColor: '#8a8070', trimColor: '#5c5448', doorSide: 'north', style: 'baldio', graffiti: true },
   { x: 29, z: 11.5, width: 14, depth: 7, height: 3.0, wallColor: '#a9c1d1', trimColor: '#5f7a8c', doorSide: 'north', style: 'casa', frontWallGateHalf: 0.8 },
+  // --- Quarteirão Oeste (-82 a -48) ---
+  // Fileira norte (z: -11.5)
+  {
+    x: -77.5, z: -11.5, width: 9, depth: 7, height: 3.6, wallColor: '#cfd8e3', trimColor: '#1e3a8a',
+    doorSide: 'south', style: 'comercio',
+    sign: { text: 'FARMÁCIA', bg: '#f8fafc', fg: '#b91c1c', border: '#1d4ed8' },
+  },
+  { x: -68, z: -11.5, width: 10, depth: 7, height: 5.6, wallColor: '#d4b499', trimColor: '#8a6950', doorSide: 'south', style: 'sobrado', frontWallGateHalf: 0.7 },
+  {
+    x: -58, z: -11.5, width: 10, depth: 7, height: 3.8, wallColor: '#c28b5a', trimColor: '#7a5230',
+    doorSide: 'south', style: 'comercio', graffiti: true,
+    sign: { text: 'MERCADO', bg: '#1e293b', fg: '#fde047', border: '#16a34a' },
+  },
+  { x: -50.5, z: -11.5, width: 5, depth: 7, height: 3.0, wallColor: '#c9c2b2', trimColor: '#7c7566', doorSide: 'south', style: 'casa', frontWallGateHalf: 0.6 },
+  // Fileira sul (z: 11.5)
+  {
+    x: -77.5, z: 11.5, width: 9, depth: 7, height: 3.6, wallColor: '#7a4b43', trimColor: '#452722',
+    doorSide: 'north', style: 'bar',
+    sign: { text: 'LANCHES', bg: '#28131d', fg: '#fed7aa', border: '#ea580c' },
+  },
+  { x: -68, z: 11.5, width: 10, depth: 7, height: 5.6, wallColor: '#d9cfa8', trimColor: '#8f8562', doorSide: 'north', style: 'sobrado', frontWallGateHalf: 0.7 },
+  {
+    x: -57.5, z: 11.5, width: 11, depth: 7, height: 4.0, wallColor: '#6b7280', trimColor: '#374151',
+    doorSide: 'north', style: 'oficina', graffiti: true,
+    sign: { text: 'BORRACHARIA', bg: '#0f172a', fg: '#facc15', border: '#eab308' },
+  },
+  { x: -50, z: 11.5, width: 4, depth: 7, height: 3.0, wallColor: '#cf9e95', trimColor: '#855850', doorSide: 'north', style: 'casa', frontWallGateHalf: 0.6 },
+  // --- Quarteirão Leste (+48 a +82) ---
+  // Fileira norte (z: -11.5)
+  {
+    x: 52.5, z: -11.5, width: 9, depth: 7, height: 3.6, wallColor: '#c9b7a5', trimColor: '#7d3028',
+    doorSide: 'south', style: 'comercio',
+    sign: { text: 'AÇOUGUE', bg: '#450a0a', fg: '#fecaca', border: '#dc2626' },
+  },
+  { x: 62, z: -11.5, width: 10, depth: 7, height: 5.6, wallColor: '#a6bac9', trimColor: '#5c7080', doorSide: 'south', style: 'sobrado', frontWallGateHalf: 0.8 },
+  {
+    x: 73, z: -11.5, width: 12, depth: 7, height: 8.4, wallColor: '#7a7f8a', trimColor: '#434852',
+    doorSide: 'south', style: 'hotel',
+    sign: { text: 'EDIFÍCIO', bg: '#0f172a', fg: '#bae6fd', border: '#38bdf8' },
+  },
+  { x: 80.5, z: -11.5, width: 3, depth: 7, height: 0, wallColor: '#8a8070', trimColor: '#5c5448', doorSide: 'south', style: 'baldio', graffiti: true },
+  // Fileira sul (z: 11.5)
+  {
+    x: 52, z: 11.5, width: 8, depth: 7, height: 3.6, wallColor: '#8aa5b8', trimColor: '#1d4ed8',
+    doorSide: 'north', style: 'comercio',
+    sign: { text: 'LOTÉRICA', bg: '#1e3a8a', fg: '#fde047', border: '#facc15' },
+  },
+  { x: 60.5, z: 11.5, width: 9, depth: 7, height: 3.0, wallColor: '#c8d1a8', trimColor: '#7a825c', doorSide: 'north', style: 'casa', frontWallGateHalf: 0.7 },
+  {
+    x: 69.5, z: 11.5, width: 9, depth: 7, height: 3.6, wallColor: '#5d4f4a', trimColor: '#362c28',
+    doorSide: 'north', style: 'bar', graffiti: true,
+    sign: { text: 'BOTECO', bg: '#1c1917', fg: '#fdba74', border: '#f97316' },
+  },
+  { x: 78, z: 11.5, width: 8, depth: 7, height: 5.6, wallColor: '#c7b89c', trimColor: '#7d7058', doorSide: 'north', style: 'sobrado', frontWallGateHalf: 0.7 },
 ];
 
-/** Postes de concreto: braço da luminária aponta para a rua (+1 = +z, -1 = -z). */
+/** Grade de vias do bairro: 3 ruas horizontais e 4 avenidas transversais (6 quarteirões). */
+export const HORIZONTAL_ROADS = [-44, 0, 44] as const;
+export const VERTICAL_ROADS = [-88, -42, 42, 88] as const;
+export const STREET_WORLD_BOUNDS: AABB = { minX: -94, maxX: 94, minZ: -50, maxZ: 50 };
+
+export interface CityBlockCore {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+/** Núcleos internos dos 6 quarteirões (evitam cruzamentos e lotes da Rua das Acácias). */
+export const CITY_BLOCK_CORES: CityBlockCore[] = [
+  // Norte (Av. Norte a Rua das Acácias)
+  { minX: -82, maxX: -48, minZ: -38, maxZ: -15 },
+  { minX: -36, maxX: 36, minZ: -38, maxZ: -15 },
+  { minX: 48, maxX: 82, minZ: -38, maxZ: -15 },
+  // Sul (Rua das Acácias a Av. Sul)
+  { minX: -82, maxX: -48, minZ: 15, maxZ: 38 },
+  { minX: -36, maxX: 36, minZ: 15, maxZ: 38 },
+  { minX: 48, maxX: 82, minZ: 15, maxZ: 38 },
+];
+
+/** Postes de concreto distribuídos pela Rua das Acácias, Av. Norte, Av. Sul e transversais. */
 export const LAMP_SPECS: { x: number; z: number; armDir: number }[] = [
-  { x: -18, z: -4.9, armDir: 1 },
-  { x: 4, z: -4.9, armDir: 1 },
-  { x: -14, z: 4.9, armDir: -1 },
-  { x: 10, z: 4.9, armDir: -1 },
+  // Rua das Acácias (lado norte e sul, longe dos cruzamentos ±42 e ±88)
+  { x: -75, z: -4.9, armDir: 1 },
+  { x: -55, z: -4.9, armDir: 1 },
+  { x: -24, z: -4.9, armDir: 1 },
+  { x: -2, z: -4.9, armDir: 1 },
+  { x: 15, z: -4.9, armDir: 1 },
+  { x: 28.5, z: -4.9, armDir: 1 },
+  { x: 56, z: -4.9, armDir: 1 },
+  { x: 76, z: -4.9, armDir: 1 },
+  { x: -65, z: 4.9, armDir: -1 },
+  { x: -33, z: 4.9, armDir: -1 },
+  { x: -15.5, z: 4.9, armDir: -1 },
+  { x: 4.5, z: 4.9, armDir: -1 },
+  { x: 21.5, z: 4.9, armDir: -1 },
+  { x: 64, z: 4.9, armDir: -1 },
+  // Av. Norte (z = -44) e Av. Sul (z = +44)
+  { x: -65, z: -39.1, armDir: -1 },
+  { x: -20, z: -39.1, armDir: -1 },
+  { x: 20, z: -39.1, armDir: -1 },
+  { x: 65, z: -39.1, armDir: -1 },
+  { x: -65, z: 39.1, armDir: 1 },
+  { x: -20, z: 39.1, armDir: 1 },
+  { x: 20, z: 39.1, armDir: 1 },
+  { x: 65, z: 39.1, armDir: 1 },
+  // Transversais (Av. Central Oeste/Leste)
+  { x: -46.9, z: -24, armDir: 0 },
+  { x: -37.1, z: 24, armDir: 0 },
+  { x: 37.1, z: -24, armDir: 0 },
+  { x: 46.9, z: 24, armDir: 0 },
 ];
 
 /** Meia-largura da pista; calçada até |z| = 6 (linha dos muros); lotes além disso. */
@@ -126,6 +230,17 @@ export const SIDEWALK_HEIGHT = 0.15;
 export const LOT_LINE = 6;
 /** Folga entre o prédio e a divisa do lote (0: os lotes de cenário preenchem os vãos exatos). */
 export const LOT_MARGIN = 0;
+
+/** Retorna verdadeiro quando o ponto está sobre o asfalto de qualquer rua da grade. */
+export function isOnRoad(x: number, z: number): boolean {
+  for (const rz of HORIZONTAL_ROADS) {
+    if (Math.abs(z - rz) <= ROAD_HALF_WIDTH) return true;
+  }
+  for (const rx of VERTICAL_ROADS) {
+    if (Math.abs(x - rx) <= ROAD_HALF_WIDTH) return true;
+  }
+  return false;
+}
 
 /** Cena de crime na frente da Casa 14, mobiliário urbano e carros parados. */
 export const STREET_PROPS = {
@@ -142,15 +257,27 @@ export const STREET_PROPS = {
   ] as [number, number][],
   payphone: { x: 12.5, z: -5.5 },
   trees: [
+    { x: -79, z: -5.3 }, { x: -59, z: -5.3 },
     { x: -27, z: -5.3 }, { x: 0.5, z: -5.3 }, { x: 18.5, z: -5.3 },
+    { x: 52, z: -5.3 }, { x: 72, z: -5.3 },
+    { x: -78, z: 5.3 }, { x: -56, z: 5.3 },
     { x: -24.5, z: 5.3 }, { x: -6.5, z: 5.3 }, { x: 13, z: 5.3 }, { x: 26, z: 5.3 },
+    { x: 54, z: 5.3 }, { x: 75, z: 5.3 },
   ],
-  /** Carros civis estacionados junto ao meio-fio (cor da carroceria). */
+  /** Carros civis estacionados junto ao meio-fio (longe dos cruzamentos). */
   parkedCars: [
+    { x: -72, z: -3.5, color: '#6b7280', kind: 'sedan' as const },
+    { x: -53, z: 3.5, color: '#b45309', kind: 'hatch' as const },
+    { x: -29, z: 3.5, color: '#1e3a8a', kind: 'sedan' as const },
     { x: 6, z: -3.5, color: '#9b1c1c', kind: 'hatch' as const },
     { x: 19, z: 3.5, color: '#d6d3cb', kind: 'hatch' as const },
-    { x: -29, z: 3.5, color: '#1e3a8a', kind: 'sedan' as const },
     { x: 28, z: -3.5, color: '#3f6212', kind: 'sedan' as const },
+    { x: 58, z: -3.5, color: '#475569', kind: 'sedan' as const },
+    { x: 70, z: 3.5, color: '#7c2d12', kind: 'hatch' as const },
+    { x: -18, z: -40.5, color: '#334155', kind: 'sedan' as const },
+    { x: 14, z: 40.5, color: '#a16207', kind: 'hatch' as const },
+    { x: -62, z: 40.5, color: '#166534', kind: 'sedan' as const },
+    { x: 64, z: -40.5, color: '#991b1b', kind: 'hatch' as const },
   ],
   streetSign: { x: -3.6, z: -5.5, text: 'R. DAS ACÁCIAS' },
   trashBin: { x: -17.5, z: 5.4 },
@@ -204,7 +331,11 @@ export function buildStreetSceneData(
 ): SceneData {
   const obstacles: AABB[] = [];
   const interactables: Interactable[] = [];
-  const worldBounds: AABB = { minX: -36, maxX: 36, minZ: -16, maxZ: 16 };
+  const worldBounds: AABB = STREET_WORLD_BOUNDS;
+
+  for (const block of CITY_BLOCK_CORES) {
+    obstacles.push({ ...block });
+  }
 
   STREET_BUILDINGS.forEach((b, index) => {
     if (b.style !== 'baldio') obstacles.push(boxAround(b.x, b.z, b.width / 2, b.depth / 2));
@@ -245,7 +376,7 @@ export function buildStreetSceneData(
     obstacles.push(boxAround(tree.x, tree.z, 0.3, 0.3));
   }
   for (const car of STREET_PROPS.parkedCars) {
-    obstacles.push(boxAround(car.x, car.z, 2.0, 0.9));
+    obstacles.push(boxAround(car.x, car.z, car.kind === 'hatch' ? 1.9 : 2.15, 0.9));
   }
   for (const table of STREET_PROPS.barTables) {
     obstacles.push(boxAround(table.x, table.z, 0.9, 0.6));
@@ -259,8 +390,8 @@ export function buildStreetSceneData(
   for (const lamp of LAMP_SPECS) {
     obstacles.push(boxAround(lamp.x, lamp.z, 0.22, 0.22));
   }
-  obstacles.push(boxAround(STREET_PROPS.policeSedan.x, STREET_PROPS.policeSedan.z, 2.1, 0.95));
-  obstacles.push(boxAround(STREET_PROPS.policeVan.x, STREET_PROPS.policeVan.z, 2.3, 1.05));
+  obstacles.push(boxAround(STREET_PROPS.policeSedan.x, STREET_PROPS.policeSedan.z, 2.15, 0.9));
+  obstacles.push(boxAround(STREET_PROPS.policeVan.x, STREET_PROPS.policeVan.z, 2.35, 1.05));
   for (const officer of STREET_PROPS.officers) {
     obstacles.push(boxAround(officer.x, officer.z, 0.35, 0.35));
   }
@@ -289,6 +420,9 @@ export function buildInteriorSceneData(
 
   for (const wall of location.interiorWalls ?? []) {
     obstacles.push(boxAround(wall.x, wall.z, wall.width / 2, wall.depth / 2));
+  }
+  if (location.id === 'casa_14') {
+    obstacles.push(...CASA14_DECOR_OBSTACLES);
   }
 
   interactables.push({

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Engine } from './game/Engine';
 import { AlarmModal } from './ui/AlarmModal';
+import { FullMapModal } from './ui/FullMapModal';
 import { HUD } from './ui/HUD';
 import { InspectModal } from './ui/InspectModal';
 import { InvestigationBoard } from './ui/InvestigationBoard';
@@ -27,6 +28,7 @@ export function App() {
       <HUD />
       <Notebook />
       <InvestigationBoard />
+      <FullMapModal />
       <InspectModal />
       <AlarmModal />
       <PcModal />

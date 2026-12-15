@@ -11,6 +11,12 @@ import type {
   WarrantConfig,
 } from '../game/caseTypes';
 
+export interface MapWaypoint {
+  x: number;
+  z: number;
+  label?: string;
+}
+
 export type PostItColor = 'yellow' | 'blue' | 'orange' | 'pink' | 'cream';
 export type TimeOfDay = 'dusk' | 'day' | 'night';
 /** 'street': rua vista de cima. 'fp': interior em primeira pessoa. */
@@ -130,7 +136,10 @@ interface GameState {
   isTransitioning: boolean;
   isNotebookOpen: boolean;
   isBoardOpen: boolean;
+  isMapOpen: boolean;
+  mapWaypoint: MapWaypoint | null;
   isFlashlightOn: boolean;
+  isDriving: boolean;
   timeOfDay: TimeOfDay;
   viewMode: ViewMode;
   isPointerLocked: boolean;
@@ -165,8 +174,12 @@ interface GameState {
   setNotebookOpen: (isOpen: boolean) => void;
   toggleBoard: () => void;
   setBoardOpen: (isOpen: boolean) => void;
+  toggleMap: () => void;
+  setMapOpen: (isOpen: boolean) => void;
+  setMapWaypoint: (waypoint: MapWaypoint | null) => void;
   toggleFlashlight: () => void;
   setFlashlight: (on: boolean) => void;
+  setDriving: (isDriving: boolean) => void;
   cycleTimeOfDay: () => void;
   openModal: (modal: ActiveModal) => void;
   closeModal: () => void;
@@ -212,7 +225,10 @@ export const useGameStore = create<GameState>((set, get) => ({
   isTransitioning: false,
   isNotebookOpen: false,
   isBoardOpen: false,
+  isMapOpen: false,
+  mapWaypoint: null,
   isFlashlightOn: false,
+  isDriving: false,
   timeOfDay: 'dusk',
   activeModal: null,
   pcUnlocked: false,
@@ -250,6 +266,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       const next = !state.isNotebookOpen;
       return {
         isNotebookOpen: next,
+        isMapOpen: next ? false : state.isMapOpen,
         activeModal: next ? null : state.activeModal,
       };
     }),
@@ -257,6 +274,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   setNotebookOpen: (isNotebookOpen) =>
     set((state) => ({
       isNotebookOpen,
+      isMapOpen: isNotebookOpen ? false : state.isMapOpen,
       activeModal: isNotebookOpen ? null : state.activeModal,
     })),
 
@@ -265,6 +283,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       const next = !state.isBoardOpen;
       return {
         isBoardOpen: next,
+        isMapOpen: next ? false : state.isMapOpen,
         activeModal: next ? null : state.activeModal,
       };
     }),
@@ -272,11 +291,34 @@ export const useGameStore = create<GameState>((set, get) => ({
   setBoardOpen: (isBoardOpen) =>
     set((state) => ({
       isBoardOpen,
+      isMapOpen: isBoardOpen ? false : state.isMapOpen,
       activeModal: isBoardOpen ? null : state.activeModal,
     })),
 
+  toggleMap: () =>
+    set((state) => {
+      const next = !state.isMapOpen;
+      return {
+        isMapOpen: next,
+        isNotebookOpen: next ? false : state.isNotebookOpen,
+        isBoardOpen: next ? false : state.isBoardOpen,
+        activeModal: next ? null : state.activeModal,
+      };
+    }),
+
+  setMapOpen: (isMapOpen) =>
+    set((state) => ({
+      isMapOpen,
+      isNotebookOpen: isMapOpen ? false : state.isNotebookOpen,
+      isBoardOpen: isMapOpen ? false : state.isBoardOpen,
+      activeModal: isMapOpen ? null : state.activeModal,
+    })),
+
+  setMapWaypoint: (mapWaypoint) => set({ mapWaypoint }),
+
   toggleFlashlight: () => set((state) => ({ isFlashlightOn: !state.isFlashlightOn })),
   setFlashlight: (isFlashlightOn) => set({ isFlashlightOn }),
+  setDriving: (isDriving) => set({ isDriving }),
   cycleTimeOfDay: () =>
     set((state) => {
       const order: TimeOfDay[] = ['dusk', 'night', 'day'];
@@ -285,7 +327,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }),
 
   openModal: (activeModal) =>
-    set({ activeModal, isNotebookOpen: false, isBoardOpen: false }),
+    set({ activeModal, isNotebookOpen: false, isBoardOpen: false, isMapOpen: false }),
 
   closeModal: () => set({ activeModal: null }),
 
@@ -343,6 +385,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       boardLinks: [],
       notepadText: '',
       isBoardOpen: false,
+      isMapOpen: false,
+      mapWaypoint: null,
       totalClues: data.totalClues,
       collectedClues: [],
       activeModal: null,

@@ -1,4 +1,5 @@
 import { useGameStore, type TimeOfDay } from '../store/useGameStore';
+import { Minimap } from './Minimap';
 
 const TIME_OF_DAY_LABELS: Record<TimeOfDay, string> = {
   dusk: 'Entardecer',
@@ -19,8 +20,10 @@ export function HUD() {
   const isTransitioning = useGameStore((s) => s.isTransitioning);
   const isNotebookOpen = useGameStore((s) => s.isNotebookOpen);
   const isBoardOpen = useGameStore((s) => s.isBoardOpen);
+  const isMapOpen = useGameStore((s) => s.isMapOpen);
   const activeModal = useGameStore((s) => s.activeModal);
   const isFlashlightOn = useGameStore((s) => s.isFlashlightOn);
+  const isDriving = useGameStore((s) => s.isDriving);
   const timeOfDay = useGameStore((s) => s.timeOfDay);
   const unreadEmailCount = useGameStore(
     (s) => s.phoneEmails.filter((m) => !m.isRead).length
@@ -34,7 +37,7 @@ export function HUD() {
   const isPointerLocked = useGameStore((s) => s.isPointerLocked);
   const renderLabel = useGameStore((s) => s.renderLabel);
 
-  const isOverlayOpen = isNotebookOpen || isBoardOpen || activeModal !== null;
+  const isOverlayOpen = isNotebookOpen || isBoardOpen || isMapOpen || activeModal !== null;
   const isFp = viewMode === 'fp';
   const showClickToExplore = isFp && !isPointerLocked && !isOverlayOpen && !isTransitioning;
   const showCrosshair = isFp && isPointerLocked && !isOverlayOpen;
@@ -297,9 +300,14 @@ export function HUD() {
         >
           {isFp
             ? 'Mouse: Olhar · WASD: Andar · E: Examinar'
-            : 'WASD: Andar · Shift: Correr · Z/C: Girar câmera · Roda: Zoom · E: Entrar'}
+            : isDriving
+              ? 'WASD: Dirigir · Espaço: Freio de mão · Roda: Zoom · E: Sair do carro · M: Mapa'
+              : 'WASD: Andar · Shift: Correr · Z/C: Girar câmera · Roda: Zoom · E: Entrar / Dirigir · M: Mapa'}
           {` · F: Lanterna · T: Clima · N: Telefone · Q: Quadro · V/B: Render (${renderLabel})`}
         </div>
+
+        {/* Bottom-right: Street minimap */}
+        {!isFp && !isOverlayOpen && <Minimap />}
       </div>
 
       {/* Full-screen scene transition fade overlay */}

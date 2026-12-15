@@ -10,6 +10,7 @@ import {
   buildStreetSceneData,
   type SceneData,
 } from './scenes/sceneData';
+import type { PlayerCarPose } from './street/streetBuilder';
 import type { Interactable } from './types';
 
 const FPS_SAMPLE_INTERVAL_MS = 500;
@@ -29,6 +30,7 @@ export class Engine {
 
   private mode: GameMode | null = null;
   private savedStreetPosition: { x: number; z: number } | null = null;
+  private savedCarPose: PlayerCarPose | null = null;
   private activeInteractable: Interactable | null = null;
   private lastPrompt: string | null = null;
   private isPointerLocked = false;
@@ -53,7 +55,8 @@ export class Engine {
       if (
         (state.activeModal !== null && prevState.activeModal === null) ||
         (state.isNotebookOpen && !prevState.isNotebookOpen) ||
-        (state.isBoardOpen && !prevState.isBoardOpen)
+        (state.isBoardOpen && !prevState.isBoardOpen) ||
+        (state.isMapOpen && !prevState.isMapOpen)
       ) {
         this.pressedKeys.clear();
         // Telefone, quadro e close-ups precisam do cursor: solta o mouse
@@ -118,6 +121,9 @@ export class Engine {
 
   private enterLocation(locationId: string, returnPosition: { x: number; z: number }): void {
     if (!this.caseManager.getLocationById(locationId)) return;
+    if (this.mode instanceof StreetMode) {
+      this.savedCarPose = this.mode.getCarPose();
+    }
     this.savedStreetPosition = { ...returnPosition };
     this.transitionTo(() => this.createInteriorScene(locationId));
   }
@@ -150,10 +156,11 @@ export class Engine {
     this.mode?.dispose();
     this.mode = null;
     this.pressedKeys.clear();
+    useGameStore.getState().setDriving(false);
 
     const mode = scene.isInterior
       ? new FpInteriorMode(this.pixelRenderer, scene)
-      : new StreetMode(this.pixelRenderer, scene);
+      : new StreetMode(this.pixelRenderer, scene, this.savedCarPose ?? undefined);
     mode.onResize(this.pixelRenderer.aspect);
     this.mode = mode;
 
@@ -254,7 +261,7 @@ export class Engine {
 
   private isOverlayBlocking(): boolean {
     const s = useGameStore.getState();
-    return s.isTransitioning || s.isNotebookOpen || s.isBoardOpen || s.activeModal !== null;
+    return s.isTransitioning || s.isNotebookOpen || s.isBoardOpen || s.isMapOpen || s.activeModal !== null;
   }
 
   /** Clique na cena em primeira pessoa captura o mouse (exige gesto do usuário). */
@@ -336,9 +343,19 @@ export class Engine {
       return;
     }
 
+    if (state.isMapOpen) {
+      if (event.code === 'Escape' || (!isTypingInInput && event.code === 'KeyM')) {
+        state.setMapOpen(false);
+      }
+      return;
+    }
+
     if (state.isTransitioning) return;
 
     switch (event.code) {
+      case 'KeyM':
+        if (state.viewMode === 'street') state.toggleMap();
+        return;
       case 'Tab':
       case 'KeyN':
         if (event.code === 'Tab') event.preventDefault();

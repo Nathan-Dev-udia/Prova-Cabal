@@ -1,22 +1,44 @@
 import * as THREE from 'three';
-import type { TimeOfDay } from '../../store/useGameStore';
-import { resolveAxisAABB } from '../collision';
+import { useGameStore, type TimeOfDay } from '../../store/useGameStore';
+import { resolveAxisAABB, resolveOBBvsAABBs } from '../collision';
 import type { PixelRenderer } from '../render/PixelRenderer';
 import {
-  ROAD_HALF_WIDTH,
   SIDEWALK_HEIGHT,
+  isOnRoad,
   lotBounds,
   type BuildingSpec,
   type SceneData,
 } from '../scenes/sceneData';
 import { animateWalk, buildDetective, type CharacterRig } from '../street/characters';
-import { buildStreet, type StreetBuild } from '../street/streetBuilder';
+import {
+  buildPlayerCar,
+  buildStreet,
+  DEFAULT_PLAYER_CAR_POSE,
+  type PlayerCarPose,
+  type PlayerCarRig,
+  type StreetBuild,
+} from '../street/streetBuilder';
+import { streetMapState } from '../street/streetMapState';
 import type { AABB, Interactable } from '../types';
 import { disposeObjectTree, type GameMode, type ModeFrame } from './GameMode';
 
 const WALK_SPEED = 5.0;
 const RUN_SPEED = 8.0;
 const PLAYER_RADIUS = 0.42;
+const CAR_MAX_SPEED = 14.0;
+const CAR_MAX_REVERSE = -5.5;
+const CAR_ACCEL = 11.0;
+const CAR_REVERSE_ACCEL = 7.0;
+const CAR_BRAKE_DECEL = 22.0;
+const CAR_HANDBRAKE_DECEL = 24.0;
+const CAR_COAST_DECEL = 6.0;
+const CAR_TURN_RATE = 1.75;
+const CAR_STEER_RESPONSE = 7.5;
+const CAR_STEER_RETURN = 10.5;
+const CAR_HALF_LENGTH = 2.18;
+const CAR_HALF_WIDTH = 0.92;
+const CAR_INTERACT_RADIUS = 2.7;
+const IMPACT_PARTICLE_COUNT = 24;
 const TURN_SPEED = 12;
 const CAMERA_FOLLOW_SPEED = 6;
 /**
@@ -25,6 +47,10 @@ const CAMERA_FOLLOW_SPEED = 6;
  */
 const CAMERA_OFFSET = new THREE.Vector3(0, 17, 13);
 const CAMERA_TURN_SPEED = 7;
+const CHASE_DISTANCE = 8.5;
+const CHASE_HEIGHT = 4.2;
+const CHASE_TURN_SPEED = 7.0;
+const CHASE_CAM_LERP = 10.5;
 const MIN_ZOOM = 0.6;
 const MAX_ZOOM = 1.6;
 const SIREN_INTERVAL = 0.28;
@@ -58,15 +84,24 @@ const STREET_LOOKS: Record<TimeOfDay, StreetLook> = {
   },
   dusk: {
     ambient: 0.45, ambientColor: '#8a84a6', sun: 0.9, sunColor: '#ff9e63',
-    sunDir: new THREE.Vector3(-14, 6, 4), lamps: 9, windows: 0.8, sirens: 9,
-    background: '#2f2a42', fogNear: 22, fogFar: 55, rainOpacity: 0.38,
+    sunDir: new THREE.Vector3(-14, 6, 4), lamps: 15, windows: 0.8, sirens: 9,
+    background: '#2f2a42', fogNear: 28, fogFar: 65, rainOpacity: 0.38,
   },
   night: {
-    ambient: 0.14, ambientColor: '#4d628f', sun: 0.35, sunColor: '#7d9be0',
-    sunDir: new THREE.Vector3(6, 14, -4), lamps: 14, windows: 1, sirens: 12,
-    background: '#05080f', fogNear: 18, fogFar: 46, rainOpacity: 0.5,
+    ambient: 0.42, ambientColor: '#6d88ba', sun: 0.78, sunColor: '#a3bff5',
+    sunDir: new THREE.Vector3(6, 14, -4), lamps: 26, windows: 1.3, sirens: 16,
+    background: '#0d1524', fogNear: 30, fogFar: 68, rainOpacity: 0.5,
   },
 };
+
+interface ImpactParticle {
+  mesh: THREE.Mesh;
+  vx: number;
+  vy: number;
+  vz: number;
+  life: number;
+  maxLife: number;
+}
 
 /** Rua em 3D vista de cima (estilo The Precinct): andar a pé, entrar nos locais. */
 export class StreetMode implements GameMode {
@@ -77,6 +112,7 @@ export class StreetMode implements GameMode {
   private readonly camera: THREE.PerspectiveCamera;
   private readonly street: StreetBuild;
   private readonly player: CharacterRig;
+  private readonly car: PlayerCarRig;
   private readonly flashlight: THREE.SpotLight;
   private readonly ambient: THREE.AmbientLight;
   private readonly sun: THREE.DirectionalLight;
@@ -85,6 +121,8 @@ export class StreetMode implements GameMode {
   private readonly doorMarkers = new Map<string, THREE.Mesh>();
 
   private readonly obstacles: AABB[];
+  private readonly carObstacle: AABB = { minX: 0, maxX: 0, minZ: 0, maxZ: 0 };
+  private readonly onFootObstacles: AABB[];
   private readonly worldBounds: AABB;
   private readonly interactables: Interactable[];
 
@@ -95,25 +133,55 @@ export class StreetMode implements GameMode {
   private facing = Math.PI;
   private walkPhase = 0;
   private walkAmount = 0;
+  private isDriving = false;
+  private carX: number;
+  private carZ: number;
+  private carHeading: number;
+  private carSpeed = 0;
+  private carSteer = 0;
+  private carPitch = 0;
+  private carRoll = 0;
+  private carJolt = 0;
+  private impactCooldown = 0;
+  private shakeTime = 0;
+  private shakeIntensity = 0;
+  private audioCtx: AudioContext | null = null;
+  private isBraking = false;
+  private isReversing = false;
+  private chaseHeading: number;
+  private driveZoomBoost = 1;
   private zoom = 1;
   /** Giro atual da câmera em torno do jogador (rad) e o alvo do giro. */
   private cameraYaw = 0;
   private cameraYawTarget = 0;
   private readonly heldKeys = new Set<string>();
+  private readonly sortedLampIndices: number[];
+  private readonly impactParticles: ImpactParticle[] = [];
+  private readonly waypointBeacon = new THREE.Group();
   private readonly cameraTarget = new THREE.Vector3();
+  private readonly camPos = new THREE.Vector3();
+  private readonly camLook = new THREE.Vector3();
+  private readonly desiredCamPos = new THREE.Vector3();
+  private readonly desiredCamLook = new THREE.Vector3();
 
-  constructor(pixelRenderer: PixelRenderer, data: SceneData) {
+  constructor(pixelRenderer: PixelRenderer, data: SceneData, carPose: PlayerCarPose = DEFAULT_PLAYER_CAR_POSE) {
     this.pixelRenderer = pixelRenderer;
     this.obstacles = data.obstacles;
+    this.onFootObstacles = [...data.obstacles, this.carObstacle];
     this.worldBounds = data.worldBounds;
     this.interactables = data.interactables;
     this.x = data.spawnPoint.x;
     this.z = data.spawnPoint.z;
+    this.carX = carPose.x;
+    this.carZ = carPose.z;
+    this.carHeading = carPose.heading;
+    this.chaseHeading = carPose.heading;
 
     this.camera = new THREE.PerspectiveCamera(38, pixelRenderer.aspect, 0.5, 120);
 
     this.street = buildStreet();
     this.scene.add(this.street.group);
+    this.sortedLampIndices = this.street.lampPositions.map((_, i) => i);
 
     this.ambient = new THREE.AmbientLight('#ffffff', 0.4);
     this.scene.add(this.ambient);
@@ -134,6 +202,13 @@ export class StreetMode implements GameMode {
 
     this.player = buildDetective();
     this.scene.add(this.player.root);
+
+    this.car = buildPlayerCar();
+    this.car.root.rotation.order = 'YXZ';
+    this.scene.add(this.car.root);
+    this.syncCarTransform();
+    this.buildImpactParticles();
+    this.buildWaypointBeacon();
 
     // Lanterna na mão do detetive, apontando para frente
     this.flashlight = new THREE.SpotLight('#fff1d6', 0, 18, Math.PI / 6.5, 0.5, 1.2);
@@ -157,6 +232,11 @@ export class StreetMode implements GameMode {
     this.cameraTarget.set(this.x, 0, this.z);
     this.updateCamera(1);
     this.pixelRenderer.compile(this.scene, this.camera);
+  }
+
+  /** Pose atual do carro do jogador na rua (para preservar ao entrar em locais). */
+  public getCarPose(): PlayerCarPose {
+    return { x: this.carX, z: this.carZ, heading: this.carHeading };
   }
 
   /** Posiciona o detetive diretamente (atalho de desenvolvimento). */
@@ -190,31 +270,70 @@ export class StreetMode implements GameMode {
   }
 
   public step(frame: ModeFrame): void {
+    this.impactCooldown = Math.max(0, this.impactCooldown - frame.deltaTime);
+    this.shakeTime = Math.max(0, this.shakeTime - frame.deltaTime);
+    this.carJolt = Math.max(0, this.carJolt - frame.deltaTime * 0.9);
+
     if (frame.canAct) {
-      this.handleCameraKeys(frame.keys);
-      this.move(frame.deltaTime, frame.keys);
+      if (!this.isDriving) this.handleCameraKeys(frame.keys);
+      if (this.isDriving) {
+        this.drive(frame.deltaTime, frame.keys);
+      } else {
+        this.move(frame.deltaTime, frame.keys);
+      }
       this.focused = this.findNearestInteractable();
     } else {
       this.focused = null;
       this.walkAmount = 0;
+      if (this.isDriving) {
+        this.carSpeed = this.moveTowardZero(this.carSpeed, CAR_COAST_DECEL * 2 * frame.deltaTime);
+        this.carSteer = this.moveTowardZero(this.carSteer, CAR_STEER_RETURN * frame.deltaTime);
+        this.carPitch += (0 - this.carPitch) * Math.min(1, 10 * frame.deltaTime);
+        this.carRoll += (0 - this.carRoll) * Math.min(1, 10 * frame.deltaTime);
+        this.applyCarMovement(frame.deltaTime);
+      }
     }
 
     animateWalk(this.player, this.walkPhase, this.walkAmount);
-    this.fadeOccludingBuildings(frame.deltaTime);
-    this.updatePlayerTransform();
+    if (!this.isDriving) this.updatePlayerTransform();
+    this.syncCarTransform();
+    this.updateParkedVehicleWobble(frame.deltaTime);
+    this.updateImpactParticles(frame.deltaTime);
+    this.updateWaypointBeacon(frame.elapsedSec);
+
+    if (this.isDriving) {
+      let hDiff = this.carHeading - this.chaseHeading;
+      hDiff = Math.atan2(Math.sin(hDiff), Math.cos(hDiff));
+      const turnRate = this.carSpeed < -0.5 ? 2.2 : CHASE_TURN_SPEED;
+      this.chaseHeading += hDiff * Math.min(1, turnRate * frame.deltaTime);
+    }
+
+    const targetZoomBoost = this.isDriving ? 1 + Math.min(0.22, Math.abs(this.carSpeed) * 0.015) : 1;
+    this.driveZoomBoost += (targetZoomBoost - this.driveZoomBoost) * Math.min(1, 5 * frame.deltaTime);
+
     this.cameraYaw += (this.cameraYawTarget - this.cameraYaw) * Math.min(1, CAMERA_TURN_SPEED * frame.deltaTime);
-    this.updateCamera(Math.min(1, CAMERA_FOLLOW_SPEED * frame.deltaTime));
+    const camLerp = Math.min(1, (this.isDriving ? CHASE_CAM_LERP : CAMERA_FOLLOW_SPEED) * frame.deltaTime);
+    this.updateCamera(camLerp);
+    this.fadeOccludingBuildings(frame.deltaTime);
 
     if (frame.timeOfDay !== this.appliedTimeOfDay) this.applyTimeOfDay(frame.timeOfDay);
     this.animateSirens(frame.elapsedSec);
     this.animateMarkers(frame.elapsedSec);
     this.animateRain(frame.deltaTime);
-    this.flashlight.intensity = frame.flashlightOn ? 30 : 0;
+    this.flashlight.intensity = !this.isDriving && frame.flashlightOn ? 30 : 0;
+    this.updateCarLights(frame.timeOfDay);
+    this.updatePooledLamps();
+    this.syncMapState();
 
     this.pixelRenderer.render(this.scene, this.camera);
   }
 
   public dispose(): void {
+    useGameStore.getState().setDriving(false);
+    if (this.audioCtx) {
+      void this.audioCtx.close().catch(() => {});
+      this.audioCtx = null;
+    }
     disposeObjectTree(this.scene);
   }
 
@@ -257,8 +376,8 @@ export class StreetMode implements GameMode {
 
     const prevX = this.x;
     const prevZ = this.z;
-    this.x = resolveAxisAABB(this.x + stepX, this.z, stepX, 'x', PLAYER_RADIUS, this.obstacles, this.worldBounds);
-    this.z = resolveAxisAABB(this.z + stepZ, this.x, stepZ, 'z', PLAYER_RADIUS, this.obstacles, this.worldBounds);
+    this.x = resolveAxisAABB(this.x + stepX, this.z, stepX, 'x', PLAYER_RADIUS, this.onFootObstacles, this.worldBounds);
+    this.z = resolveAxisAABB(this.z + stepZ, this.x, stepZ, 'z', PLAYER_RADIUS, this.onFootObstacles, this.worldBounds);
 
     // Vira suavemente para a direção do movimento
     const targetFacing = Math.atan2(dx, dz);
@@ -278,8 +397,11 @@ export class StreetMode implements GameMode {
    */
   private fadeOccludingBuildings(deltaTime: number): void {
     const blend = Math.min(1, FADE_SPEED * deltaTime);
-    const toCamera = this.screenToWorld(0, 1);
-    const rise = CAMERA_OFFSET.y / CAMERA_OFFSET.z;
+    const dx = this.camera.position.x - this.x;
+    const dz = this.camera.position.z - this.z;
+    const horizDist = Math.hypot(dx, dz);
+    const toCamera = horizDist > 0.01 ? { x: dx / horizDist, z: dz / horizDist } : this.screenToWorld(0, 1);
+    const rise = horizDist > 0.01 ? Math.max(0.2, this.camera.position.y - 0.9) / horizDist : CAMERA_OFFSET.y / CAMERA_OFFSET.z;
     for (const building of this.street.buildings) {
       const target = this.occludesPlayer(building.spec, toCamera, rise) ? FADED_OPACITY : 1;
       const current = building.materials[0]?.opacity ?? 1;
@@ -317,7 +439,439 @@ export class StreetMode implements GameMode {
     return false;
   }
 
+  private moveTowardZero(value: number, amount: number): number {
+    if (value > 0) return Math.max(0, value - amount);
+    if (value < 0) return Math.min(0, value + amount);
+    return 0;
+  }
+
+  private drive(deltaTime: number, keys: ReadonlySet<string>): void {
+    const accelInput = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
+    const steerInput = (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) - (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0);
+    const handbrake = keys.has('Space');
+
+    this.isBraking = false;
+    this.isReversing = false;
+    let targetPitch = 0;
+
+    if (handbrake) {
+      this.carSpeed = this.moveTowardZero(this.carSpeed, CAR_HANDBRAKE_DECEL * deltaTime);
+      this.isBraking = true;
+      if (Math.abs(this.carSpeed) > 0.5) targetPitch = -0.025 * Math.sign(this.carSpeed);
+    } else if (accelInput > 0) {
+      if (this.carSpeed < 0) {
+        this.carSpeed = Math.min(0, this.carSpeed + CAR_BRAKE_DECEL * deltaTime);
+        this.isBraking = true;
+        targetPitch = 0.025;
+      } else {
+        this.carSpeed = Math.min(CAR_MAX_SPEED, this.carSpeed + CAR_ACCEL * deltaTime);
+        targetPitch = 0.022;
+      }
+    } else if (accelInput < 0) {
+      if (this.carSpeed > 0.2) {
+        this.carSpeed = Math.max(0, this.carSpeed - CAR_BRAKE_DECEL * deltaTime);
+        this.isBraking = true;
+        targetPitch = -0.03;
+      } else {
+        this.carSpeed = Math.max(CAR_MAX_REVERSE, this.carSpeed - CAR_REVERSE_ACCEL * deltaTime);
+        this.isReversing = true;
+        targetPitch = -0.015;
+      }
+    } else {
+      this.carSpeed = this.moveTowardZero(this.carSpeed, CAR_COAST_DECEL * deltaTime);
+    }
+
+    if (this.carSpeed < -0.1) this.isReversing = true;
+
+    const steerRate = steerInput !== 0 ? CAR_STEER_RESPONSE : CAR_STEER_RETURN;
+    if (steerInput > this.carSteer) {
+      this.carSteer = Math.min(steerInput, this.carSteer + steerRate * deltaTime);
+    } else if (steerInput < this.carSteer) {
+      this.carSteer = Math.max(steerInput, this.carSteer - steerRate * deltaTime);
+    }
+
+    const absSpeed = Math.abs(this.carSpeed);
+    const lowSpeedScale = Math.min(1, absSpeed / 1.8);
+    const highSpeedScale = 1 / (1 + Math.max(0, absSpeed - 5.5) * 0.085);
+    const turning = Math.abs(this.carSteer) > 0.01 && lowSpeedScale > 0;
+    if (turning) {
+      const dir = this.carSpeed >= 0 ? 1 : -1;
+      const handbrakeTurn = handbrake ? 1.22 : 1;
+      this.carHeading += this.carSteer * dir * CAR_TURN_RATE * lowSpeedScale * highSpeedScale * handbrakeTurn * deltaTime;
+    }
+
+    const targetRoll = this.carSteer * Math.min(1, absSpeed / 8) * 0.038 * (this.carSpeed >= 0 ? 1 : -1);
+    this.carPitch += (targetPitch - this.carPitch) * Math.min(1, 10 * deltaTime);
+    this.carRoll += (targetRoll - this.carRoll) * Math.min(1, 10 * deltaTime);
+
+    this.applyCarMovement(deltaTime, turning);
+  }
+
+  private applyCarMovement(deltaTime: number, steered = false): void {
+    const fx = Math.cos(this.carHeading);
+    const fz = -Math.sin(this.carHeading);
+    const stepX = fx * this.carSpeed * deltaTime;
+    const stepZ = fz * this.carSpeed * deltaTime;
+
+    if (stepX === 0 && stepZ === 0 && !steered) return;
+
+    const result = resolveOBBvsAABBs(
+      {
+        x: this.carX + stepX,
+        z: this.carZ + stepZ,
+        halfL: CAR_HALF_LENGTH,
+        halfW: CAR_HALF_WIDTH,
+        heading: this.carHeading,
+      },
+      this.obstacles,
+      this.worldBounds
+    );
+
+    this.carX = result.x;
+    this.carZ = result.z;
+    this.x = this.carX;
+    this.z = this.carZ;
+
+    if (result.hit && Math.abs(this.carSpeed) > 0.05) {
+      const pushLen = Math.hypot(result.pushX, result.pushZ);
+      if (pushLen > 0.0001) {
+        const nx = result.pushX / pushLen;
+        const nz = result.pushZ / pushLen;
+        const velX = fx * this.carSpeed;
+        const velZ = fz * this.carSpeed;
+        const intoWall = -(velX * nx + velZ * nz);
+
+        if (intoWall > 2.2 && this.impactCooldown <= 0) {
+          this.triggerCarImpact(intoWall, nx, nz);
+        }
+
+        if (intoWall > 0) {
+          const alignment = Math.min(1, intoWall / Math.max(0.1, Math.abs(this.carSpeed)));
+          if (intoWall > 3.5 && alignment > 0.45) {
+            this.carSpeed = -Math.sign(this.carSpeed) * Math.min(2.0, intoWall * 0.2);
+          } else {
+            this.carSpeed *= Math.max(0.15, 1 - alignment * 0.85);
+          }
+        }
+      }
+    }
+  }
+
+  private triggerCarImpact(intoWall: number, nx: number, nz: number): void {
+    const strength = Math.min(1, (intoWall - 1.5) / 10);
+    this.impactCooldown = 0.18;
+    this.carJolt = Math.max(this.carJolt, 0.14 + strength * 0.18);
+    this.carPitch = -Math.sign(this.carSpeed || 1) * (0.04 + strength * 0.05);
+    this.shakeTime = Math.max(this.shakeTime, 0.18 + strength * 0.16);
+    this.shakeIntensity = Math.max(this.shakeIntensity, 0.08 + strength * 0.22);
+
+    // Ponto aproximado de contato na carroceria voltado contra a normal
+    const fx = Math.cos(this.carHeading);
+    const fz = -Math.sin(this.carHeading);
+    const rx = Math.sin(this.carHeading);
+    const rz = Math.cos(this.carHeading);
+    const frontProj = -(nx * fx + nz * fz);
+    const sideProj = -(nx * rx + nz * rz);
+    const hitX = this.carX + fx * frontProj * CAR_HALF_LENGTH + rx * sideProj * CAR_HALF_WIDTH;
+    const hitZ = this.carZ + fz * frontProj * CAR_HALF_LENGTH + rz * sideProj * CAR_HALF_WIDTH;
+
+    this.spawnImpactSparks(hitX, hitZ, nx, nz, Math.round(10 + strength * 8), strength);
+    this.playCrashSound(strength);
+
+    // Balança carros estacionados/viaturas próximos ao ponto de impacto
+    for (const v of this.street.parkedVehicles) {
+      const dist = Math.hypot(v.baseX - hitX, v.baseZ - hitZ);
+      if (dist <= 3.9) {
+        v.wobble = Math.min(1, Math.max(v.wobble, 0.5 + strength * 0.6));
+        v.wobbleDirX = -nx;
+        v.wobbleDirZ = -nz;
+      }
+    }
+  }
+
+  private updateParkedVehicleWobble(deltaTime: number): void {
+    for (const v of this.street.parkedVehicles) {
+      if (v.wobble <= 0) continue;
+      v.wobble = Math.max(0, v.wobble - deltaTime * 2.2);
+      const osc = Math.sin(v.wobble * 24) * v.wobble;
+      const cosY = Math.cos(v.baseRotY);
+      const sinY = Math.sin(v.baseRotY);
+      const localX = v.wobbleDirX * cosY - v.wobbleDirZ * sinY;
+      const localZ = v.wobbleDirX * sinY + v.wobbleDirZ * cosY;
+      v.group.rotation.x = osc * 0.09 * (Math.abs(localZ) + 0.35) * Math.sign(localZ || 1);
+      v.group.rotation.z = -osc * 0.07 * (Math.abs(localX) + 0.35) * Math.sign(localX || 1);
+      v.group.position.x = v.baseX + v.wobbleDirX * Math.abs(osc) * 0.08;
+      v.group.position.z = v.baseZ + v.wobbleDirZ * Math.abs(osc) * 0.08;
+      if (v.wobble === 0) {
+        v.group.rotation.x = 0;
+        v.group.rotation.z = 0;
+        v.group.position.x = v.baseX;
+        v.group.position.z = v.baseZ;
+      }
+    }
+  }
+
+  private buildWaypointBeacon(): void {
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: '#c084fc',
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+    });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 16, 10, 1, true), beamMat);
+    beam.position.y = 8;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.95, 1.35, 16),
+      new THREE.MeshBasicMaterial({ color: '#c084fc', side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.04;
+    this.waypointBeacon.add(beam, ring);
+    this.waypointBeacon.visible = false;
+    this.scene.add(this.waypointBeacon);
+  }
+
+  private updateWaypointBeacon(elapsedSec: number): void {
+    const waypoint = useGameStore.getState().mapWaypoint;
+    if (!waypoint) {
+      this.waypointBeacon.visible = false;
+      return;
+    }
+    if (Math.hypot(this.x - waypoint.x, this.z - waypoint.z) <= 6.0) {
+      useGameStore.getState().setMapWaypoint(null);
+      this.waypointBeacon.visible = false;
+      return;
+    }
+    this.waypointBeacon.visible = true;
+    this.waypointBeacon.position.set(waypoint.x, this.groundHeightAt(waypoint.x, waypoint.z), waypoint.z);
+    const pulse = 1 + Math.sin(elapsedSec * 4) * 0.12;
+    this.waypointBeacon.scale.set(pulse, 1, pulse);
+  }
+
+  private buildImpactParticles(): void {
+    const sparkGeo = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+    const colors = ['#fde047', '#fb923c', '#94a3b8'];
+    for (let i = 0; i < IMPACT_PARTICLE_COUNT; i++) {
+      const mat = new THREE.MeshBasicMaterial({ color: colors[i % colors.length] });
+      const mesh = new THREE.Mesh(sparkGeo, mat);
+      mesh.visible = false;
+      this.scene.add(mesh);
+      this.impactParticles.push({ mesh, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.35 });
+    }
+  }
+
+  private spawnImpactSparks(x: number, z: number, nx: number, nz: number, count: number, strength: number): void {
+    let spawned = 0;
+    for (const p of this.impactParticles) {
+      if (p.life > 0) continue;
+      const spread = 1.8 + strength * 3.5;
+      p.mesh.position.set(x + (Math.random() - 0.5) * 0.35, 0.55 + Math.random() * 0.35, z + (Math.random() - 0.5) * 0.35);
+      p.vx = nx * (2.2 + Math.random() * 2.5) + (Math.random() - 0.5) * spread;
+      p.vy = 2.0 + Math.random() * (2.5 + strength * 2.0);
+      p.vz = nz * (2.2 + Math.random() * 2.5) + (Math.random() - 0.5) * spread;
+      p.maxLife = 0.25 + Math.random() * 0.18;
+      p.life = p.maxLife;
+      p.mesh.scale.setScalar(0.8 + strength * 0.8);
+      p.mesh.visible = true;
+      spawned += 1;
+      if (spawned >= count) break;
+    }
+  }
+
+  private updateImpactParticles(deltaTime: number): void {
+    for (const p of this.impactParticles) {
+      if (p.life <= 0) continue;
+      p.life -= deltaTime;
+      if (p.life <= 0) {
+        p.mesh.visible = false;
+        continue;
+      }
+      p.vy -= 14 * deltaTime;
+      p.mesh.position.x += p.vx * deltaTime;
+      p.mesh.position.y = Math.max(0.05, p.mesh.position.y + p.vy * deltaTime);
+      p.mesh.position.z += p.vz * deltaTime;
+      p.mesh.scale.setScalar((p.life / p.maxLife) * 1.1);
+    }
+  }
+
+  private playCrashSound(strength: number): void {
+    try {
+      const AudioCtor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtor) return;
+      if (!this.audioCtx) this.audioCtx = new AudioCtor();
+      if (this.audioCtx.state === 'suspended') void this.audioCtx.resume();
+
+      const ctx = this.audioCtx;
+      const now = ctx.currentTime;
+      const vol = 0.14 + strength * 0.22;
+
+      // Grave de impacto
+      const osc = ctx.createOscillator();
+      const oscGain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(95, now);
+      osc.frequency.exponentialRampToValueAtTime(32, now + 0.16);
+      oscGain.gain.setValueAtTime(vol, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+      osc.connect(oscGain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+
+      // Ruído metálico curto
+      const sampleCount = Math.floor(ctx.sampleRate * 0.14);
+      const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < sampleCount; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 950;
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(vol * 0.75, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      noise.connect(filter).connect(noiseGain).connect(ctx.destination);
+      noise.start(now);
+    } catch {
+      // Sem suporte a Web Audio ou bloqueado pelo navegador
+    }
+  }
+
+  private updatePooledLamps(): void {
+    const positions = this.street.lampPositions;
+    const lights = this.street.lampLights;
+    if (positions.length === 0 || lights.length === 0) return;
+
+    this.sortedLampIndices.sort((a, b) => {
+      const da = (positions[a].x - this.x) ** 2 + (positions[a].z - this.z) ** 2;
+      const db = (positions[b].x - this.x) ** 2 + (positions[b].z - this.z) ** 2;
+      return da - db;
+    });
+    for (let i = 0; i < lights.length; i++) {
+      lights[i].position.copy(positions[this.sortedLampIndices[i]]);
+    }
+  }
+
+  private syncMapState(): void {
+    streetMapState.playerX = this.x;
+    streetMapState.playerZ = this.z;
+    streetMapState.playerHeading = this.isDriving ? this.carHeading : Math.PI * 0.5 - this.facing;
+    streetMapState.carX = this.carX;
+    streetMapState.carZ = this.carZ;
+    streetMapState.carHeading = this.carHeading;
+    streetMapState.isDriving = this.isDriving;
+  }
+
+  private enterCar(): void {
+    this.isDriving = true;
+    this.walkAmount = 0;
+    this.carSpeed = 0;
+    this.carSteer = 0;
+    this.carPitch = 0;
+    this.carRoll = 0;
+    this.chaseHeading = this.carHeading;
+    this.player.root.visible = false;
+    this.x = this.carX;
+    this.z = this.carZ;
+    useGameStore.getState().setDriving(true);
+  }
+
+  private exitCar(): void {
+    this.isDriving = false;
+    this.carSpeed = 0;
+    this.carSteer = 0;
+    this.carPitch = 0;
+    this.carRoll = 0;
+    this.isBraking = false;
+    this.isReversing = false;
+    this.player.root.visible = true;
+    useGameStore.getState().setDriving(false);
+
+    const fx = Math.cos(this.carHeading);
+    const fz = -Math.sin(this.carHeading);
+    const rx = -fz;
+    const rz = fx;
+    const candidates: [number, number][] = [
+      [this.carX - rx * 1.75, this.carZ - rz * 1.75],
+      [this.carX + rx * 1.75, this.carZ + rz * 1.75],
+      [this.carX - fx * 2.75, this.carZ - fz * 2.75],
+      [this.carX + fx * 2.75, this.carZ + fz * 2.75],
+    ];
+    for (const [cx, cz] of candidates) {
+      if (this.isPointFreeForPlayer(cx, cz)) {
+        this.x = cx;
+        this.z = cz;
+        this.updatePlayerTransform();
+        return;
+      }
+    }
+    this.x = this.carX;
+    this.z = this.carZ;
+    this.updatePlayerTransform();
+  }
+
+  private isPointFreeForPlayer(px: number, pz: number): boolean {
+    if (
+      px - PLAYER_RADIUS < this.worldBounds.minX ||
+      px + PLAYER_RADIUS > this.worldBounds.maxX ||
+      pz - PLAYER_RADIUS < this.worldBounds.minZ ||
+      pz + PLAYER_RADIUS > this.worldBounds.maxZ
+    ) {
+      return false;
+    }
+    for (const box of this.obstacles) {
+      if (
+        px + PLAYER_RADIUS > box.minX &&
+        px - PLAYER_RADIUS < box.maxX &&
+        pz + PLAYER_RADIUS > box.minZ &&
+        pz - PLAYER_RADIUS < box.maxZ
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private syncCarTransform(): void {
+    const joltY = Math.sin(this.carJolt * 28) * this.carJolt * 0.35;
+    this.car.root.position.set(this.carX, this.groundHeightAt(this.carX, this.carZ) + Math.abs(joltY), this.carZ);
+    this.car.root.rotation.set(this.carRoll, this.carHeading, this.carPitch);
+    const halfX = Math.abs(Math.cos(this.carHeading)) * 2.1 + Math.abs(Math.sin(this.carHeading)) * 0.9;
+    const halfZ = Math.abs(Math.sin(this.carHeading)) * 2.1 + Math.abs(Math.cos(this.carHeading)) * 0.9;
+    this.carObstacle.minX = this.carX - halfX;
+    this.carObstacle.maxX = this.carX + halfX;
+    this.carObstacle.minZ = this.carZ - halfZ;
+    this.carObstacle.maxZ = this.carZ + halfZ;
+  }
+
+  private updateCarLights(timeOfDay: TimeOfDay): void {
+    if (this.isDriving) {
+      this.car.headlight.intensity = timeOfDay === 'day' ? 6 : 26;
+      for (const mat of this.car.headlightMeshes) mat.color.set('#fff9db');
+      this.car.taillightMaterial.color.set(
+        this.isBraking ? '#ff2424' : this.isReversing ? '#e2e8f0' : '#991b1b'
+      );
+    } else {
+      this.car.headlight.intensity = 0;
+      for (const mat of this.car.headlightMeshes) mat.color.set('#9ca3af');
+      this.car.taillightMaterial.color.set('#5c1414');
+    }
+  }
+
   private findNearestInteractable(): Interactable | null {
+    if (this.isDriving) {
+      return {
+        id: 'exit_car',
+        x: this.carX,
+        z: this.carZ,
+        radius: 99,
+        prompt: '[E] Sair do Carro',
+        onInteract: () => this.exitCar(),
+      };
+    }
+
     let closest: Interactable | null = null;
     let closestDist = Infinity;
     for (const item of this.interactables) {
@@ -327,29 +881,66 @@ export class StreetMode implements GameMode {
         closestDist = dist;
       }
     }
+    const carDist = Math.hypot(this.x - this.carX, this.z - this.carZ);
+    if (carDist <= CAR_INTERACT_RADIUS && carDist < closestDist) {
+      return {
+        id: 'enter_car',
+        x: this.carX,
+        z: this.carZ,
+        radius: CAR_INTERACT_RADIUS,
+        prompt: '[E] Dirigir Carro',
+        onInteract: () => this.enterCar(),
+      };
+    }
     return closest;
   }
 
-  private groundHeightAt(z: number): number {
-    return Math.abs(z) > ROAD_HALF_WIDTH ? SIDEWALK_HEIGHT : 0;
+  private groundHeightAt(x: number, z: number): number {
+    return isOnRoad(x, z) ? 0 : SIDEWALK_HEIGHT;
   }
 
   private updatePlayerTransform(): void {
-    this.player.root.position.set(this.x, this.groundHeightAt(this.z), this.z);
+    this.player.root.position.set(this.x, this.groundHeightAt(this.x, this.z), this.z);
     this.player.root.rotation.y = this.facing;
   }
 
   private updateCamera(lerpFactor: number): void {
-    this.cameraTarget.x += (this.x - this.cameraTarget.x) * lerpFactor;
-    this.cameraTarget.z += (this.z - this.cameraTarget.z) * lerpFactor;
-    const back = this.screenToWorld(0, CAMERA_OFFSET.z * this.zoom);
-    const ahead = this.screenToWorld(0, -0.5);
-    this.camera.position.set(this.cameraTarget.x + back.x, CAMERA_OFFSET.y * this.zoom, this.cameraTarget.z + back.z);
-    this.camera.lookAt(this.cameraTarget.x + ahead.x, 1, this.cameraTarget.z + ahead.z);
+    if (this.isDriving) {
+      const cfx = Math.cos(this.chaseHeading);
+      const cfz = -Math.sin(this.chaseHeading);
+      const dist = CHASE_DISTANCE * this.zoom * this.driveZoomBoost;
+      const height = CHASE_HEIGHT * this.zoom * this.driveZoomBoost;
+      const lookAhead = 2.6 + Math.max(0, this.carSpeed) * 0.16;
+      this.desiredCamPos.set(this.carX - cfx * dist, height, this.carZ - cfz * dist);
+      this.desiredCamLook.set(this.carX + cfx * lookAhead, 1.3, this.carZ + cfz * lookAhead);
+    } else {
+      const back = this.screenToWorld(0, CAMERA_OFFSET.z * this.zoom);
+      const ahead = this.screenToWorld(0, -0.5);
+      this.desiredCamPos.set(this.x + back.x, CAMERA_OFFSET.y * this.zoom, this.z + back.z);
+      this.desiredCamLook.set(this.x + ahead.x, 1, this.z + ahead.z);
+    }
+
+    if (lerpFactor >= 1) {
+      this.camPos.copy(this.desiredCamPos);
+      this.camLook.copy(this.desiredCamLook);
+    } else {
+      this.camPos.lerp(this.desiredCamPos, lerpFactor);
+      this.camLook.lerp(this.desiredCamLook, lerpFactor);
+    }
+
+    this.camera.position.copy(this.camPos);
+    if (this.shakeTime > 0) {
+      const s = this.shakeIntensity * (this.shakeTime / 0.34);
+      this.camera.position.x += (Math.random() - 0.5) * 2 * s;
+      this.camera.position.y += (Math.random() - 0.5) * s;
+      this.camera.position.z += (Math.random() - 0.5) * 2 * s;
+    }
+    this.camera.lookAt(this.camLook);
+    this.cameraTarget.set(this.x, 0, this.z);
 
     // A sombra do sol cobre só a área ao redor do jogador
     const look = STREET_LOOKS[this.appliedTimeOfDay ?? 'dusk'];
-    this.sun.target.position.set(this.cameraTarget.x, 0, this.cameraTarget.z);
+    this.sun.target.position.set(this.x, 0, this.z);
     this.sun.position.copy(this.sun.target.position).add(look.sunDir);
   }
 
@@ -391,7 +982,7 @@ export class StreetMode implements GameMode {
       const matMaterial = new THREE.MeshLambertMaterial({ color: item.id.includes('delegacia') ? '#1d4ed8' : '#b45309' });
       const mat = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0), matMaterial);
       mat.rotation.x = -Math.PI / 2;
-      mat.position.set(item.x, this.groundHeightAt(item.z) + 0.01, item.z);
+      mat.position.set(item.x, this.groundHeightAt(item.x, item.z) + 0.01, item.z);
       mat.receiveShadow = true;
       this.scene.add(mat);
     }
