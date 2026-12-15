@@ -90,3 +90,44 @@ body,
 .pp-phone-scroll::-webkit-scrollbar-thumb:hover {
   background: #6b806f;
 }
+
+/* Interface que aparece depois que a câmera chega ao objeto */
+@keyframes pp-screen-on {
+  from {
+    opacity: 0;
+  }
+}
+
+.pp-screen-on {
+  animation: pp-screen-on 0.25s ease-out both;
+}
+
+@keyframes pp-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+.pp-panel-in {
+  animation: pp-panel-in 0.3s 0.5s ease-out both;
+}
+
+@keyframes pp-phone-in {
+  from {
+    transform: translate(60px, 105vh) rotateY(-30deg) rotateZ(8deg);
+  }
+}
+
+.pp-phone-in {
+  transform: rotateY(-7deg);
+  animation: pp-phone-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-screen-on,
+  .pp-panel-in,
+  .pp-phone-in {
+    animation: none;
+  }
+}

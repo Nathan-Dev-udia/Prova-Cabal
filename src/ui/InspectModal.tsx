@@ -1,8 +1,12 @@
 import { useGameStore } from '../store/useGameStore';
 import { CLUE_CATEGORY_META } from './clueCategories';
-import { InspectIllustration } from './scenes/InspectIllustration';
+import { CluePaper } from './CluePaper';
 import { TypewriterText } from './TypewriterText';
 
+/**
+ * Anotações do exame, ao lado do objeto. A cena 3D continua visível e recebe o mouse:
+ * arrastar gira o objeto, a roda aproxima (ver Inspection.ts).
+ */
 export function InspectModal() {
   const activeModal = useGameStore((s) => s.activeModal);
   const closeModal = useGameStore((s) => s.closeModal);
@@ -12,147 +16,69 @@ export function InspectModal() {
   const meta = activeModal.category ? CLUE_CATEGORY_META[activeModal.category] : null;
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 35,
-        background: 'rgba(6, 8, 6, 0.84)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 16,
-        pointerEvents: 'auto',
-      }}
-      onClick={closeModal}
-    >
+    <div style={{ position: 'fixed', inset: 0, zIndex: 35, pointerEvents: 'none' }}>
       <div
-        className="pp-panel"
         style={{
-          width: '92vw',
-          maxWidth: 1020,
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          padding: 20,
-          color: '#e6e2d3',
+          position: 'absolute',
+          right: '3vw',
+          top: 0,
+          bottom: 0,
+          width: 'min(400px, 44vw)',
           display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
+          alignItems: 'center',
         }}
-        onClick={(e) => e.stopPropagation()}
       >
-        {/* Top bureaucratic header */}
         <div
+          className="pp-panel pp-panel-in"
           style={{
+            width: '100%',
+            maxHeight: '88vh',
+            overflowY: 'auto',
+            padding: 16,
+            color: '#e6e2d3',
             display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 10,
-            paddingBottom: 10,
-            borderBottom: '2px solid #3f443a',
+            flexDirection: 'column',
+            gap: 12,
+            pointerEvents: 'auto',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span
-              style={{
-                backgroundColor: '#151813',
-                color: '#d9b44a',
-                padding: '4px 10px',
-                fontSize: 11.5,
-                fontWeight: 700,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-              }}
-            >
-              EVIDÊNCIA / LUPA
-            </span>
-            <h3
-              style={{
-                margin: 0,
-                fontSize: 16,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.04em',
-              }}
-            >
-              {activeModal.title}
-            </h3>
+          <div>
+            {meta && (
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: meta.color, marginBottom: 4 }}>{meta.label}</div>
+            )}
+            <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700, lineHeight: 1.3 }}>{activeModal.title}</h3>
           </div>
 
-          {meta && (
-            <span
-              style={{
-                fontSize: 11.5,
-                fontWeight: 700,
-                padding: '4px 10px',
-                border: `1px solid ${meta.color}`,
-                background: meta.bg,
-                color: meta.color,
-                textTransform: 'uppercase',
-                flexShrink: 0,
-              }}
-            >
-              {meta.label}
-            </span>
-          )}
-        </div>
-
-        {/* Large Close-up pixel-art viewport */}
-        <div style={{ width: '100%', maxWidth: 820, margin: '0 auto' }}>
-          <InspectIllustration kind={activeModal.objectKind} />
-        </div>
-
-        {/* Bottom typewriter narrative strip */}
-        <div
-          style={{
-            backgroundColor: '#141712',
-            border: '2px solid #3f443a',
-            padding: '12px 16px',
-          }}
-        >
+          {activeModal.document && <CluePaper document={activeModal.document} />}
           <TypewriterText text={activeModal.description} />
-        </div>
-
-        {/* Footer stamp + close button */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 12,
-          }}
-        >
-          {activeModal.isClueSaved ? (
-            <span
-              style={{
-                border: '2px solid #4ade80',
-                color: '#4ade80',
-                padding: '4px 10px',
-                fontSize: 11.5,
-                fontWeight: 700,
-                letterSpacing: '0.08em',
-              }}
-            >
-              [ REGISTRADO NO TELEFONE ]
-            </span>
-          ) : (
-            <span />
-          )}
 
           <button
             type="button"
             onClick={closeModal}
             className="pp-bevel-btn"
-            style={{
-              padding: '7px 16px',
-              fontSize: 12.5,
-              fontWeight: 700,
-              textTransform: 'uppercase',
-            }}
+            style={{ padding: '9px 16px', fontSize: 13, fontWeight: 700 }}
           >
-            Fechar [Esc]
+            {activeModal.view === 'hold' ? 'Devolver ao lugar [E]' : 'Afastar [E]'}
           </button>
         </div>
+      </div>
+
+      <div
+        className="pp-panel-in"
+        style={{
+          position: 'absolute',
+          left: '37%',
+          bottom: 20,
+          transform: 'translateX(-50%)',
+          whiteSpace: 'nowrap',
+          padding: '7px 14px',
+          borderRadius: 6,
+          background: 'rgba(15, 23, 42, 0.8)',
+          color: '#e2e8f0',
+          fontSize: 13,
+        }}
+      >
+        {activeModal.view === 'hold' ? 'Arraste para girar' : 'Arraste para olhar em volta'} · Roda do mouse para aproximar
       </div>
     </div>
   );

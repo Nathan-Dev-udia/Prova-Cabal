@@ -1,12 +1,18 @@
 export type ClueCategory = 'physical' | 'digital' | 'document' | 'observation';
 
+/** Papel ou visor legível no exame; a descrição da pista não repete o conteúdo. */
+export interface ClueDocument {
+  heading: string;
+  lines: string[];
+}
+
 export interface CaseClue {
   id: string;
   title: string;
   description: string;
   category: ClueCategory;
   locationName: string;
-  objectKind?: CaseObjectKind;
+  document?: ClueDocument;
 }
 
 export interface CaseStatement {
@@ -17,8 +23,12 @@ export interface CaseStatement {
   text: string;
 }
 
+export type CaseDay = 'seg' | 'ter';
+
+/** Horário como aparece na fonte, mesmo que o relógio dela esteja errado. */
 export interface TimelineEvent {
   id: string;
+  day: CaseDay;
   time: string;
   description: string;
   source: string;
@@ -27,6 +37,29 @@ export interface TimelineEvent {
 export interface AlarmLogEntry {
   time: string;
   event: string;
+}
+
+export interface AlarmSensor {
+  label: string;
+  status: string;
+  tone: 'ok' | 'alert';
+}
+
+export interface PcSheet {
+  filename: string;
+  title: string;
+  columns: string[];
+  rows: string[][];
+  total: string;
+  footnote: string;
+}
+
+export interface PcConfig {
+  hint: string;
+  password: string;
+  emails: PcEmail[];
+  notes: string[];
+  sheet: PcSheet;
 }
 
 export interface PcEmail {
@@ -47,6 +80,34 @@ export interface InfopolRecord {
   owner: string;
   status: string;
   notes: string;
+  clue?: CaseClue;
+  timelineEvents?: TimelineEvent[];
+}
+
+export interface CaseEmailAttachment {
+  id: string;
+  filename: string;
+  title: string;
+  sections: {
+    heading: string;
+    subheading?: string;
+    body: string;
+  }[];
+  /** Registrada ao abrir o anexo. */
+  clue?: CaseClue;
+  timelineEvents?: TimelineEvent[];
+}
+
+/** E-mail que chega ao telefone quando todas as pistas exigidas forem coletadas. */
+export interface CaseEmail {
+  id: string;
+  requiresClueIds: string[];
+  sender: string;
+  subject: string;
+  subtitle: string;
+  time: string;
+  body: string;
+  attachments?: CaseEmailAttachment[];
 }
 
 export interface InteriorWall {
@@ -70,7 +131,8 @@ export type CaseObjectKind =
   | 'statuette'
   | 'window'
   | 'sink'
-  | 'body_marker'
+  | 'body'
+  | 'answering_machine'
   | 'trash'
   | 'mailbox'
   | 'warrant_desk';
@@ -87,11 +149,10 @@ export interface CaseObject {
   clue?: Omit<CaseClue, 'locationName'>;
   timelineEvents?: TimelineEvent[];
   alarmLogs?: AlarmLogEntry[];
-  pcConfig?: {
-    hint: string;
-    password: string;
-    emails: PcEmail[];
-  };
+  alarmSensors?: AlarmSensor[];
+  /** Diferença do relógio da central para o horário oficial, em minutos. */
+  alarmClockOffsetMin?: number;
+  pcConfig?: PcConfig;
 }
 
 export interface CaseLocation {
@@ -109,23 +170,23 @@ export interface CaseLocation {
 export interface WarrantOption {
   id: string;
   label: string;
+  /** A opção só aparece depois que esta pista for coletada. */
+  requiresClueId?: string;
+}
+
+export interface WarrantField {
+  id: string;
+  label: string;
+  mandatory: boolean;
+  points: number;
+  options: WarrantOption[];
+  validOptionIds: string[];
 }
 
 export interface WarrantConfig {
-  suspects: WarrantOption[];
-  crimeNatures: WarrantOption[];
-  alibiProofs: WarrantOption[];
-  weapons: WarrantOption[];
-  motives: WarrantOption[];
-  stagingProofs: WarrantOption[];
-  solution: {
-    suspectId: string;
-    crimeNatureId: string;
-    validAlibiProofIds: string[];
-    weaponId: string;
-    motiveId: string;
-    validStagingProofIds: string[];
-  };
+  fields: WarrantField[];
+  /** Desfecho mostrado quando o mandado é aprovado. */
+  epilogue: string[];
 }
 
 export interface CaseData {
@@ -137,8 +198,8 @@ export interface CaseData {
   statements: CaseStatement[];
   initialTimeline: TimelineEvent[];
   infopolRecords: InfopolRecord[];
-  infopolClue?: CaseClue;
-  infopolTimelineEvent?: TimelineEvent;
+  dossierAttachments?: CaseEmailAttachment[];
+  emails?: CaseEmail[];
   warrantConfig?: WarrantConfig;
   locations: CaseLocation[];
 }

@@ -1,103 +1,360 @@
 {
   "id": "case_01",
   "year": 2010,
-  "title": "Caso 01: O Latrocínio da Rua das Acácias",
-  "summary": "Roberto Nogueira (58), dono de uma distribuidora local, foi encontrado morto no escritório de casa (Casa 14) na terça-feira às 07h30.",
-  "policeReport": "B.O. Nº 2010-0842 (Terça-feira, 07h30): Vítima Roberto Nogueira (58) encontrada sem vida no escritório da Casa 14 pela governanta Sônia Prado. Registro preliminar: janela dos fundos quebrada, cofre aberto e vazio, celular e relógios da vítima ausentes.",
+  "title": "Caso 01: A Última Visita da Casa 14",
+  "summary": "Roberto Nogueira (58), dono de uma distribuidora, foi encontrado morto no escritório de casa na terça-feira, 19/10/2010. Na noite anterior, mais de uma pessoa passou por aquela porta.",
+  "policeReport": "Chamada recebida às 07h48 da terça-feira, 19/10/2010. Vítima: Roberto Nogueira (58), encontrada sem vida no escritório da Casa 14 pela governanta, Sônia Prado. Janela dos fundos quebrada, cofre aberto, celular da vítima não localizado. Hipótese inicial da guarnição: latrocínio. O corpo permanece no local, aguardando remoção.",
   "statements": [
+    {
+      "id": "stmt_carlos",
+      "author": "Carlos Vasconcelos",
+      "role": "Sócio (54 anos)",
+      "receivedAt": "08:04 • 2ª DP",
+      "text": "Não piso na casa do Roberto desde a sexta-feira. Segunda à noite eu fiquei em casa vendo futebol, nem tirei o carro da garagem. Tivemos nossas diferenças na firma, mas isso é coisa de sócio."
+    },
+    {
+      "id": "stmt_renata",
+      "author": "Renata Moura",
+      "role": "Contadora da firma (41 anos)",
+      "receivedAt": "08:05 • 2ª DP",
+      "text": "Saí da firma às 20h, jantei sozinha na Cantina Dona Lola e fui direto para casa. Cheguei umas 22h e não saí mais. Guardei o cupom, se ajudar. Não falei com o Roberto depois do expediente e não vou à casa dele desde a festa de agosto."
+    },
     {
       "id": "stmt_lucas",
       "author": "Lucas Nogueira",
       "role": "Sobrinho (26 anos)",
-      "receivedAt": "08:04 • Central 2ª DP",
-      "text": "Tenho dívidas de jogo e fui até a casa do meu tio na segunda às 19h00. Discutimos feio por dinheiro e saí batendo a porta às 19h30 para pegar o ônibus. Juro que não voltei lá."
+      "receivedAt": "08:06 • 2ª DP",
+      "text": "Fui lá às 19h pedir dinheiro, eu devo para gente ruim. Ele negou, a gente gritou um com o outro e eu saí às 19h30 batendo o portão. Passei a noite na rua. Não, não tenho como provar."
     },
     {
       "id": "stmt_sonia",
       "author": "Sônia Prado",
       "role": "Governanta (49 anos)",
-      "receivedAt": "08:06 • Central 2ª DP",
-      "text": "Cheguei às 07h30 da terça-feira com minha cópia da chave. Assim que entrei e vi o corpo e a janela quebrada, liguei para a polícia sem tocar em nada."
+      "receivedAt": "08:07 • 2ª DP",
+      "text": "Cheguei às 7h30, como todo dia, e abri com a minha chave. Vi o seu Roberto no chão e a janela quebrada e liguei para a polícia na mesma hora. Não mexi em nada."
     },
     {
-      "id": "stmt_carlos",
-      "author": "Carlos Vasconcelos",
-      "role": "Sócio (54 anos)",
-      "receivedAt": "08:09 • Central 2ª DP",
-      "text": "Não vou à casa do Roberto desde sexta-feira passada. Passei toda a noite de segunda em casa assistindo futebol, sem nem tirar o carro da garagem."
+      "id": "stmt_helena",
+      "author": "Helena Duarte",
+      "role": "Vizinha da Casa 15 (67 anos)",
+      "receivedAt": "08:08 • 2ª DP",
+      "text": "Eu anoto o movimento da rua desde que roubaram meu portão. Deixei a folha de segunda com o policial, está na mesinha da entrada. Tomei meu remédio das dez e, já deitada, ouvi vidro quebrando nos fundos da 14. Achei que fosse gato."
+    }
+  ],
+  "dossierAttachments": [
+    {
+      "id": "doc_cantina",
+      "filename": "Cupom_Cantina.jpg",
+      "title": "Cupom entregue por Renata Moura",
+      "sections": [
+        {
+          "heading": "CANTINA DONA LOLA",
+          "subheading": "Segunda-feira, 18/10/2010",
+          "body": "Mesa 07 — 1 pessoa\n1 nhoque ao sugo\n1 taça de vinho\nAbertura da mesa: 20:31\nPagamento em dinheiro: 21:43"
+        }
+      ],
+      "clue": {
+        "id": "clue_cantina",
+        "title": "Cupom da Cantina Dona Lola",
+        "category": "document",
+        "locationName": "Telefone (e-mail)",
+        "description": "Entregue por Renata Moura. Mesa para uma pessoa, aberta às 20:31 e paga em dinheiro às 21:43 de segunda."
+      },
+      "timelineEvents": [
+        { "id": "tl_cantina", "day": "seg", "time": "21:43", "description": "Conta da mesa 07 paga em dinheiro.", "source": "Cupom da cantina" }
+      ]
+    }
+  ],
+  "emails": [
+    {
+      "id": "mail_iml",
+      "requiresClueIds": [
+        "clue_body"
+      ],
+      "sender": "legista@iml.pol.gov",
+      "subtitle": "IML • Plantão da manhã",
+      "time": "08:31",
+      "subject": "Exame no local — Roberto Nogueira",
+      "body": "Examinei o corpo antes da remoção. Segue o preliminar; o laudo completo sai em dez dias.",
+      "attachments": [
+        {
+          "id": "doc_iml",
+          "filename": "Preliminar_IML.doc",
+          "title": "Laudo Preliminar de Local",
+          "sections": [
+            {
+              "heading": "Causa da morte",
+              "body": "Traumatismo craniano por golpe único na parte de trás da cabeça. A vítima estava de pé e de costas. Sem lesões de defesa."
+            },
+            {
+              "heading": "Instrumento",
+              "body": "Objeto metálico pesado, com quina reta de cerca de 7 cm. Partículas de liga de cobre na lesão."
+            },
+            {
+              "heading": "Estimativa do óbito",
+              "body": "Entre 21h30 e 23h30 de segunda-feira, horário oficial."
+            },
+            {
+              "heading": "Pertences no corpo",
+              "body": "Relógio de ouro no pulso, aliança e carteira com R$ 320 no bolso."
+            },
+            {
+              "heading": "Sangue da vítima",
+              "body": "Tipo A positivo."
+            }
+          ],
+          "clue": {
+            "id": "clue_iml",
+            "title": "Laudo Preliminar do IML",
+            "category": "document",
+            "locationName": "Telefone (e-mail)",
+            "description": "Golpe único por trás, sem defesa. Objeto metálico com quina reta de 7 cm e partículas de liga de cobre. Óbito entre 21h30 e 23h30, horário oficial. Relógio de ouro, aliança e carteira com R$ 320 ainda no corpo. Sangue A positivo."
+          }
+        }
+      ]
+    },
+    {
+      "id": "mail_lab",
+      "requiresClueIds": [
+        "clue_window",
+        "clue_statuette"
+      ],
+      "sender": "pericia@2dp.pol.gov",
+      "subtitle": "2ª DP • Perícia",
+      "time": "08:52",
+      "subject": "Tipagem das amostras da Casa 14",
+      "body": "Rodamos a tipagem rápida das duas amostras que você separou na casa.",
+      "attachments": [
+        {
+          "id": "doc_lab",
+          "filename": "Tipagem_Casa14.doc",
+          "title": "Resultado de Tipagem Sanguínea",
+          "sections": [
+            {
+              "heading": "Amostra 1 — caco preso na moldura da janela",
+              "body": "Sangue tipo AB negativo."
+            },
+            {
+              "heading": "Amostra 2 — feltro da base da estatueta",
+              "body": "Sangue tipo A positivo. Superfície metálica lavada, sem digitais."
+            }
+          ],
+          "clue": {
+            "id": "clue_lab",
+            "title": "Tipagem Sanguínea das Amostras",
+            "category": "document",
+            "locationName": "Telefone (e-mail)",
+            "description": "Caco da janela: AB negativo. Feltro da estatueta: A positivo, peça lavada e sem digitais."
+          }
+        }
+      ]
+    },
+    {
+      "id": "mail_carlos",
+      "requiresClueIds": [
+        "clue_plate_dkr"
+      ],
+      "sender": "plantao@2dp.pol.gov",
+      "subtitle": "2ª DP • Plantão Policial",
+      "time": "09:06",
+      "subject": "Carlos Vasconcelos mudou o depoimento",
+      "body": "Confrontamos o Carlos com a placa do carro. Ele pediu para corrigir o que disse. Segue a nova versão.",
+      "attachments": [
+        {
+          "id": "doc_carlos2",
+          "filename": "Depoimento_Carlos_2.doc",
+          "title": "Retificação de Depoimento",
+          "sections": [
+            {
+              "heading": "Carlos Vasconcelos",
+              "subheading": "Sócio (54 anos) • 08:58 • 2ª DP",
+              "body": "“Eu menti porque sabia o que iam pensar. Estive lá, sim. O Roberto me acusou de um rombo que eu não fiz. Quando saí, ele estava vivo, de cabeça baixa, olhando a planilha. Dali peguei a estrada para o sítio.”"
+            }
+          ],
+          "clue": {
+            "id": "clue_carlos2",
+            "title": "Segundo Depoimento de Carlos",
+            "category": "document",
+            "locationName": "Telefone (e-mail)",
+            "description": "Carlos admite a visita de segunda à noite. Nega o rombo, diz que deixou Roberto vivo e que seguiu de carro para o sítio."
+          }
+        }
+      ]
     }
   ],
   "initialTimeline": [
-    {
-      "id": "tl_bo_discovery",
-      "time": "07:30 (Ter)",
-      "description": "Corpo de Roberto Nogueira encontrado no escritório por Sônia Prado.",
-      "source": "B.O. Inicial"
-    }
+    { "id": "tl_bo_call", "day": "ter", "time": "07:48", "description": "Chamada de Sônia Prado recebida pela polícia.", "source": "B.O." }
   ],
   "infopolRecords": [
     {
-      "plate": "BRA-4E29",
-      "vehicle": "Sedã Cinza 4 Portas (2008)",
+      "plate": "DKR-4729",
+      "vehicle": "Sedã cinza, 4 portas (2008)",
       "owner": "Carlos Vasconcelos",
-      "status": "Regular — Sem restrição de roubo",
-      "notes": "Endereço residencial cadastrado a 12 minutos da Rua das Acácias."
+      "status": "Regular, sem restrição",
+      "notes": "Última passagem: pedágio do km 46, sentido interior, segunda 18/10 às 21:58. Na imagem, o proprietário dirige sozinho. Retorno só na terça, 06:40.",
+      "clue": {
+        "id": "clue_plate_dkr",
+        "title": "INFOPOL: Placa DKR-4729",
+        "category": "digital",
+        "locationName": "Telefone (INFOPOL)",
+        "description": "Sedã cinza de Carlos Vasconcelos. Pedágio do km 46, sentido interior, segunda às 21:58, com ele ao volante. Retorno só na terça, 06:40."
+      },
+      "timelineEvents": [
+        { "id": "tl_toll", "day": "seg", "time": "21:58", "description": "Sedã DKR-4729 passa no pedágio do km 46, sentido interior.", "source": "INFOPOL" }
+      ]
+    },
+    {
+      "plate": "JVM-8160",
+      "vehicle": "Hatch vermelho, 2 portas (2007)",
+      "owner": "Alvorada Embalagens ME",
+      "status": "Regular, sem restrição",
+      "notes": "Veículo de pessoa jurídica. Sócia-administradora da empresa: Marlene Moura.",
+      "clue": {
+        "id": "clue_plate_jvm",
+        "title": "INFOPOL: Placa JVM-8160",
+        "category": "digital",
+        "locationName": "Telefone (INFOPOL)",
+        "description": "Hatch vermelho registrado em nome da Alvorada Embalagens ME. Sócia-administradora: Marlene Moura."
+      }
     }
   ],
-  "infopolClue": {
-    "id": "clue_infopol_plate",
-    "title": "Consulta INFOPOL: Placa BRA-4E29",
-    "description": "Cadastro INFOPOL: placa BRA-4E29 (Sedã Cinza 2008) registrada em nome de Carlos Vasconcelos.",
-    "category": "digital",
-    "locationName": "Telefone (INFOPOL)"
-  },
-  "infopolTimelineEvent": {
-    "id": "tl_neighbor_car",
-    "time": "20:45–21:20 (Seg)",
-    "description": "Sedã cinza placa BRA-4E29 estacionado em frente à Casa 14.",
-    "source": "Recado + INFOPOL"
-  },
   "warrantConfig": {
-    "suspects": [
-      { "id": "lucas", "label": "Lucas Nogueira (Sobrinho)" },
-      { "id": "sonia", "label": "Sônia Prado (Governanta)" },
-      { "id": "carlos", "label": "Carlos Vasconcelos (Sócio)" },
-      { "id": "unknown", "label": "Invasor Desconhecido" }
+    "fields": [
+      {
+        "id": "suspect",
+        "label": "Suspeito principal",
+        "mandatory": true,
+        "points": 2,
+        "validOptionIds": [
+          "renata"
+        ],
+        "options": [
+          { "id": "carlos", "label": "Carlos Vasconcelos (Sócio)" },
+          { "id": "renata", "label": "Renata Moura (Contadora)" },
+          { "id": "lucas", "label": "Lucas Nogueira (Sobrinho)" },
+          { "id": "sonia", "label": "Sônia Prado (Governanta)" },
+          { "id": "helena", "label": "Helena Duarte (Vizinha)" },
+          { "id": "unknown", "label": "Invasor desconhecido" }
+        ]
+      },
+      {
+        "id": "nature",
+        "label": "Natureza da ocorrência",
+        "mandatory": true,
+        "points": 1,
+        "validOptionIds": [
+          "staged"
+        ],
+        "options": [
+          { "id": "robbery", "label": "Latrocínio (roubo seguido de morte)" },
+          { "id": "staged", "label": "Homicídio com cena forjada" },
+          { "id": "burglary", "label": "Furto interrompido pela vítima" },
+          { "id": "accident", "label": "Morte acidental (queda)" }
+        ]
+      },
+      {
+        "id": "time",
+        "label": "Horário oficial em que a janela foi quebrada",
+        "mandatory": true,
+        "points": 2,
+        "validOptionIds": [
+          "t2217"
+        ],
+        "options": [
+          { "id": "t2017", "label": "Segunda, 20h17" },
+          { "id": "t2117", "label": "Segunda, 21h17" },
+          { "id": "t2217", "label": "Segunda, 22h17" },
+          { "id": "t2317", "label": "Segunda, 23h17" }
+        ]
+      },
+      {
+        "id": "presence",
+        "label": "Prova que coloca o suspeito na casa",
+        "mandatory": true,
+        "points": 1,
+        "validOptionIds": [
+          "p_jvm",
+          "p_lab"
+        ],
+        "options": [
+          { "id": "p_dkr", "label": "Sedã cinza DKR-4729 visto na rua", "requiresClueId": "clue_plate_dkr" },
+          { "id": "p_jvm", "label": "Hatch vermelho JVM-8160 visto na esquina", "requiresClueId": "clue_plate_jvm" },
+          { "id": "p_lab", "label": "Sangue AB negativo no caco da janela", "requiresClueId": "clue_lab" },
+          { "id": "p_vale", "label": "Vale de R$ 500 rasgado no lixo", "requiresClueId": "clue_trash" },
+          { "id": "p_call", "label": "Ligação discada às 21:34", "requiresClueId": "clue_phone" }
+        ]
+      },
+      {
+        "id": "weapon",
+        "label": "Arma do crime",
+        "mandatory": false,
+        "points": 1,
+        "validOptionIds": [
+          "w_statuette"
+        ],
+        "options": [
+          { "id": "w_glass", "label": "Caco de vidro da janela" },
+          { "id": "w_crowbar", "label": "Pé de cabra, levado pelo invasor" },
+          { "id": "w_statuette", "label": "Estatueta de bronze da estante", "requiresClueId": "clue_statuette" },
+          { "id": "w_door", "label": "Porta do cofre" }
+        ]
+      },
+      {
+        "id": "motive",
+        "label": "Motivação",
+        "mandatory": false,
+        "points": 1,
+        "validOptionIds": [
+          "m_fraud"
+        ],
+        "options": [
+          { "id": "m_debt", "label": "Dívida de jogo e empréstimo negado" },
+          { "id": "m_vale", "label": "Cobrança de um adiantamento de salário" },
+          { "id": "m_fraud", "label": "Esconder o desvio das notas da Alvorada", "requiresClueId": "clue_pc" },
+          { "id": "m_theft", "label": "Roubo do dinheiro do cofre" }
+        ]
+      },
+      {
+        "id": "staging",
+        "label": "Prova de que o roubo foi encenado",
+        "mandatory": false,
+        "points": 1,
+        "validOptionIds": [
+          "s_window",
+          "s_safe",
+          "s_iml"
+        ],
+        "options": [
+          { "id": "s_window", "label": "Cacos da janela do lado de fora", "requiresClueId": "clue_window" },
+          { "id": "s_safe", "label": "Dinheiro deixado no cofre aberto", "requiresClueId": "clue_safe" },
+          { "id": "s_iml", "label": "Relógio de ouro e carteira ainda com a vítima", "requiresClueId": "clue_iml" },
+          { "id": "s_phone", "label": "Celular da vítima desaparecido" },
+          { "id": "s_key", "label": "Chave nº 2 no registro do alarme", "requiresClueId": "clue_alarm" }
+        ]
+      },
+      {
+        "id": "exclusion",
+        "label": "Prova que descarta outro suspeito com motivo",
+        "mandatory": false,
+        "points": 1,
+        "validOptionIds": [
+          "e_toll",
+          "e_lan"
+        ],
+        "options": [
+          { "id": "e_toll", "label": "Passagem no pedágio do km 46 às 21:58", "requiresClueId": "clue_plate_dkr" },
+          { "id": "e_lan", "label": "Recado deixado às 22:16", "requiresClueId": "clue_phone" },
+          { "id": "e_cantina", "label": "Cupom da cantina pago às 21:43", "requiresClueId": "clue_cantina" },
+          { "id": "e_key", "label": "Chave nº 2 no registro do alarme", "requiresClueId": "clue_alarm" }
+        ]
+      }
     ],
-    "crimeNatures": [
-      { "id": "robbery_homicide", "label": "Latrocínio (Assalto seguido de morte)" },
-      { "id": "staged_homicide", "label": "Homicídio com cena forjada" },
-      { "id": "accidental", "label": "Morte acidental / Queda" }
-    ],
-    "alibiProofs": [
-      { "id": "plate_bra4e29", "label": "Consulta INFOPOL da placa BRA-4E29 (20h45–21h20)" },
-      { "id": "pc_email_2045", "label": "E-mail das 17h40 marcando reunião às 20h45" },
-      { "id": "sonia_note_500", "label": "Bilhete sobre retirada de R$ 500 por Sônia" },
-      { "id": "alarm_1928", "label": "Registro do alarme às 19h28" }
-    ],
-    "weapons": [
-      { "id": "bronze_statuette", "label": "Estatueta de bronze (manchas lavadas)" },
-      { "id": "glass_shard", "label": "Estilhaço de vidro da janela" },
-      { "id": "firearm", "label": "Arma de fogo não localizada" }
-    ],
-    "motives": [
-      { "id": "embezzlement", "label": "Encobrir desvio de R$ 240 mil na distribuidora" },
-      { "id": "gambling_debt", "label": "Dívida de jogo e recusa de empréstimo" },
-      { "id": "theft_valuables", "label": "Roubo de relógios e celular do cofre" }
-    ],
-    "stagingProofs": [
-      { "id": "window_glass_outside", "label": "Cacos da janela espalhados pelo lado de fora" },
-      { "id": "trash_watches_receipt", "label": "Relógios, celular e nota das 21h32 na lixeira" },
-      { "id": "safe_empty", "label": "Cofre aberto sem sinais de ferramenta" }
-    ],
-    "solution": {
-      "suspectId": "carlos",
-      "crimeNatureId": "staged_homicide",
-      "validAlibiProofIds": ["plate_bra4e29", "pc_email_2045"],
-      "weaponId": "bronze_statuette",
-      "motiveId": "embezzlement",
-      "validStagingProofIds": ["window_glass_outside", "trash_watches_receipt"]
-    }
+    "epilogue": [
+      "Renata Moura foi presa na distribuidora às 10h20, com um curativo na mão direita. A pasta do cofre e o celular de Roberto estavam no porta-malas do hatch vermelho.",
+      "Ela usava a senha de Carlos para aprovar notas da Alvorada, empresa aberta no nome da mãe. Roberto acusou o sócio, percebeu o erro pelas datas e ligou para ela às 21:34. Renata pagou a conta, estacionou na esquina e entrou às 22:02. Roberto mostrou a pasta e virou as costas para levá-la até a porta.",
+      "Ela lavou a estatueta, quebrou a janela pelo lado de dentro às 22:17 e saiu pela frente. Nos registros da casa, o vidro quebrava às 21:17, enquanto ela jantava: o alarme ainda marcava o horário antigo.",
+      "Sônia admitiu os 17 minutos entre a porta e o telefonema: procurou o vale de R$ 500 que devia ao patrão e o rasgou antes de chamar a polícia."
+    ]
   },
   "locations": [
     {
@@ -109,17 +366,17 @@
       "spawnPoint": { "x": 0, "z": 5.6 },
       "exitDoor": { "x": 0, "z": 6.4 },
       "interiorWalls": [
-        { "x": -3.5, "z": -3.5, "width": 0.24, "depth": 7.0, "height": 2.6 },
+        { "x": -3.5, "z": -3.5, "width": 0.24, "depth": 7, "height": 2.6 },
         { "x": -3.5, "z": 1.7, "width": 0.24, "depth": 0.6, "height": 2.6 },
         { "x": -6.75, "z": -3.2, "width": 1.5, "depth": 0.24, "height": 2.6 },
         { "x": -4.05, "z": -3.2, "width": 1.1, "depth": 0.24, "height": 2.6 },
-        { "x": -5.5, "z": 2.0, "width": 4.0, "depth": 0.24, "height": 2.6 },
+        { "x": -5.5, "z": 2, "width": 4, "depth": 0.24, "height": 2.6 },
         { "x": 2.1, "z": -4.1, "width": 0.24, "depth": 5.8, "height": 2.6 },
-        { "x": -2.5, "z": -1.2, "width": 2.0, "depth": 0.24, "height": 2.6 },
-        { "x": 1.0, "z": -1.2, "width": 2.2, "depth": 0.24, "height": 2.6 },
+        { "x": -2.5, "z": -1.2, "width": 2, "depth": 0.24, "height": 2.6 },
+        { "x": 1, "z": -1.2, "width": 2.2, "depth": 0.24, "height": 2.6 },
         { "x": 5.56, "z": -1.2, "width": 3.88, "depth": 0.24, "height": 2.6 },
         { "x": 3.9, "z": -0.55, "width": 0.24, "depth": 1.3, "height": 2.6 },
-        { "x": 3.9, "z": 1.9, "width": 0.24, "depth": 1.0, "height": 2.6 },
+        { "x": 3.9, "z": 1.9, "width": 0.24, "depth": 1, "height": 2.6 },
         { "x": 5.7, "z": 2.4, "width": 3.6, "depth": 0.24, "height": 2.6 }
       ],
       "objects": [
@@ -132,48 +389,54 @@
           "size": { "width": 0.5, "height": 1.5, "depth": 0.2 },
           "color": "#1e293b",
           "collidable": false,
+          "alarmClockOffsetMin": -60,
           "alarmLogs": [
-            { "time": "19:28", "event": "Porta da frente aberta pelo lado interno." },
-            { "time": "20:50", "event": "Porta da frente aberta pelo lado interno." },
-            { "time": "21:15", "event": "Sensor de quebra de vidro (Fundos) ativado." },
-            { "time": "07:31", "event": "Porta da frente aberta com chave nº 2." }
+            { "time": "18:05", "event": "Porta da frente aberta pelo lado interno." },
+            { "time": "18:31", "event": "Porta da frente aberta pelo lado interno." },
+            { "time": "19:48", "event": "Porta da frente aberta pelo lado interno." },
+            { "time": "20:20", "event": "Porta da frente aberta pelo lado interno." },
+            { "time": "21:02", "event": "Porta da frente aberta pelo lado interno." },
+            { "time": "21:17", "event": "Sensor de quebra de vidro (fundos) ativado." },
+            { "time": "21:24", "event": "Porta da frente aberta pelo lado interno." },
+            { "time": "06:31", "event": "Porta da frente aberta com a chave nº 2." }
+          ],
+          "alarmSensors": [
+            {
+              "label": "ZONA-01 [PORTA PRINCIPAL]",
+              "status": "SEM VIOLAÇÃO",
+              "tone": "ok"
+            },
+            {
+              "label": "ZONA-02 [JANELA FUNDOS]",
+              "status": "ROMPIDA 21:17",
+              "tone": "alert"
+            },
+            {
+              "label": "ZONA-03 [PORTÃO DOS FUNDOS]",
+              "status": "SEM VIOLAÇÃO",
+              "tone": "ok"
+            }
           ],
           "clue": {
-            "id": "clue_alarm_logs",
-            "title": "Logs Digitais do Alarme",
-            "description": "Registro da central: aberturas internas às 19:28 e 20:50; sensor de quebra de vidro dos fundos disparado às 21:15; abertura com chave nº 2 às 07:31.",
-            "category": "digital"
+            "id": "clue_alarm",
+            "title": "Registros do Alarme",
+            "category": "digital",
+            "description": "Seis aberturas pelo lado interno na segunda: 18:05, 18:31, 19:48, 20:20, 21:02 e 21:24. Vidro dos fundos às 21:17. Chave nº 2 às 06:31 de terça. Portão dos fundos sem violação."
           },
           "timelineEvents": [
-            {
-              "id": "tl_alarm_1928",
-              "time": "19:28 (Seg)",
-              "description": "Porta da frente aberta pelo lado interno.",
-              "source": "Painel do Alarme"
-            },
-            {
-              "id": "tl_alarm_2050",
-              "time": "20:50 (Seg)",
-              "description": "Porta da frente aberta pelo lado interno.",
-              "source": "Painel do Alarme"
-            },
-            {
-              "id": "tl_alarm_2115",
-              "time": "21:15 (Seg)",
-              "description": "Sensor de quebra de vidro dos fundos ativado.",
-              "source": "Painel do Alarme"
-            },
-            {
-              "id": "tl_alarm_0731",
-              "time": "07:31 (Ter)",
-              "description": "Porta da frente aberta com chave nº 2.",
-              "source": "Painel do Alarme"
-            }
+            { "id": "tl_al1", "day": "seg", "time": "18:05", "description": "Porta da frente aberta pelo lado interno.", "source": "Painel do Alarme" },
+            { "id": "tl_al2", "day": "seg", "time": "18:31", "description": "Porta da frente aberta pelo lado interno.", "source": "Painel do Alarme" },
+            { "id": "tl_al3", "day": "seg", "time": "19:48", "description": "Porta da frente aberta pelo lado interno.", "source": "Painel do Alarme" },
+            { "id": "tl_al4", "day": "seg", "time": "20:20", "description": "Porta da frente aberta pelo lado interno.", "source": "Painel do Alarme" },
+            { "id": "tl_al5", "day": "seg", "time": "21:02", "description": "Porta da frente aberta pelo lado interno.", "source": "Painel do Alarme" },
+            { "id": "tl_al6", "day": "seg", "time": "21:17", "description": "Sensor de quebra de vidro dos fundos ativado.", "source": "Painel do Alarme" },
+            { "id": "tl_al7", "day": "seg", "time": "21:24", "description": "Porta da frente aberta pelo lado interno.", "source": "Painel do Alarme" },
+            { "id": "tl_al8", "day": "ter", "time": "06:31", "description": "Porta da frente aberta com a chave nº 2.", "source": "Painel do Alarme" }
           ]
         },
         {
           "id": "obj_mailbox",
-          "label": "Mesinha com Recado da Vizinha",
+          "label": "Mesinha com Anotações da Vizinha",
           "kind": "mailbox",
           "interactionType": "inspect",
           "position": { "x": 1.6, "z": 6.35 },
@@ -181,11 +444,55 @@
           "color": "#6b4423",
           "collidable": true,
           "clue": {
-            "id": "clue_neighbor_plate",
-            "title": "Recado da Vizinha (Casa 15)",
-            "description": "Bilhete deixado por D. Helena: \"Sedã cinza, placa BRA-4E29, estacionado em frente à Casa 14 entre 20h45 e 21h20.\"",
-            "category": "document"
-          }
+            "id": "clue_neighbor",
+            "title": "Anotações da Vizinha (Casa 15)",
+            "category": "document",
+            "description": "Folha de caderno de Helena Duarte, com o movimento da rua na noite de segunda.",
+            "document": {
+              "heading": "SEGUNDA, 18/10",
+              "lines": [
+                "19h05 — rapaz a pé, o sobrinho. Saiu 19h30 batendo o portão.",
+                "20h45 — sedã cinza na frente da 14. DKR-4729. Foi embora 21h20.",
+                "22h00 — carrinho vermelho. Parou na esquina de farol apagado, com tanta vaga na porta! JVM-8160.",
+                "Remédio e cama. Não vi sair."
+              ]
+            }
+          },
+          "timelineEvents": [
+            { "id": "tl_n1", "day": "seg", "time": "19:05", "description": "Lucas chega a pé.", "source": "Anotações da vizinha" },
+            { "id": "tl_n2", "day": "seg", "time": "19:30", "description": "Lucas sai batendo o portão.", "source": "Anotações da vizinha" },
+            { "id": "tl_n3", "day": "seg", "time": "20:45", "description": "Sedã cinza DKR-4729 para na frente da casa.", "source": "Anotações da vizinha" },
+            { "id": "tl_n4", "day": "seg", "time": "21:20", "description": "Sedã cinza vai embora.", "source": "Anotações da vizinha" },
+            { "id": "tl_n5", "day": "seg", "time": "22:00", "description": "Carro vermelho JVM-8160 para na esquina, de farol apagado.", "source": "Anotações da vizinha" }
+          ]
+        },
+        {
+          "id": "obj_phone",
+          "label": "Telefone com Secretária Eletrônica",
+          "kind": "answering_machine",
+          "interactionType": "inspect",
+          "position": { "x": 7.05, "z": 5.2 },
+          "size": { "width": 0.4, "height": 0.2, "depth": 0.4 },
+          "color": "#1f2937",
+          "collidable": false,
+          "clue": {
+            "id": "clue_phone",
+            "title": "Telefone Fixo e Recado",
+            "category": "digital",
+            "description": "O visor guarda as últimas chamadas, com a hora enviada pela operadora. Há um recado não ouvido.",
+            "document": {
+              "heading": "CHAMADAS — SEG 18/10",
+              "lines": [
+                "21:34 — DISCADA — 9812-4410 (3 min)",
+                "22:16 — RECEBIDA — 3344-9090 (recado, 21 s)",
+                "Recado: “Tio, é o Lucas. Tô na lan house do Centro, vou virar a noite aqui. Desculpa pelo que eu falei. Me liga.” Ao fundo, teclados e gente jogando."
+              ]
+            }
+          },
+          "timelineEvents": [
+            { "id": "tl_call", "day": "seg", "time": "21:34", "description": "Ligação discada para 9812-4410, 3 minutos.", "source": "Telefone fixo" },
+            { "id": "tl_msg", "day": "seg", "time": "22:16", "description": "Lucas deixa recado de uma lan house no Centro.", "source": "Telefone fixo" }
+          ]
         },
         {
           "id": "obj_pc",
@@ -197,65 +504,116 @@
           "color": "#5c3a21",
           "collidable": true,
           "pcConfig": {
-            "hint": "Aniversário da firma",
-            "password": "1408",
+            "hint": "O ano em que abrimos a firma",
+            "password": "1989",
+            "notes": [
+              "- Pegar a pasta das notas originais no cofre antes da reunião.",
+              "- Conferir as datas das aprovações.",
+              "- Perguntar ao Carlos quem mais usa a senha dele."
+            ],
+            "sheet": {
+              "filename": "Auditoria_2010.xls",
+              "title": "NOTAS APROVADAS SEM ENTREGA NO GALPÃO",
+              "columns": [
+                "NF",
+                "APROVADA EM",
+                "FORNECEDOR",
+                "LOGIN",
+                "VALOR"
+              ],
+              "rows": [
+                [
+                  "1127",
+                  "05/10 10:12",
+                  "Alvorada Embalagens",
+                  "cvasconcelos",
+                  "R$ 78.000,00"
+                ],
+                [
+                  "1131",
+                  "06/10 16:40",
+                  "Alvorada Embalagens",
+                  "cvasconcelos",
+                  "R$ 84.500,00"
+                ],
+                [
+                  "1138",
+                  "08/10 09:05",
+                  "Alvorada Embalagens",
+                  "cvasconcelos",
+                  "R$ 77.500,00"
+                ]
+              ],
+              "total": "R$ 240.000,00",
+              "footnote": "Aprovações feitas no terminal do escritório da firma. Não há acesso remoto."
+            },
             "emails": [
               {
                 "from": "roberto@nogueiradist.com.br",
                 "to": "carlos@nogueiradist.com.br",
-                "time": "Segunda-feira, 17:40",
-                "subject": "Irregularidades no caixa — URGENTE",
-                "body": "Carlos, acabei de fechar a auditoria paralela. Descobri o rombo de R$ 240 mil nas notas fiscais frias. Esteja aqui em casa às 20h45 hoje. Se não resolvermos isso hoje à noite, vou à delegacia amanhã cedo.",
+                "time": "Seg 18/10, 21:28",
+                "subject": "Re: Notas da Alvorada",
+                "body": "Carlos, refiz a conferência das datas depois que você saiu. Te devo um pedido de desculpas. Amanhã conversamos com calma. Hoje ainda tenho uma ligação para fazer."
+              },
+              {
+                "from": "roberto@nogueiradist.com.br",
+                "to": "carlos@nogueiradist.com.br",
+                "time": "Seg 18/10, 17:40",
+                "subject": "Notas da Alvorada",
+                "body": "Três notas da Alvorada saíram com o seu login. R$ 240 mil e nenhuma caixa no galpão. Esteja aqui em casa às 20h45. Se não me explicar, amanhã cedo vou à delegacia.",
                 "attachment": {
-                  "title": "Planilha_Auditoria_Q4.xls",
-                  "summary": "Desvio total apurado: R$ 240.000,00 | Centro de custo autorizado por Carlos Vasconcelos."
+                  "title": "Auditoria_2010.xls",
+                  "summary": "Três notas sem entrega."
                 }
               },
               {
-                "from": "logistica@nogueiradist.com.br",
+                "from": "lucas.nog@correio.com.br",
                 "to": "roberto@nogueiradist.com.br",
-                "time": "Segunda-feira, 14:15",
-                "subject": "Confirmação de entrega — Lote #19",
-                "body": "Sr. Roberto, o caminhão da rota sul concluiu a entrega do Lote #19 no Supermercado Central sem ocorrências. Os canhotos assinados seguem para arquivo na sexta-feira."
+                "time": "Dom 17/10, 23:10",
+                "subject": "preciso de ajuda",
+                "body": "Tio, são 8 mil até quarta. Esses caras não estão brincando. Passo aí amanhã às 7 da noite."
               },
               {
                 "from": "suporte@securitech.com.br",
                 "to": "roberto@nogueiradist.com.br",
-                "time": "Sexta-feira, 10:02",
-                "subject": "Manutenção preventiva — Central Securi-Tech",
-                "body": "Confirmamos que a inspeção dos sensores da Casa 14 foi concluída com sucesso. Bateria de backup e registro de memória de 24h operando normalmente."
+                "time": "Sex 15/10, 10:02",
+                "subject": "Visita técnica — Casa 14",
+                "body": "Prezado cliente, com o início do horário de verão neste domingo, 17/10, nossa agenda está cheia. O modelo da sua central depende de ajuste presencial, e a sua visita ficou para quarta, 20/10, às 9h. O registro de eventos segue funcionando normalmente."
+              },
+              {
+                "from": "carlos@nogueiradist.com.br",
+                "to": "roberto@nogueiradist.com.br",
+                "time": "Seg 04/10, 13:20",
+                "subject": "Cheguei em Recife",
+                "body": "Roberto, cheguei bem. O estande da feira fica montado até sexta, dia 8, e eu volto no voo da noite. Qualquer coisa da firma, a Renata resolve."
               }
             ]
           },
           "clue": {
-            "id": "clue_pc_email",
-            "title": "E-mail e Planilha de Auditoria",
-            "description": "Planilha aponta R$ 240 mil sem lastro sob código de Carlos Vasconcelos. E-mail enviado às 17h40 convoca reunião na Casa 14 às 20h45.",
-            "category": "digital"
+            "id": "clue_pc",
+            "title": "Computador de Roberto",
+            "category": "digital",
+            "description": "Três notas da Alvorada Embalagens sem entrega, R$ 240 mil. Aprovadas com o login de Carlos, no terminal da firma, em 05/10, 06/10 e 08/10. E-mails de Roberto para Carlos na segunda, às 17:40 e às 21:28. Outras mensagens: Lucas, empresa de alarme e a viagem de Carlos a Recife."
           },
           "timelineEvents": [
-            {
-              "id": "tl_email_1740",
-              "time": "17:40 (Seg)",
-              "description": "E-mail de Roberto para Carlos marcando reunião na Casa 14 às 20h45.",
-              "source": "PC da Vítima"
-            }
+            { "id": "tl_mail1", "day": "seg", "time": "17:40", "description": "Roberto convoca Carlos para as 20h45.", "source": "PC da vítima" },
+            { "id": "tl_mail2", "day": "seg", "time": "21:28", "description": "Roberto envia o segundo e-mail a Carlos.", "source": "PC da vítima" }
           ]
         },
         {
           "id": "obj_painting",
-          "label": "Quadro Comemorativo na Parede",
+          "label": "Placa Comemorativa na Parede",
           "kind": "painting",
           "interactionType": "inspect",
           "position": { "x": -2.6, "z": -6.9 },
-          "size": { "width": 1.0, "height": 0.8, "depth": 0.15 },
+          "size": { "width": 1, "height": 0.8, "depth": 0.15 },
           "color": "#78350f",
           "collidable": false,
           "clue": {
-            "id": "clue_company_date",
-            "title": "Quadro: Fundação da Firma",
-            "description": "Placa metálica na parede: \"Nogueira & Vasconcelos Distribuidora — Fundada em 14/08\".",
-            "category": "observation"
+            "id": "clue_plaque",
+            "title": "Placa Comemorativa",
+            "category": "observation",
+            "description": "Placa de latão: “Nogueira & Vasconcelos Distribuidora. 15 anos de portas abertas. Agosto de 2004.”"
           }
         },
         {
@@ -268,10 +626,19 @@
           "color": "#4a2e19",
           "collidable": true,
           "clue": {
-            "id": "clue_sonia_note",
-            "title": "Bilhete na Gaveta",
-            "description": "Anotação manuscrita de Roberto: \"Sônia retirou R$ 500 de adiantamento sem aviso prévio — semana passada.\"",
-            "category": "document"
+            "id": "clue_files",
+            "title": "Fichas Cadastrais na Gaveta",
+            "category": "document",
+            "description": "Pasta com fichas de quem trabalha ou já trabalhou para Roberto.",
+            "document": {
+              "heading": "FICHAS CADASTRAIS",
+              "lines": [
+                "CARLOS VASCONCELOS — sócio. Tel. 9777-2085. Sangue O+. Emergência: Vera Vasconcelos (esposa).",
+                "LUCAS NOGUEIRA — auxiliar, desligado em 03/2010. Tel. 9955-0137. Sangue A+. Emergência: Roberto Nogueira (tio).",
+                "RENATA MOURA — contadora, desde 2006. Tel. 9812-4410. Sangue AB−. Emergência: Marlene Moura (mãe).",
+                "SÔNIA PRADO — doméstica, desde 2001. Tel. 3371-6620. Sangue O−. Emergência: Davi Prado (filho)."
+              ]
+            }
           }
         },
         {
@@ -284,10 +651,10 @@
           "color": "#92400e",
           "collidable": true,
           "clue": {
-            "id": "clue_statuette_stain",
-            "title": "Estatueta de Bronze na Estante",
-            "description": "Estatueta pesada de bronze. Nos sulcos da base há manchas avermelhadas escuras parcialmente apagadas.",
-            "category": "physical"
+            "id": "clue_statuette",
+            "title": "Estatueta de Bronze",
+            "category": "physical",
+            "description": "A estante tem uma camada de poeira, mas a estatueta está limpa. A base é quadrada, com cerca de 7 cm de lado, e o feltro embaixo dela está úmido. Amostra enviada à perícia."
           }
         },
         {
@@ -300,10 +667,10 @@
           "color": "#38bdf8",
           "collidable": true,
           "clue": {
-            "id": "clue_window_glass",
-            "title": "Janela dos Fundos Estilhaçada",
-            "description": "Vidraça quebrada. A maior parte dos cacos está espalhada pelo quintal, do lado de fora da casa.",
-            "category": "physical"
+            "id": "clue_window",
+            "title": "Janela dos Fundos Quebrada",
+            "category": "physical",
+            "description": "Quase todos os cacos estão na grama do quintal. Do lado de dentro sobraram três. Uma ponta presa na moldura tem uma gota de sangue. Amostra enviada à perícia."
           }
         },
         {
@@ -316,43 +683,36 @@
           "color": "#374151",
           "collidable": true,
           "clue": {
-            "id": "clue_safe_empty",
+            "id": "clue_safe",
             "title": "Cofre Aberto",
-            "description": "Porta aberta sem marcas de arrombamento ou arranhões no tambor. Interior vazio, com contorno retangular limpo na poeira do fundo.",
-            "category": "observation"
+            "category": "observation",
+            "description": "Sem arranhões no segredo nem na porta. Na prateleira de cima, um maço de dinheiro com cinta de banco: R$ 4 mil. Na de baixo, um retângulo sem poeira, do tamanho de uma pasta."
           }
         },
         {
-          "id": "obj_body_marker",
-          "label": "Marcação da Cena (Vítima)",
-          "kind": "body_marker",
+          "id": "obj_body",
+          "label": "Corpo de Roberto Nogueira",
+          "kind": "body",
           "interactionType": "inspect",
-          "position": { "x": -0.7, "z": -2.6 },
-          "size": { "width": 1.6, "height": 0.04, "depth": 1.0 },
-          "color": "#e2e8f0",
-          "collidable": false,
+          "position": { "x": -0.7, "z": -2.7 },
+          "size": { "width": 1.7, "height": 0.3, "depth": 0.6 },
+          "color": "#8fa1b3",
+          "collidable": true,
           "clue": {
-            "id": "clue_body_trauma",
-            "title": "Marcação da Vítima",
-            "description": "Posição registrada no piso do escritório. Traumatismo contuso único na região occipital do crânio.",
-            "category": "physical"
+            "id": "clue_body",
+            "title": "Corpo de Roberto Nogueira",
+            "category": "physical",
+            "description": "De bruços, entre a escrivaninha e a porta. Sangue sob a cabeça, nenhum sinal de luta em volta. Ainda usa um relógio de ouro no pulso. O legista vai mandar o exame do local por e-mail."
           }
         },
         {
           "id": "obj_sink",
           "label": "Pia e Ralo do Banheiro",
           "kind": "sink",
-          "interactionType": "inspect",
-          "position": { "x": 5.0, "z": -0.75 },
-          "size": { "width": 1.0, "height": 0.95, "depth": 0.6 },
+          "position": { "x": 5, "z": -0.75 },
+          "size": { "width": 1, "height": 0.95, "depth": 0.6 },
           "color": "#cbd5e1",
-          "collidable": true,
-          "clue": {
-            "id": "clue_sink_drain",
-            "title": "Pia e Ralo do Banheiro",
-            "description": "Pia de porcelana úmida. Ao redor do ralo metálico há resíduos escuros diluídos em água.",
-            "category": "physical"
-          }
+          "collidable": true
         },
         {
           "id": "obj_trash",
@@ -360,23 +720,23 @@
           "kind": "trash",
           "interactionType": "inspect",
           "position": { "x": -6.7, "z": -6.2 },
-          "size": { "width": 0.8, "height": 1.0, "depth": 0.8 },
+          "size": { "width": 0.8, "height": 1, "depth": 0.8 },
           "color": "#1e293b",
           "collidable": true,
           "clue": {
-            "id": "clue_trash_bag",
-            "title": "Saco Preto na Lixeira",
-            "description": "Contém os relógios de Roberto, um celular com a tela quebrada e um cupom fiscal de farmácia das 21h32 (curativos e antisséptico).",
-            "category": "physical"
-          },
-          "timelineEvents": [
-            {
-              "id": "tl_pharmacy_2132",
-              "time": "21:32 (Seg)",
-              "description": "Cupom fiscal de farmácia (curativos e antisséptico) encontrado na lixeira.",
-              "source": "Lixeira (Área de Serviço)"
+            "id": "clue_trash",
+            "title": "Saco na Lixeira de Serviço",
+            "category": "physical",
+            "description": "Uma toalha de rosto úmida, com manchas rosadas. Por cima dela, um papel rasgado em quatro pedaços que se encaixam.",
+            "document": {
+              "heading": "VALE",
+              "lines": [
+                "R$ 500,00 — adiantamento",
+                "Sônia Prado, 11/10/2010",
+                "A descontar em novembro. R.N."
+              ]
             }
-          ]
+          }
         }
       ]
     },
@@ -389,8 +749,8 @@
       "spawnPoint": { "x": 0, "z": 4.5 },
       "exitDoor": { "x": 0, "z": 5.4 },
       "interiorWalls": [
-        { "x": -4.75, "z": 1.0, "width": 6.5, "depth": 0.35, "height": 2.6 },
-        { "x": 4.75, "z": 1.0, "width": 6.5, "depth": 0.35, "height": 2.6 }
+        { "x": -4.75, "z": 1, "width": 6.5, "depth": 0.35, "height": 2.6 },
+        { "x": 4.75, "z": 1, "width": 6.5, "depth": 0.35, "height": 2.6 }
       ],
       "objects": [
         {
@@ -417,7 +777,7 @@
           "label": "Arquivo da Recepção",
           "kind": "cabinet",
           "position": { "x": 5.2, "z": 3.8 },
-          "size": { "width": 1.8, "height": 2.0, "depth": 1.0 },
+          "size": { "width": 1.8, "height": 2, "depth": 1 },
           "color": "#334155",
           "collidable": true
         },

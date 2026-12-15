@@ -10,7 +10,8 @@ import {
   type BoardCard,
   type PostItColor,
 } from '../store/useGameStore';
-import { InspectIllustration } from './scenes/InspectIllustration';
+import { CaseTimeline } from './CaseTimeline';
+import { CluePaper } from './CluePaper';
 
 const STICKY_COLORS: Record<
   PostItColor,
@@ -107,11 +108,14 @@ function SuspectPortrait({ name }: { name: string }) {
   const lower = name.toLowerCase();
   const isSonia = lower.includes('sônia') || lower.includes('sonia');
   const isCarlos = lower.includes('carlos');
+  const isRenata = lower.includes('renata');
+  const isHelena = lower.includes('helena');
+  const hasBun = isSonia || isHelena;
 
-  const bg = isCarlos ? '#334155' : isSonia ? '#3f3b47' : '#2f3d36';
-  const hair = isCarlos ? '#9ca3af' : isSonia ? '#44322a' : '#2b1e16';
-  const outfit = isCarlos ? '#1e293b' : isSonia ? '#475569' : '#52525b';
-  const tieOrCollar = isCarlos ? '#991b1b' : isSonia ? '#e2e8f0' : '#ca8a04';
+  const bg = isCarlos ? '#334155' : isSonia ? '#3f3b47' : isRenata ? '#4a3338' : isHelena ? '#38423f' : '#2f3d36';
+  const hair = isCarlos ? '#9ca3af' : isSonia ? '#44322a' : isRenata ? '#5b2a1c' : isHelena ? '#d6d3cb' : '#2b1e16';
+  const outfit = isCarlos ? '#1e293b' : isSonia ? '#475569' : isRenata ? '#292b3a' : isHelena ? '#6b5b73' : '#52525b';
+  const tieOrCollar = isCarlos ? '#991b1b' : isSonia || isRenata ? '#e2e8f0' : isHelena ? '#c4b5fd' : '#ca8a04';
 
   return (
     <svg
@@ -129,7 +133,13 @@ function SuspectPortrait({ name }: { name: string }) {
       <rect x="22" y="14" width="36" height="10" fill={hair} />
       <rect x="22" y="18" width="5" height="14" fill={hair} />
       <rect x="53" y="18" width="5" height="14" fill={hair} />
-      {isSonia && <rect x="30" y="8" width="20" height="8" fill={hair} />}
+      {isRenata && (
+        <>
+          <rect x="20" y="18" width="6" height="36" fill={hair} />
+          <rect x="54" y="18" width="6" height="36" fill={hair} />
+        </>
+      )}
+      {hasBun && <rect x="30" y="8" width="20" height="8" fill={hair} />}
       <rect x="29" y="29" width="6" height="4" fill="#1e293b" />
       <rect x="45" y="29" width="6" height="4" fill="#1e293b" />
       <rect x="28" y="26" width="8" height="2" fill={hair} />
@@ -148,6 +158,7 @@ export function InvestigationBoard() {
   const setBoardOpen = useGameStore((s) => s.setBoardOpen);
   const toggleNotebook = useGameStore((s) => s.toggleNotebook);
   const collectedClues = useGameStore((s) => s.collectedClues);
+  const cluePhotos = useGameStore((s) => s.cluePhotos);
   const statements = useGameStore((s) => s.statements);
   const boardCards = useGameStore((s) => s.boardCards);
   const boardLinks = useGameStore((s) => s.boardLinks);
@@ -164,7 +175,10 @@ export function InvestigationBoard() {
   const [zoom, setZoom] = useState(1);
 
   const [openTool, setOpenTool] = useState<'none' | 'sticky' | 'pin'>('none');
-  const [isNotepadOpen, setIsNotepadOpen] = useState(false);
+  /** Painel lateral aberto: só um por vez, para o quadro não ficar espremido. */
+  const [sidePanel, setSidePanel] = useState<'none' | 'notepad' | 'timeline'>('none');
+  const isNotepadOpen = sidePanel === 'notepad';
+  const isTimelineOpen = sidePanel === 'timeline';
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
 
@@ -433,8 +447,7 @@ export function InvestigationBoard() {
   const handlePinClueOrPerson = (
     sourceId: string,
     kind: 'clue' | 'suspect',
-    title: string,
-    objectKind?: BoardCard['objectKind']
+    title: string
   ) => {
     if (pinnedSourceIds.has(sourceId)) return;
     const pos = getDropWorldPos();
@@ -448,7 +461,6 @@ export function InvestigationBoard() {
       color: 'cream',
       x: pos.x,
       y: pos.y,
-      objectKind,
     });
     setSelectedCardId(id);
   };
@@ -484,6 +496,9 @@ export function InvestigationBoard() {
     expandedCardId !== null
       ? boardCards.find((c) => c.id === expandedCardId) ?? null
       : null;
+
+  const expandedClue = collectedClues.find((c) => c.id === expandedCard?.sourceId) ?? null;
+  const expandedStatement = statements.find((st) => st.id === expandedCard?.sourceId) ?? null;
 
   const linkSourceCard =
     isLinkMode && linkSourceId
@@ -620,8 +635,8 @@ export function InvestigationBoard() {
                 >
                   Use a barra à esquerda para fixar <strong>Notas Adesivas</strong>,{' '}
                   <strong>Evidências e Envolvidos no caso</strong>, <strong>Desconhecidos (?)</strong>,{' '}
-                  <strong>Imagens</strong>, <strong>Áreas</strong> ou abrir o{' '}
-                  <strong>Bloco de Notas</strong>.
+                  <strong>Imagens</strong> e <strong>Áreas</strong>, ou para abrir o{' '}
+                  <strong>Bloco de Notas</strong> e a <strong>Linha do Tempo</strong>.
                 </div>
               </div>
             )}
@@ -1220,10 +1235,20 @@ export function InvestigationBoard() {
                       />
                     )}
 
-                    {card.kind === 'clue' && card.objectKind && (
-                      <div style={{ pointerEvents: 'none', flexShrink: 0 }}>
-                        <InspectIllustration kind={card.objectKind} />
-                      </div>
+                    {card.sourceId && cluePhotos[card.sourceId] && (
+                      <img
+                        src={cluePhotos[card.sourceId]}
+                        alt=""
+                        draggable={false}
+                        style={{
+                          width: '100%',
+                          height: 110,
+                          objectFit: 'cover',
+                          border: '1px solid #8c8369',
+                          display: 'block',
+                          flexShrink: 0,
+                        }}
+                      />
                     )}
 
                     {card.kind === 'unknown' || card.kind === 'image' ? (
@@ -1405,7 +1430,14 @@ export function InvestigationBoard() {
                     icon: '🗒',
                     title: 'Bloco de Notas do Detetive',
                     active: isNotepadOpen,
-                    onClick: () => setIsNotepadOpen((v) => !v),
+                    onClick: () => setSidePanel((p) => (p === 'notepad' ? 'none' : 'notepad')),
+                  },
+                  {
+                    id: 'timeline',
+                    icon: '🕑',
+                    title: 'Linha do Tempo',
+                    active: isTimelineOpen,
+                    onClick: () => setSidePanel((p) => (p === 'timeline' ? 'none' : 'timeline')),
                   },
                 ] as const
               ).map((btn) => (
@@ -1592,8 +1624,7 @@ export function InvestigationBoard() {
                           handlePinClueOrPerson(
                             clue.id,
                             'clue',
-                            clue.title,
-                            clue.objectKind
+                            clue.title
                           )
                         }
                         className="pp-bevel-btn"
@@ -1720,6 +1751,8 @@ export function InvestigationBoard() {
             </div>
           </div>
 
+          {isTimelineOpen && <CaseTimeline onClose={() => setSidePanel('none')} />}
+
           {/* Docked Detective Ruled Notepad ("Bloco de Notas") */}
           {isNotepadOpen && (
             <div
@@ -1748,7 +1781,7 @@ export function InvestigationBoard() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setIsNotepadOpen(false)}
+                  onClick={() => setSidePanel('none')}
                   className="pp-bevel-btn"
                   style={{ padding: '2px 7px', fontSize: 11, fontWeight: 700 }}
                 >
@@ -1865,8 +1898,19 @@ export function InvestigationBoard() {
               </button>
             </div>
 
-            {expandedCard.kind === 'clue' && expandedCard.objectKind && (
-              <InspectIllustration kind={expandedCard.objectKind} />
+            {expandedCard.sourceId && cluePhotos[expandedCard.sourceId] && (
+              <img
+                src={cluePhotos[expandedCard.sourceId]}
+                alt={`Foto: ${expandedCard.title}`}
+                style={{
+                  width: '100%',
+                  maxWidth: 440,
+                  margin: '0 auto',
+                  flexShrink: 0,
+                  border: '2px solid #575b4f',
+                  imageRendering: 'pixelated',
+                }}
+              />
             )}
 
             {expandedCard.kind === 'suspect' && (
@@ -1930,6 +1974,20 @@ export function InvestigationBoard() {
                 <div style={{ fontSize: 16, fontWeight: 700, color: '#fef08a' }}>
                   {expandedCard.title}
                 </div>
+                {expandedStatement && (
+                  <div style={{ fontSize: 13, lineHeight: 1.55, color: '#e8e2cc' }}>
+                    <div style={{ color: '#9ca3af', fontSize: 11.5, marginBottom: 4 }}>
+                      {expandedStatement.role} • Depoimento das {expandedStatement.receivedAt}
+                    </div>
+                    “{expandedStatement.text}”
+                  </div>
+                )}
+                {expandedClue && (
+                  <div style={{ fontSize: 13, lineHeight: 1.55, color: '#e8e2cc' }}>
+                    {expandedClue.description}
+                  </div>
+                )}
+                {expandedClue?.document && <CluePaper document={expandedClue.document} />}
                 <textarea
                   value={expandedCard.body}
                   onChange={(e) =>

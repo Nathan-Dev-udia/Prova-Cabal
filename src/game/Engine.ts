@@ -1,6 +1,7 @@
 import { useGameStore } from '../store/useGameStore';
 import { CaseManager } from './CaseManager';
 import type { CaseObject } from './caseTypes';
+import type { InspectionView } from './interior/Inspection';
 import { FpInteriorMode } from './modes/FpInteriorMode';
 import type { GameMode } from './modes/GameMode';
 import { StreetMode } from './modes/StreetMode';
@@ -34,6 +35,8 @@ export class Engine {
   private activeInteractable: Interactable | null = null;
   private lastPrompt: string | null = null;
   private isPointerLocked = false;
+  /** Botão pressionado durante um exame: o mouse gira o objeto. */
+  private isDraggingInspection = false;
 
   private readonly pressedKeys = new Set<string>();
   private animationFrameId: number | null = null;
@@ -59,8 +62,13 @@ export class Engine {
         (state.isMapOpen && !prevState.isMapOpen)
       ) {
         this.pressedKeys.clear();
-        // Telefone, quadro e close-ups precisam do cursor: solta o mouse
+        // Telefone, quadro e exames precisam do cursor: solta o mouse
         if (this.isPointerLocked) document.exitPointerLock();
+      }
+      if (prevState.activeModal !== null && state.activeModal === null) {
+        this.isDraggingInspection = false;
+        if (this.mode instanceof FpInteriorMode) this.mode.endInspection();
+        if (!this.isOverlayBlocking()) this.requestLock();
       }
     });
 
@@ -83,6 +91,7 @@ export class Engine {
     this.pixelRenderer.domElement.addEventListener('wheel', this.handleWheel, { passive: false });
     this.container.addEventListener('mousedown', this.handleMouseDown);
     document.addEventListener('mousemove', this.handleMouseMove);
+    document.addEventListener('mouseup', this.handleMouseUp);
     document.addEventListener('pointerlockchange', this.handlePointerLockChange);
 
     if (typeof ResizeObserver !== 'undefined') {
@@ -114,6 +123,7 @@ export class Engine {
       onOpenAlarm: (obj, locName) => this.handleOpenAlarm(obj, locName),
       onOpenPc: (obj, locName) => this.handleOpenPc(obj, locName),
       onOpenWarrant: (obj) => {
+        this.beginInspection(obj);
         useGameStore.getState().openModal({ type: 'warrant', title: obj.label });
       },
     });
@@ -203,6 +213,15 @@ export class Engine {
   // Interações com objetos do caso
   // ---------------------------------------------------------------------------
 
+  /** Começa a animação do exame e guarda a foto da pista para o quadro. */
+  private beginInspection(obj: CaseObject): InspectionView {
+    if (!(this.mode instanceof FpInteriorMode)) return 'focus';
+    const clueId = obj.clue?.id;
+    return this.mode.beginInspection(obj, (photo) => {
+      if (clueId) useGameStore.getState().saveCluePhoto(clueId, photo);
+    });
+  }
+
   private handleInspectObject(obj: CaseObject, locationName: string): void {
     const store = useGameStore.getState();
     const clue = CaseManager.buildClue(obj, locationName);
@@ -213,10 +232,11 @@ export class Engine {
 
     store.openModal({
       type: 'inspect',
-      objectKind: obj.kind,
+      view: this.beginInspection(obj),
       title: clue?.title ?? obj.label,
       description: clue?.description ?? '',
       category: clue?.category,
+      document: clue?.document,
       locationName,
       isClueSaved: Boolean(clue),
     });
@@ -229,20 +249,27 @@ export class Engine {
     if (clue) store.collectClue(clue);
     if (timelineEvents.length > 0) store.addTimelineEvents(timelineEvents);
 
-    store.openModal({ type: 'alarm', title: obj.label, logs: obj.alarmLogs ?? [] });
+    this.beginInspection(obj);
+    store.openModal({
+      type: 'alarm',
+      title: obj.label,
+      logs: obj.alarmLogs ?? [],
+      sensors: obj.alarmSensors ?? [],
+      clockOffsetMin: obj.alarmClockOffsetMin ?? 0,
+    });
   }
 
   private handleOpenPc(obj: CaseObject, locationName: string): void {
+    if (!obj.pcConfig) return;
     const store = useGameStore.getState();
     const clue = CaseManager.buildClue(obj, locationName);
     const timelineEvents = CaseManager.getTimelineEvents(obj);
 
+    this.beginInspection(obj);
     store.openModal({
       type: 'pc',
       title: obj.label,
-      hint: obj.pcConfig?.hint ?? '',
-      password: obj.pcConfig?.password ?? '',
-      emails: obj.pcConfig?.emails ?? [],
+      config: obj.pcConfig,
       clue,
       timelineEvents,
     });
@@ -265,16 +292,30 @@ export class Engine {
   }
 
   /** Clique na cena em primeira pessoa captura o mouse (exige gesto do usuário). */
-  private handleMouseDown = (): void => {
+  private handleMouseDown = (event: MouseEvent): void => {
+    if (useGameStore.getState().activeModal !== null) {
+      // Só a cena inicia o giro; a interface por cima tem os próprios cliques
+      this.isDraggingInspection = event.target === this.pixelRenderer.domElement;
+      return;
+    }
     if (!this.mode?.usesPointerLock || this.isPointerLocked) return;
     if (this.isOverlayBlocking()) return;
+    this.requestLock();
+  };
+
+  private handleMouseUp = (): void => {
+    this.isDraggingInspection = false;
+  };
+
+  private requestLock(): void {
+    if (!this.mode?.usesPointerLock || this.isPointerLocked) return;
     try {
       // O Chrome recusa um novo lock logo após o Esc; basta clicar de novo.
       void Promise.resolve(this.pixelRenderer.domElement.requestPointerLock()).catch(() => {});
     } catch {
       // Navegador sem suporte ou bloqueado: segue sem lock
     }
-  };
+  }
 
   private handlePointerLockChange = (): void => {
     const locked = document.pointerLockElement === this.pixelRenderer.domElement;
@@ -284,11 +325,20 @@ export class Engine {
   };
 
   private handleMouseMove = (event: MouseEvent): void => {
+    if (this.isDraggingInspection && this.mode instanceof FpInteriorMode) {
+      this.mode.dragInspection(event.movementX, event.movementY);
+      return;
+    }
     if (!this.isPointerLocked) return;
     this.mode?.look?.(event.movementX, event.movementY);
   };
 
   private handleWheel = (event: WheelEvent): void => {
+    if (useGameStore.getState().activeModal !== null && this.mode instanceof FpInteriorMode) {
+      event.preventDefault();
+      this.mode.zoomInspection(event.deltaY);
+      return;
+    }
     if (this.isOverlayBlocking() || !this.mode?.onWheel) return;
     event.preventDefault();
     this.mode.onWheel(event.deltaY);
@@ -309,7 +359,8 @@ export class Engine {
     const state = useGameStore.getState();
 
     if (state.activeModal !== null) {
-      if (event.code === 'Escape') state.closeModal();
+      const closesWithE = state.activeModal.type === 'inspect' || state.activeModal.type === 'alarm';
+      if (event.code === 'Escape' || (closesWithE && event.code === 'KeyE')) state.closeModal();
       return;
     }
 
@@ -453,6 +504,7 @@ export class Engine {
     this.pixelRenderer.domElement.removeEventListener('wheel', this.handleWheel);
     this.container.removeEventListener('mousedown', this.handleMouseDown);
     document.removeEventListener('mousemove', this.handleMouseMove);
+    document.removeEventListener('mouseup', this.handleMouseUp);
     document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
     this.resizeObserver?.disconnect();
     if (this.isPointerLocked) document.exitPointerLock();

@@ -1,12 +1,16 @@
 import { create } from 'zustand';
 import type {
   AlarmLogEntry,
+  AlarmSensor,
   CaseClue,
-  CaseObjectKind,
+  CaseDay,
+  CaseEmail,
+  CaseEmailAttachment,
   CaseStatement,
   ClueCategory,
+  ClueDocument,
   InfopolRecord,
-  PcEmail,
+  PcConfig,
   TimelineEvent,
   WarrantConfig,
 } from '../game/caseTypes';
@@ -31,7 +35,6 @@ export interface BoardCard {
   color: PostItColor;
   x: number;
   y: number;
-  objectKind?: CaseObjectKind;
   imageUrl?: string;
   width?: number;
   height?: number;
@@ -45,15 +48,15 @@ export interface BoardLink {
   color: string;
 }
 
-export interface PhoneEmailAttachment {
+/** Linha escrita pelo jogador na Linha do Tempo do quadro. */
+export interface TimelineNote {
   id: string;
-  filename: string;
-  title: string;
-  sections: {
-    heading: string;
-    subheading?: string;
-    body: string;
-  }[];
+  /** Registro de origem, quando veio de uma prova. */
+  sourceId?: string;
+  day: CaseDay;
+  time: string;
+  text: string;
+  source: string;
 }
 
 export interface PhoneEmail {
@@ -64,24 +67,18 @@ export interface PhoneEmail {
   time: string;
   body: string;
   isRead: boolean;
-  attachments?: PhoneEmailAttachment[];
+  attachments?: CaseEmailAttachment[];
 }
 
-export interface WarrantSubmission {
-  suspectId: string;
-  crimeNatureId: string;
-  alibiProofId: string;
-  weaponId: string;
-  motiveId: string;
-  stagingProofId: string;
-}
+/** Opção escolhida em cada campo do pedido (id do campo -> id da opção). */
+export type WarrantSubmission = Record<string, string>;
 
 export interface WarrantEvaluation {
   approved: boolean;
   score: number;
   maxScore: number;
-  mandatoryPassed: boolean;
   bonusPoints: number;
+  maxBonusPoints: number;
   correctCount: number;
   wrongCount: number;
   totalFields: number;
@@ -90,10 +87,12 @@ export interface WarrantEvaluation {
 export type ActiveModal =
   | {
       type: 'inspect';
-      objectKind: CaseObjectKind;
+      /** 'hold': objeto na mão, gira. 'focus': a câmera foi até o objeto. */
+      view: 'hold' | 'focus';
       title: string;
       description: string;
       category?: ClueCategory;
+      document?: ClueDocument;
       locationName?: string;
       isClueSaved: boolean;
     }
@@ -101,13 +100,13 @@ export type ActiveModal =
       type: 'alarm';
       title: string;
       logs: AlarmLogEntry[];
+      sensors: AlarmSensor[];
+      clockOffsetMin: number;
     }
   | {
       type: 'pc';
       title: string;
-      hint: string;
-      password: string;
-      emails: PcEmail[];
+      config: PcConfig;
       clue?: CaseClue;
       timelineEvents?: TimelineEvent[];
     }
@@ -123,10 +122,9 @@ interface CaseInitPayload {
   statements: CaseStatement[];
   initialTimeline: TimelineEvent[];
   infopolRecords: InfopolRecord[];
-  infopolClue: CaseClue | null;
-  infopolTimelineEvent: TimelineEvent | null;
+  dossierAttachments: CaseEmailAttachment[];
+  emails: CaseEmail[];
   warrantConfig: WarrantConfig | null;
-  totalClues: number;
 }
 
 interface GameState {
@@ -152,17 +150,22 @@ interface GameState {
   statements: CaseStatement[];
   phoneEmails: PhoneEmail[];
   collectedClues: CaseClue[];
+  /** Fotos tiradas durante o exame, por id da pista. */
+  cluePhotos: Record<string, string>;
+  /** Registros com horário achados nas provas, como aparecem na fonte. */
   timeline: TimelineEvent[];
+  /** Linha do tempo montada pelo jogador. */
+  timelineNotes: TimelineNote[];
   infopolRecords: InfopolRecord[];
-  infopolClue: CaseClue | null;
-  infopolTimelineEvent: TimelineEvent | null;
-  infopolQueries: string[];
+  /** E-mails do caso que ainda não chegaram. */
+  pendingEmails: CaseEmail[];
+  /** Último e-mail recebido, para o aviso no HUD. */
+  emailNotice: { id: string; sender: string; subject: string } | null;
   warrantConfig: WarrantConfig | null;
   warrantResult: WarrantEvaluation | null;
   boardCards: BoardCard[];
   boardLinks: BoardLink[];
   notepadText: string;
-  totalClues: number;
   setFps: (fps: number) => void;
   setViewMode: (viewMode: ViewMode) => void;
   setPointerLocked: (isPointerLocked: boolean) => void;
@@ -185,9 +188,15 @@ interface GameState {
   closeModal: () => void;
   initCase: (data: CaseInitPayload) => void;
   collectClue: (clue: CaseClue) => void;
+  saveCluePhoto: (clueId: string, dataUrl: string) => void;
   addTimelineEvents: (events: TimelineEvent[]) => void;
   unlockPc: (clue?: CaseClue, timelineEvents?: TimelineEvent[]) => void;
   markPhoneEmailRead: (id: string) => void;
+  openEmailAttachment: (attachment: CaseEmailAttachment) => void;
+  dismissEmailNotice: () => void;
+  addTimelineNote: (note: Omit<TimelineNote, 'id'>) => void;
+  updateTimelineNote: (id: string, patch: Partial<TimelineNote>) => void;
+  removeTimelineNote: (id: string) => void;
   lookupInfopolPlate: (plate: string) => InfopolRecord | null;
   setWarrantResult: (result: WarrantEvaluation | null) => void;
   addBoardCard: (card: BoardCard) => void;
@@ -214,6 +223,33 @@ function mergeTimeline(
   return merged;
 }
 
+/** Registra pistas e entrega os e-mails que dependiam delas. */
+function registerClues(state: GameState, clues: CaseClue[]): Partial<GameState> {
+  const known = new Set(state.collectedClues.map((c) => c.id));
+  const fresh = clues.filter((c) => !known.has(c.id));
+  if (fresh.length === 0) return {};
+
+  const collectedClues = [...state.collectedClues, ...fresh];
+  for (const clue of fresh) known.add(clue.id);
+  const arrived = state.pendingEmails.filter((m) => m.requiresClueIds.every((id) => known.has(id)));
+  if (arrived.length === 0) return { collectedClues };
+
+  const last = arrived[arrived.length - 1];
+  return {
+    collectedClues,
+    pendingEmails: state.pendingEmails.filter((m) => !arrived.includes(m)),
+    phoneEmails: [...arrived.map((m) => ({ ...m, isRead: false })).reverse(), ...state.phoneEmails],
+    emailNotice: { id: last.id, sender: last.sender, subject: last.subject },
+  };
+}
+
+const CASE_START_CLOCK = '08:14';
+
+/** Hora oficial no jogo: avança conforme os e-mails chegam. */
+export function selectGameClock(state: { phoneEmails: PhoneEmail[] }): string {
+  return state.phoneEmails.reduce((max, m) => (m.time > max ? m.time : max), CASE_START_CLOCK);
+}
+
 function normalizePlate(value: string): string {
   return value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
@@ -238,17 +274,17 @@ export const useGameStore = create<GameState>((set, get) => ({
   statements: [],
   phoneEmails: [],
   collectedClues: [],
+  cluePhotos: {},
   timeline: [],
+  timelineNotes: [],
   infopolRecords: [],
-  infopolClue: null,
-  infopolTimelineEvent: null,
-  infopolQueries: [],
+  pendingEmails: [],
+  emailNotice: null,
   warrantConfig: null,
   warrantResult: null,
   boardCards: [],
   boardLinks: [],
   notepadText: '',
-  totalClues: 0,
   viewMode: 'street',
   isPointerLocked: false,
   renderLabel: '',
@@ -336,10 +372,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       {
         id: 'case_dossier_email',
         sender: 'plantao@2dp.pol.gov',
-        subject: 'Caso #01 — Casa 14 (B.O. e Depoimentos)',
+        subject: 'Casa 14 — B.O. e depoimentos',
         subtitle: '2ª DP • Plantão Policial',
         time: '08:09',
-        body: 'Seguem em anexo o Boletim de Ocorrência inicial e os depoimentos colhidos pela equipe.',
+        body: 'Seguem o B.O., os depoimentos da manhã e o cupom que a contadora entregou. O local está preservado e o corpo ainda está lá. Quando tiver uma tese, o pedido de mandado é na sua mesa, aqui na 2ª DP.',
         isRead: false,
         attachments: [
           {
@@ -349,7 +385,7 @@ export const useGameStore = create<GameState>((set, get) => ({
             sections: [
               {
                 heading: 'Registro Preliminar',
-                subheading: 'Terça-feira • 07h30 • Rua das Acácias, Casa 14',
+                subheading: 'Terça-feira, 19/10/2010 • Rua das Acácias, Casa 14',
                 body: data.policeReport,
               },
             ],
@@ -357,13 +393,14 @@ export const useGameStore = create<GameState>((set, get) => ({
           {
             id: 'doc_statements',
             filename: 'Depoimentos_Caso01.doc',
-            title: 'Depoimentos Colhidos — Caso #01',
+            title: 'Depoimentos Colhidos',
             sections: data.statements.map((stmt) => ({
               heading: stmt.author,
               subheading: `${stmt.role} • ${stmt.receivedAt}`,
               body: `“${stmt.text}”`,
             })),
           },
+          ...data.dossierAttachments,
         ],
       },
     ];
@@ -376,9 +413,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       phoneEmails: initialEmails,
       timeline: data.initialTimeline,
       infopolRecords: data.infopolRecords,
-      infopolClue: data.infopolClue,
-      infopolTimelineEvent: data.infopolTimelineEvent,
-      infopolQueries: [],
+      timelineNotes: [],
+      pendingEmails: data.emails,
+      emailNotice: null,
       warrantConfig: data.warrantConfig,
       warrantResult: null,
       boardCards: [],
@@ -387,22 +424,17 @@ export const useGameStore = create<GameState>((set, get) => ({
       isBoardOpen: false,
       isMapOpen: false,
       mapWaypoint: null,
-      totalClues: data.totalClues,
       collectedClues: [],
+      cluePhotos: {},
       activeModal: null,
       pcUnlocked: false,
     });
   },
 
-  collectClue: (clue) =>
-    set((state) => {
-      const alreadyCollected = state.collectedClues.some((c) => c.id === clue.id);
-      return {
-        collectedClues: alreadyCollected
-          ? state.collectedClues
-          : [...state.collectedClues, clue],
-      };
-    }),
+  collectClue: (clue) => set((state) => registerClues(state, [clue])),
+
+  saveCluePhoto: (clueId, dataUrl) =>
+    set((state) => ({ cluePhotos: { ...state.cluePhotos, [clueId]: dataUrl } })),
 
   addTimelineEvents: (events) =>
     set((state) => ({
@@ -410,20 +442,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     })),
 
   unlockPc: (clue, timelineEvents) =>
-    set((state) => {
-      const nextClues =
-        clue && !state.collectedClues.some((c) => c.id === clue.id)
-          ? [...state.collectedClues, clue]
-          : state.collectedClues;
-      const nextTimeline = timelineEvents
-        ? mergeTimeline(state.timeline, timelineEvents)
-        : state.timeline;
-      return {
-        pcUnlocked: true,
-        collectedClues: nextClues,
-        timeline: nextTimeline,
-      };
-    }),
+    set((state) => ({
+      ...registerClues(state, clue ? [clue] : []),
+      pcUnlocked: true,
+      timeline: mergeTimeline(state.timeline, timelineEvents ?? []),
+    })),
 
   markPhoneEmailRead: (id) =>
     set((state) => ({
@@ -431,6 +454,30 @@ export const useGameStore = create<GameState>((set, get) => ({
         m.id === id ? { ...m, isRead: true } : m
       ),
     })),
+
+  openEmailAttachment: (attachment) =>
+    set((state) => ({
+      ...registerClues(state, attachment.clue ? [attachment.clue] : []),
+      timeline: mergeTimeline(state.timeline, attachment.timelineEvents ?? []),
+    })),
+
+  dismissEmailNotice: () => set({ emailNotice: null }),
+
+  addTimelineNote: (note) =>
+    set((state) => ({
+      timelineNotes: [
+        ...state.timelineNotes,
+        { ...note, id: `tnote_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` },
+      ],
+    })),
+
+  updateTimelineNote: (id, patch) =>
+    set((state) => ({
+      timelineNotes: state.timelineNotes.map((n) => (n.id === id ? { ...n, ...patch } : n)),
+    })),
+
+  removeTimelineNote: (id) =>
+    set((state) => ({ timelineNotes: state.timelineNotes.filter((n) => n.id !== id) })),
 
   lookupInfopolPlate: (plate) => {
     const normalized = normalizePlate(plate);
@@ -443,17 +490,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!matched) return null;
 
     set((prev) => ({
-      infopolQueries: prev.infopolQueries.includes(matched.plate)
-        ? prev.infopolQueries
-        : [...prev.infopolQueries, matched.plate],
-      collectedClues:
-        prev.infopolClue &&
-        !prev.collectedClues.some((c) => c.id === prev.infopolClue?.id)
-          ? [...prev.collectedClues, prev.infopolClue]
-          : prev.collectedClues,
-      timeline: prev.infopolTimelineEvent
-        ? mergeTimeline(prev.timeline, [prev.infopolTimelineEvent])
-        : prev.timeline,
+      ...registerClues(prev, matched.clue ? [matched.clue] : []),
+      timeline: mergeTimeline(prev.timeline, matched.timelineEvents ?? []),
     }));
 
     return matched;

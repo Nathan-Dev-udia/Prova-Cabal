@@ -24,11 +24,11 @@ Um jogo de investigação policial com **duas perspectivas**: a cidade em **3D v
 
 ### Investigação Justa em Primeira Pessoa
 Tirar a visão geral do cômodo não pode virar caça a pixel:
-* **Redundância:** Cada conclusão obrigatória pode ser alcançada por mais de uma prova (no Caso 01, o álibi cai pela placa **ou** pelo e-mail).
+* **Redundância:** Cada conclusão obrigatória pode ser alcançada por mais de uma prova (no Caso 01, o atraso do alarme aparece nos depoimentos, no relógio do painel **e** no laudo do legista).
 * **Tamanho e posição:** Nenhuma prova essencial é menor que um objeto de mão, e todas ficam em lugares lógicos e visíveis.
 * **Feedback discreto:** A mira muda levemente ao olhar para algo examinável, sem contornos brilhantes.
-* **Leitura no close-up:** Documentos no mundo 3D são ilegíveis de propósito; o texto é lido no close-up, que também é o momento de coletar a pista.
-* **Sem inspeção 3D de objetos:** Não girar objetos na mão — o close-up cumpre esse papel.
+* **Leitura no exame:** De longe, os documentos são ilegíveis; o texto é lido com o papel na mão e transcrito no painel ao lado. Esse também é o momento de coletar a pista.
+* **Inspeção 3D:** Objetos de mão flutuam na frente da câmera e podem ser girados; a câmera vai até os objetos fixos (`interior/Inspection.ts`). O que a pista descreve precisa estar visível no modelo.
 * **Playtest:** Como os casos são escritos à mão, testar com outras pessoas é a ferramenta principal para calibrar a dificuldade.
 
 ### Decisões-Chave de Escopo e Performance
@@ -50,7 +50,7 @@ Projetada para ser **code-first no VS Code**, facilitando o trabalho com agentes
 | **Linguagem** | TypeScript | Linguagem única para o motor 3D e para a interface, garantindo tipagem forte. |
 | **Motor 3D** | Three.js | Um único renderizador com dois modos: câmera vista de cima seguindo o detetive na cidade e câmera em primeira pessoa (pointer lock) nos interiores. Loop principal, troca de cenas, colisão simples (AABB) e raycast de interação. |
 | **Cenários** | Code-first + `.glb` | Ver "Fluxo de Cenários" abaixo. |
-| **Interface (UI)** | React | Camada transparente sobre o Canvas para HUD, telefone, quadro de investigação, close-ups e formulário de mandado. |
+| **Interface (UI)** | React | Camada transparente sobre o Canvas para HUD, telefone, quadro de investigação, exame de objetos e formulário de mandado. |
 | **Estado** | Zustand | Ponte leve entre Three.js e React (atualiza a UI apenas quando um evento ocorre, nunca a 60 FPS). |
 | **Build (Dev)** | Vite | Ambiente de desenvolvimento rápido no navegador (sem precisar do Tauri no início). |
 | **Empacotamento (Futuro)** | Tauri (Rust) | Acoplado apenas nas fases finais para gerar o `.exe` leve e ler/gravar saves e JSONs no disco via plugins nativos. **Nenhuma lógica de jogo roda em Rust.** Medir cedo o desempenho do WebGL no WebKit (Mac/Linux). |
@@ -105,11 +105,11 @@ A estratégia é validar a diversão e a performance cedo, construindo uma peça
 ### Fases 1 a 3: Concluídas
 * Rua, movimentação, colisão AABB e contador de FPS.
 * Interiores data-driven com fade e inspeção `[E]`.
-* Caso 01 completo (*O Latrocínio da Rua das Acácias*): close-ups, Telefone 2010, INFOPOL, Quadro de Investigação, 2ª DP e Formulário de Mandado.
+* Caso 01 completo (*A Última Visita da Casa 14*): exame de objetos, Telefone 2010, INFOPOL, Quadro de Investigação, 2ª DP e Formulário de Mandado.
 * Feitas num motor isométrico 2D provisório, já substituído pelo motor 3D. Toda a camada React, a store e o JSON do caso foram mantidos.
 
 ### Fase 4: Interiores em Primeira Pessoa
-* **Protótipo:** Escritório da Casa 14 em Three.js com cenário sem acabamento, movimento `WASD` + mouse, colisão AABB, raycast de interação chamando os mesmos callbacks dos modais atuais, pointer lock integrado ao telefone, quadro, PC e close-ups. *(Feito, com Casa 14 e 2ª DP inteiras em geometria simples.)*
+* **Protótipo:** Escritório da Casa 14 em Three.js com cenário sem acabamento, movimento `WASD` + mouse, colisão AABB, raycast de interação chamando os mesmos callbacks dos modais atuais, pointer lock integrado ao telefone, quadro, PC e exame de objetos. *(Feito, com Casa 14 e 2ª DP inteiras em geometria simples.)*
 * **Marco de validação:** Sem a visão geral do cômodo, a dedução continua justa e divertida?
 * **Direção de arte:** Teste em um cômodo para definir o estilo dos interiores e uma paleta compartilhada com a cidade.
 * **Fluxo de produção:** Construtor de cômodos em código, carregamento de objetos `.glb` de kits e modo editor para posicionar objetos e exportar o JSON. Ajustar o schema do caso (altura, rotação, fixação na parede/chão/superfície) e refazer o layout em escala humana.
@@ -138,7 +138,6 @@ A estratégia é validar a diversão e a performance cedo, construindo uma peça
 
 ## 5. Controle de Escopo (O que NÃO fazer agora)
 * **Não** instalar Tauri, Rust ou Rapier3D antes da Fase 7.
-* **Não** criar inspeção 3D de objetos (girar na mão); o close-up cumpre esse papel.
 * **Não** trabalhar no gerador procedural enquanto a sequência de casos autorais não estiver de pé.
 * **Não** criar sistema de diálogo ou interrogatório procedural.
 * **Não** simular rotinas em tempo real para NPCs fora do caso.

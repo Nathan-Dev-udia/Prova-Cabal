@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CaseObject } from '../caseTypes';
-import { seededRandom } from '../render/pixelTextures';
+import { makeDocumentTexture, makePlaqueTexture, seededRandom } from '../render/pixelTextures';
+import type { HoldSpec } from './Inspection';
 
 /**
  * Geometria provisória ("graybox") dos objetos do caso para a primeira pessoa.
@@ -49,6 +50,26 @@ function floorDecal(
   mesh.receiveShadow = true;
   return mesh;
 }
+
+/** Parte do objeto que sai do lugar e flutua na frente da câmera durante o exame. */
+function holdable(spec: HoldSpec): THREE.Group {
+  const item = new THREE.Group();
+  item.userData.hold = spec;
+  return item;
+}
+
+/** Folha deitada com o documento da pista na face de cima (leitor do lado +z). */
+function paperSheet(obj: CaseObject, w: number, d: number, paper: string): THREE.Mesh {
+  const blank = lambert(paper);
+  const doc = obj.clue?.document;
+  const face = doc ? new THREE.MeshLambertMaterial({ map: makeDocumentTexture(doc, w, d, paper) }) : blank;
+  const sheet = new THREE.Mesh(new THREE.BoxGeometry(w, 0.003, d), [blank, blank, face, blank, blank, blank]);
+  sheet.receiveShadow = true;
+  return sheet;
+}
+
+/** Deitado sobre um móvel, com a frente para +z: levanta a face de cima até quem olha. */
+const LYING_FLAT: HoldSpec = { tiltX: Math.PI / 2 - 0.12, turnY: 0 };
 
 /**
  * Objetos de parede (quadro, alarme) ficam encostados na parede externa mais próxima,
@@ -144,19 +165,46 @@ function buildDrawer(obj: CaseObject, group: THREE.Group): void {
   const front = lambert(new THREE.Color(obj.color).multiplyScalar(1.25));
   group.add(box(w * 0.86, h * 0.28, 0.3, front, 0, h * 0.78, d / 2 + 0.12));
   group.add(box(0.12, 0.03, 0.03, lambert('#9ca3af'), 0, h * 0.78, d / 2 + 0.28));
+
+  // Pasta de fichas saindo da gaveta
+  const folder = holdable(LYING_FLAT);
+  folder.position.set(0, h * 0.92 + 0.012, d / 2 + 0.13);
+  folder.add(box(0.36, 0.008, 0.27, lambert('#b39560'), 0, -0.006, 0));
+  folder.add(box(0.1, 0.008, 0.03, lambert('#b39560'), -0.11, -0.006, -0.145));
+  folder.add(paperSheet(obj, 0.34, 0.25, '#efe8d2'));
+  group.add(folder);
 }
 
 function buildSafe(obj: CaseObject, group: THREE.Group): void {
   const { width: w, height: h, depth: d } = obj.size;
   const metal = lambert(obj.color);
-  group.add(box(w, h, d, metal, 0, h / 2, 0));
-  // Interior escuro e vazio
-  const inner = new THREE.Mesh(
-    new THREE.PlaneGeometry(w * 0.78, h * 0.72),
-    new THREE.MeshBasicMaterial({ color: '#0b0d10' })
-  );
-  inner.position.set(0, h / 2, d / 2 + 0.002);
-  group.add(inner);
+  // Caixa oca: dá para ver o interior quando a câmera se aproxima
+  const wall = 0.1;
+  const inner = lambert('#1a1f27');
+  group.add(box(w, wall, d, metal, 0, wall / 2, 0));
+  group.add(box(w, wall, d, metal, 0, h - wall / 2, 0));
+  for (const s of [-1, 1]) group.add(box(wall, h - wall * 2, d, metal, s * (w / 2 - wall / 2), h / 2, 0));
+  group.add(box(w - wall * 2, h - wall * 2, 0.06, inner, 0, h / 2, -d / 2 + 0.03));
+  const shelfY = h * 0.52;
+  const innerW = w - wall * 2;
+  const innerD = d - 0.1;
+  group.add(box(innerW, 0.04, innerD, lambert('#4b5563'), 0, shelfY, 0));
+  // Maço na prateleira de cima
+  group.add(box(0.3, 0.07, 0.15, lambert('#6f8c60'), -0.1, shelfY + 0.055, 0.15));
+  group.add(box(0.06, 0.074, 0.154, lambert('#e5dfc9'), -0.1, shelfY + 0.055, 0.15));
+  // Poeira no fundo, com um retângulo limpo
+  const dust = lambert('#6d6a64');
+  const gap = { w: 0.46, d: 0.34, z: 0.14 };
+  const floorY = wall + 0.003;
+  const frontZ = innerD / 2;
+  for (const s of [-1, 1]) {
+    const sideW = (innerW - gap.w) / 2;
+    group.add(box(sideW, 0.006, innerD, dust, s * (gap.w / 2 + sideW / 2), floorY, 0));
+  }
+  const backD = gap.z - gap.d / 2 + frontZ;
+  const restD = frontZ - (gap.z + gap.d / 2);
+  group.add(box(gap.w, 0.006, backD, dust, 0, floorY, -frontZ + backD / 2));
+  group.add(box(gap.w, 0.006, restD, dust, 0, floorY, frontZ - restD / 2));
   // Porta aberta girando na dobradiça esquerda
   const hinge = new THREE.Group();
   hinge.position.set(-w / 2, h / 2, d / 2);
@@ -169,41 +217,65 @@ function buildStatuette(obj: CaseObject, group: THREE.Group): void {
   const { width: w, depth: d } = obj.size;
   // Estante baixa com a estatueta de bronze em cima
   const shelfH = 1.05;
-  const wood = lambert('#4a3020');
-  group.add(box(w, shelfH, d, wood, 0, shelfH / 2, 0));
+  group.add(box(w, shelfH, d, lambert('#4a3020'), 0, shelfH / 2, 0));
+  // Poeira no tampo, com o contorno limpo que aparece ao levantar a peça
+  const dust = lambert('#7d7263');
+  const clean = 0.15;
+  const sideW = (w - clean) / 2;
+  const sideD = (d - clean) / 2;
+  for (const s of [-1, 1]) {
+    group.add(box(sideW, 0.003, d, dust, s * (clean / 2 + sideW / 2), shelfH + 0.0015, 0));
+    group.add(box(clean, 0.003, sideD, dust, 0, shelfH + 0.0015, s * (clean / 2 + sideD / 2)));
+  }
+
+  const item = holdable({ tiltX: 0.18, turnY: -0.5 });
+  item.position.y = shelfH;
   const bronze = lambert(obj.color);
-  group.add(box(0.2, 0.05, 0.2, bronze, 0, shelfH + 0.025, 0));
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.3, 6), bronze);
-  body.position.set(0, shelfH + 0.2, 0);
-  body.castShadow = true;
-  group.add(body);
-  const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 0), bronze);
-  head.position.set(0, shelfH + 0.4, 0);
+  const bright = lambert(new THREE.Color(obj.color).multiplyScalar(1.45));
+  item.add(box(0.125, 0.006, 0.125, lambert('#24382b'), 0, 0.003, 0));
+  item.add(box(0.06, 0.002, 0.05, lambert('#14201a'), 0.02, -0.001, 0.015));
+  item.add(box(0.13, 0.03, 0.13, bronze, 0, 0.021, 0));
+  item.add(box(0.1, 0.02, 0.1, bright, 0, 0.046, 0));
+  // Figura de pé com um braço erguido
+  for (const s of [-1, 1]) item.add(box(0.026, 0.11, 0.03, bronze, s * 0.017, 0.111, 0));
+  item.add(box(0.066, 0.1, 0.04, bronze, 0, 0.213, 0));
+  item.add(box(0.084, 0.026, 0.044, bright, 0, 0.256, 0));
+  const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.026, 0), bright);
+  head.position.y = 0.298;
   head.castShadow = true;
-  group.add(head);
-  // Mancha avermelhada nos sulcos da base
-  group.add(box(0.12, 0.012, 0.03, lambert('#4a1414'), 0.02, shelfH + 0.055, 0.09));
+  item.add(head);
+  item.add(box(0.02, 0.1, 0.022, bronze, -0.05, 0.205, 0));
+  item.add(box(0.02, 0.12, 0.022, bronze, 0.05, 0.315, 0));
+  const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.022, 0), bright);
+  orb.position.set(0.05, 0.392, 0);
+  orb.castShadow = true;
+  item.add(orb);
+  group.add(item);
 }
 
-function buildPainting(obj: CaseObject, group: THREE.Group): void {
+function buildPainting(group: THREE.Group): void {
   // Placa comemorativa: moldura escura com placa dourada
   group.add(box(0.9, 0.65, 0.05, lambert('#3b2414'), 0, 1.6, 0.025));
   const plate = new THREE.Mesh(
     new THREE.PlaneGeometry(0.7, 0.45),
-    lambert(obj.color || '#b08d3a')
+    new THREE.MeshLambertMaterial({
+      map: makePlaqueTexture(['NOGUEIRA & VASCONCELOS', 'DISTRIBUIDORA', '15 anos de portas abertas', 'Agosto de 2004']),
+    })
   );
   plate.position.set(0, 1.6, 0.052);
   group.add(plate);
 }
 
-function buildAlarm(obj: CaseObject, group: THREE.Group): void {
-  group.add(box(0.32, 0.42, 0.08, lambert(obj.color), 0, 1.45, 0.04));
-  group.add(box(0.2, 0.12, 0.01, lambert('#111827'), 0, 1.52, 0.085));
-  const led = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.03, 0.03),
-    new THREE.MeshBasicMaterial({ color: '#22c55e' })
-  );
-  led.position.set(0.11, 1.62, 0.086);
+function buildAlarm(group: THREE.Group): void {
+  // O visor (0,34 x 0,24 m, centro em y = 1,52) recebe a tela de AlarmModal durante o exame
+  group.add(box(0.44, 0.46, 0.08, lambert('#3a3e38'), 0, 1.46, 0.04));
+  group.add(box(0.37, 0.27, 0.012, lambert('#151813'), 0, 1.52, 0.08));
+  const lcd = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.24), new THREE.MeshBasicMaterial({ color: '#0c1f14' }));
+  lcd.position.set(0, 1.52, 0.09);
+  group.add(lcd);
+  for (let i = 0; i < 4; i++) group.add(box(0.06, 0.035, 0.015, lambert('#575c54'), -0.12 + i * 0.08, 1.31, 0.085));
+  const led = new THREE.Mesh(new THREE.PlaneGeometry(0.02, 0.02), new THREE.MeshBasicMaterial({ color: '#ef4444' }));
+  led.position.set(0.18, 1.67, 0.087);
   group.add(led);
 }
 
@@ -241,6 +313,16 @@ function buildWindow(obj: CaseObject, group: THREE.Group): void {
     tri.computeVertexNormals();
     group.add(new THREE.Mesh(tri, glassMat));
   }
+
+  // Ponta maior presa na moldura, com a gota
+  const tip = new THREE.BufferGeometry();
+  const right = w / 2 - 0.04;
+  tip.setAttribute('position', new THREE.Float32BufferAttribute([right, 1.3, 0, right, 1.75, 0, right - 0.3, 1.42, 0], 3));
+  tip.computeVertexNormals();
+  group.add(new THREE.Mesh(tip, glassMat));
+  const drop = lambert('#7f1d1d');
+  group.add(box(0.03, 0.03, 0.012, drop, right - 0.2, 1.45, 0.004));
+  group.add(box(0.012, 0.05, 0.012, drop, right - 0.195, 1.415, 0.004));
 
   // Cacos no chão: quase todos do lado de FORA (quintal), poucos dentro.
   // É a pista "janela quebrada de dentro para fora".
@@ -301,30 +383,79 @@ function buildSink(obj: CaseObject, group: THREE.Group): void {
   mirror.position.set(0, 1.55, -0.252);
   group.add(mirror);
 
-  // Ralo e resíduo escuro diluído ao redor do ralo + gota no piso
+  // Ralo
   group.add(floorDecal(new THREE.CircleGeometry(0.045, 8), lambert('#334155'), 0, 0.858, 0.02));
-  group.add(floorDecal(new THREE.CircleGeometry(0.11, 8), lambert('#4a1916'), 0, 0.856, 0.02));
-  group.add(floorDecal(new THREE.CircleGeometry(0.045, 6), lambert('#3a1a16'), 0.18, 0.012, 0.36));
 }
 
-function buildBodyMarker(_obj: CaseObject, group: THREE.Group): void {
-  // Poça escura perto da cabeça
-  group.add(
-    floorDecal(new THREE.CircleGeometry(0.32, 10), lambert('#3d0b0e'), -0.55, 0.011, -0.05)
-  );
-  // Contorno de giz (linha 1px combina com o render em baixa resolução)
-  const outline: [number, number][] = [
-    [-0.8, 0], [-0.75, -0.15], [-0.6, -0.18], [-0.5, -0.12], [-0.4, -0.35], [-0.15, -0.55],
-    [-0.05, -0.45], [-0.25, -0.22], [0.25, -0.2], [0.8, -0.32], [0.85, -0.2], [0.35, -0.05],
-    [0.35, 0.05], [0.85, 0.22], [0.8, 0.34], [0.25, 0.2], [-0.25, 0.22], [-0.1, 0.5],
-    [-0.2, 0.58], [-0.4, 0.35], [-0.5, 0.12], [-0.6, 0.18], [-0.75, 0.15],
-  ];
-  const points = outline.map(([x, z]) => new THREE.Vector3(x, 0.014, z));
-  const line = new THREE.LineLoop(
-    new THREE.BufferGeometry().setFromPoints(points),
-    new THREE.LineBasicMaterial({ color: '#e8e4d8' })
-  );
-  group.add(line);
+/** Roberto de bruços, cabeça para -x. */
+function buildBody(obj: CaseObject, group: THREE.Group): void {
+  const shirt = lambert(obj.color);
+  const pants = lambert('#39404d');
+  const skin = lambert('#c9a589');
+  const hair = lambert('#8b8e94');
+  const shoe = lambert('#4a3324');
+
+  // Sangue sob a cabeça
+  const blood = floorDecal(new THREE.CircleGeometry(0.3, 12), lambert('#3d0b0e'), -0.74, 0.011, 0.02);
+  blood.scale.set(1, 0.8, 1);
+  group.add(blood);
+
+  // Cabeça (rosto virado para +z), pescoço, tronco e cinto
+  group.add(box(0.23, 0.2, 0.22, hair, -0.72, 0.11, 0));
+  group.add(box(0.14, 0.13, 0.03, skin, -0.71, 0.08, 0.115));
+  group.add(box(0.1, 0.1, 0.12, skin, -0.57, 0.1, 0));
+  group.add(box(0.5, 0.2, 0.44, shirt, -0.28, 0.11, 0));
+  group.add(box(0.16, 0.18, 0.38, shirt, 0.03, 0.1, 0));
+  group.add(box(0.05, 0.19, 0.39, lambert('#3b2a1c'), 0.12, 0.1, 0));
+
+  // Pernas levemente abertas, com sapatos
+  for (const side of [-1, 1]) {
+    const leg = new THREE.Group();
+    leg.position.set(0.14, 0, side * 0.1);
+    leg.rotation.y = -side * 0.1;
+    leg.add(box(0.78, 0.15, 0.17, pants, 0.39, 0.085, 0));
+    leg.add(box(0.14, 0.12, 0.12, shoe, 0.84, 0.07, 0));
+    group.add(leg);
+  }
+
+  // Braço esticado à frente da cabeça, com o relógio de ouro
+  const reach = new THREE.Group();
+  reach.position.set(-0.44, 0, -0.27);
+  reach.add(box(0.16, 0.12, 0.2, shirt, 0, 0.07, 0));
+  reach.add(box(0.38, 0.1, 0.12, shirt, -0.26, 0.06, -0.04));
+  reach.add(box(0.05, 0.11, 0.13, lambert('#d9a520'), -0.47, 0.06, -0.04));
+  reach.add(box(0.14, 0.07, 0.1, skin, -0.56, 0.045, -0.04));
+  group.add(reach);
+
+  // Outro braço ao longo do corpo
+  group.add(box(0.46, 0.11, 0.12, shirt, -0.22, 0.06, 0.29));
+  group.add(box(0.13, 0.07, 0.1, skin, 0.07, 0.045, 0.29));
+}
+
+/** Telefone com secretária eletrônica sobre o aparador, virado para a mesa (-x). */
+function buildAnsweringMachine(obj: CaseObject, group: THREE.Group): void {
+  const item = holdable({ tiltX: 1.05, turnY: Math.PI / 2 });
+  item.position.y = 0.86;
+  item.add(box(0.24, 0.06, 0.34, lambert(obj.color), 0, 0.03, 0));
+  // Fone no gancho
+  item.add(box(0.21, 0.03, 0.06, lambert('#0b1220'), 0, 0.085, -0.11));
+  for (const s of [-1, 1]) item.add(box(0.06, 0.05, 0.075, lambert('#131c2d'), s * 0.08, 0.08, -0.11));
+  // Visor, teclado e luz de recado
+  const lcd = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.006, 0.17), new THREE.MeshBasicMaterial({ color: '#3f7a52' }));
+  lcd.position.set(0.07, 0.063, 0.05);
+  item.add(lcd);
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 3; col++) {
+      item.add(box(0.018, 0.01, 0.026, lambert('#94a3b8'), 0.02 - row * 0.028, 0.065, -0.015 + col * 0.036));
+    }
+  }
+  item.add(box(0.03, 0.01, 0.03, lambert('#64748b'), -0.03, 0.065, 0.13));
+  const led = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 0.02), new THREE.MeshBasicMaterial({ color: '#ef4444' }));
+  led.position.set(0.015, 0.066, 0.13);
+  item.add(led);
+  // Etiqueta embaixo
+  item.add(box(0.1, 0.002, 0.14, lambert('#d6d3cb'), 0, -0.001, 0.03));
+  group.add(item);
 }
 
 function buildTrash(obj: CaseObject, group: THREE.Group): void {
@@ -338,6 +469,35 @@ function buildTrash(obj: CaseObject, group: THREE.Group): void {
   bag.scale.set(1, 0.7, 1);
   bag.castShadow = true;
   group.add(bag);
+
+  // Conteúdo aparecendo na boca do saco
+  const contents = holdable(LYING_FLAT);
+  contents.position.set(0, 1.03, 0);
+  contents.add(box(0.3, 0.03, 0.22, lambert('#b9c3cf'), 0, 0, 0));
+  contents.add(box(0.28, 0.02, 0.2, lambert('#d5dce4'), 0.01, 0.02, 0.005));
+  contents.add(box(0.07, 0.002, 0.05, lambert('#c08a8a'), -0.09, 0.031, -0.06));
+  contents.add(box(0.05, 0.002, 0.04, lambert('#b07474'), 0.1, 0.031, 0.07));
+  contents.add(box(0.1, 0.003, 0.08, lambert('#b07474'), 0.04, -0.016, 0.02));
+  const doc = obj.clue?.document;
+  if (doc) {
+    // Papel rasgado em quatro: cada pedaço mostra o seu quarto do texto
+    const size = { w: 0.2, d: 0.13 };
+    const face = new THREE.MeshLambertMaterial({ map: makeDocumentTexture(doc, size.w, size.d) });
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const geometry = new THREE.PlaneGeometry(size.w / 2, size.d / 2);
+        const uv = geometry.attributes.uv;
+        for (let i = 0; i < uv.count; i++) {
+          uv.setXY(i, uv.getX(i) / 2 + (sx > 0 ? 0.5 : 0), uv.getY(i) / 2 + (sz < 0 ? 0.5 : 0));
+        }
+        const piece = new THREE.Mesh(geometry, face);
+        piece.rotation.set(-Math.PI / 2, 0, sx * sz * 0.07);
+        piece.position.set(sx * (size.w / 4 + 0.006), 0.036, sz * (size.d / 4 + 0.006));
+        contents.add(piece);
+      }
+    }
+  }
+  group.add(contents);
 }
 
 function buildNoteTable(obj: CaseObject, group: THREE.Group): void {
@@ -349,7 +509,10 @@ function buildNoteTable(obj: CaseObject, group: THREE.Group): void {
       group.add(box(0.04, 0.7, 0.04, wood, sx * 0.35, 0.35, sz * 0.2));
     }
   }
-  group.add(box(0.15, 0.005, 0.2, lambert('#f3eedf'), 0.1, 0.745, 0.04));
+  const note = holdable(LYING_FLAT);
+  note.position.set(0.12, 0.745, 0.04);
+  note.add(paperSheet(obj, 0.27, 0.2, '#f3eedf'));
+  group.add(note);
   // Pratinho cerâmico com chave
   group.add(box(0.14, 0.02, 0.12, lambert('#cbd5e1'), -0.14, 0.75, 0.06));
   group.add(box(0.06, 0.01, 0.025, lambert('#d97706'), -0.14, 0.765, 0.06));
@@ -397,13 +560,13 @@ export function buildCaseObjectMesh(obj: CaseObject, room: RoomBounds): THREE.Gr
       buildStatuette(obj, group);
       break;
     case 'painting': {
-      buildPainting(obj, group);
+      buildPainting(group);
       const snap = snapToWall(x, z, room, 0.01);
       ({ x, z, rotY } = snap);
       break;
     }
     case 'alarm': {
-      buildAlarm(obj, group);
+      buildAlarm(group);
       const snap = snapToWall(x, z, room, 0.01);
       ({ x, z, rotY } = snap);
       break;
@@ -415,8 +578,11 @@ export function buildCaseObjectMesh(obj: CaseObject, room: RoomBounds): THREE.Gr
     case 'sink':
       buildSink(obj, group);
       break;
-    case 'body_marker':
-      buildBodyMarker(obj, group);
+    case 'body':
+      buildBody(obj, group);
+      break;
+    case 'answering_machine':
+      buildAnsweringMachine(obj, group);
       break;
     case 'trash':
       buildTrash(obj, group);

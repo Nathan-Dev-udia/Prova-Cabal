@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useGameStore, type TimeOfDay } from '../store/useGameStore';
 import { Minimap } from './Minimap';
 
@@ -6,6 +7,8 @@ const TIME_OF_DAY_LABELS: Record<TimeOfDay, string> = {
   day: 'Dia',
   night: 'Noite',
 };
+
+const EMAIL_NOTICE_MS = 6000;
 
 function getFpsColor(fps: number): string {
   if (fps >= 50) return '#4ade80';
@@ -37,10 +40,20 @@ export function HUD() {
   const isPointerLocked = useGameStore((s) => s.isPointerLocked);
   const renderLabel = useGameStore((s) => s.renderLabel);
 
+  const emailNotice = useGameStore((s) => s.emailNotice);
+  const dismissEmailNotice = useGameStore((s) => s.dismissEmailNotice);
+
   const isOverlayOpen = isNotebookOpen || isBoardOpen || isMapOpen || activeModal !== null;
   const isFp = viewMode === 'fp';
   const showClickToExplore = isFp && !isPointerLocked && !isOverlayOpen && !isTransitioning;
   const showCrosshair = isFp && isPointerLocked && !isOverlayOpen;
+
+  // O aviso só conta o tempo com a tela livre: e-mails costumam chegar durante um exame
+  useEffect(() => {
+    if (!emailNotice || isOverlayOpen) return;
+    const timerId = window.setTimeout(dismissEmailNotice, EMAIL_NOTICE_MS);
+    return () => window.clearTimeout(timerId);
+  }, [emailNotice, isOverlayOpen, dismissEmailNotice]);
 
   return (
     <>
@@ -222,6 +235,28 @@ export function HUD() {
           </button>
         </div>
 
+        {/* Aviso de e-mail novo */}
+        {emailNotice && !isOverlayOpen && (
+          <div
+            role="status"
+            style={{
+              position: 'absolute',
+              top: 66,
+              right: 16,
+              maxWidth: 340,
+              background: 'rgba(15, 23, 42, 0.92)',
+              border: '1px solid rgba(250, 204, 21, 0.5)',
+              borderRadius: 8,
+              padding: '10px 14px',
+              fontSize: 13,
+            }}
+          >
+            <div style={{ color: '#fef08a', fontWeight: 700 }}>✉ Novo e-mail no telefone [N]</div>
+            <div style={{ marginTop: 3 }}>{emailNotice.subject}</div>
+            <div style={{ marginTop: 2, color: '#94a3b8', fontSize: 12 }}>{emailNotice.sender}</div>
+          </div>
+        )}
+
         {/* Center: crosshair (first person) */}
         {showCrosshair && (
           <div
@@ -296,6 +331,7 @@ export function HUD() {
             padding: '6px 10px',
             fontSize: 12,
             color: '#cbd5e1',
+            visibility: isOverlayOpen ? 'hidden' : 'visible',
           }}
         >
           {isFp

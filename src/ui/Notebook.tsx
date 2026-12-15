@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import type { InfopolRecord } from '../game/caseTypes';
-import { useGameStore } from '../store/useGameStore';
+import { selectGameClock, useGameStore } from '../store/useGameStore';
 
 type PhoneScreen = 'home' | 'emails' | 'contacts' | 'call';
 
@@ -19,6 +19,9 @@ const T9_KEYS: { digit: string; sub: string }[] = [
   { digit: '#', sub: 'OK' },
 ];
 
+/** Mesmo id da pista coletada: o quadro não fixa a consulta duas vezes. */
+const getPlateSourceId = (record: InfopolRecord) => record.clue?.id ?? `infopol_${record.plate}`;
+
 export function Notebook() {
   const isNotebookOpen = useGameStore((s) => s.isNotebookOpen);
   const isBoardOpen = useGameStore((s) => s.isBoardOpen);
@@ -28,6 +31,8 @@ export function Notebook() {
   const markPhoneEmailRead = useGameStore((s) => s.markPhoneEmailRead);
   const lookupInfopolPlate = useGameStore((s) => s.lookupInfopolPlate);
   const addBoardCard = useGameStore((s) => s.addBoardCard);
+  const openEmailAttachment = useGameStore((s) => s.openEmailAttachment);
+  const gameClock = useGameStore(selectGameClock);
   const setNotebookOpen = useGameStore((s) => s.setNotebookOpen);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -92,7 +97,7 @@ export function Notebook() {
   };
 
   const handleSendPlateToBoard = (record: InfopolRecord) => {
-    const sourceId = `infopol_${record.plate}`;
+    const sourceId = getPlateSourceId(record);
     if (boardCards.some((c) => c.sourceId === sourceId)) return;
     const idx = boardCards.length;
     addBoardCard({
@@ -108,7 +113,7 @@ export function Notebook() {
   };
 
   const isMatchedRecordPinned = callResult?.record
-    ? boardCards.some((c) => c.sourceId === `infopol_${callResult.record?.plate}`)
+    ? boardCards.some((c) => c.sourceId === getPlateSourceId(callResult.record!))
     : false;
 
   const scrollScreen = (deltaY: number) => {
@@ -220,7 +225,7 @@ export function Notebook() {
               <span style={{ color: '#7dd3fc', fontWeight: 700 }}>3G</span>
             </div>
 
-            <span style={{ fontWeight: 700, color: '#f8fafc' }}>08:14</span>
+            <span style={{ fontWeight: 700, color: '#f8fafc' }}>{gameClock}</span>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
               <span>86%</span>
@@ -490,6 +495,7 @@ export function Notebook() {
                             fontSize: 11.5,
                             lineHeight: 1.5,
                             color: '#2b261c',
+                            whiteSpace: 'pre-line',
                           }}
                         >
                           {sec.body}
@@ -582,7 +588,10 @@ export function Notebook() {
                           <button
                             key={att.id}
                             type="button"
-                            onClick={() => setSelectedAttachmentId(att.id)}
+                            onClick={() => {
+                              setSelectedAttachmentId(att.id);
+                              openEmailAttachment(att);
+                            }}
                             className="pp-bevel-btn"
                             style={{
                               textAlign: 'left',
@@ -744,7 +753,7 @@ export function Notebook() {
                       setCallResult(null);
                       setPlateInput(e.target.value.toUpperCase());
                     }}
-                    placeholder="Ex: BRA-4E29"
+                    placeholder="Ex: ABC-1234"
                     maxLength={10}
                     style={{
                       flex: 1,
@@ -1074,16 +1083,20 @@ export function Notebook() {
         position: 'fixed',
         inset: 0,
         zIndex: 30,
-        background: 'rgba(6, 8, 6, 0.78)',
+        background: 'linear-gradient(to left, rgba(6, 8, 6, 0.55), rgba(6, 8, 6, 0) 60%)',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
-        padding: 12,
+        justifyContent: 'flex-end',
+        padding: '12px 4vw 12px 12px',
+        perspective: 1500,
         pointerEvents: 'auto',
       }}
       onClick={() => setNotebookOpen(false)}
     >
-      {phoneBody}
+      {/* Tirado do bolso: sobe pela direita, levemente virado para o detetive */}
+      <div className="pp-phone-in" style={{ width: '100%', maxWidth: 440 }}>
+        {phoneBody}
+      </div>
     </div>
   );
 }

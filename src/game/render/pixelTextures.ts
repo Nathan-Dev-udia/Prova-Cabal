@@ -304,3 +304,74 @@ export function makeVerticalSignTexture(text: string, bg: string, fg: string, bo
   letters.forEach((letter, i) => ctx.fillText(letter, 8, 9 + i * 14));
   return nearestTexture(canvas);
 }
+
+/** Papel com o texto do documento, legível quando o objeto está na mão. */
+export function makeDocumentTexture(
+  doc: { heading: string; lines: string[] },
+  width: number,
+  height: number,
+  paper = '#efe8d2'
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = Math.round((768 * height) / width);
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const margin = 52;
+  const maxWidth = canvas.width - margin * 2;
+  // Diminui a letra até o texto caber na folha
+  for (let size = 46; size >= 18; size -= 2) {
+    ctx.font = `bold ${size}px monospace`;
+    const rows: string[] = [];
+    for (const line of doc.lines) {
+      let row = '';
+      for (const word of line.split(' ')) {
+        const next = row ? `${row} ${word}` : word;
+        if (row && ctx.measureText(next).width > maxWidth) {
+          rows.push(row);
+          row = word;
+        } else {
+          row = next;
+        }
+      }
+      rows.push(row, '');
+    }
+    const rowHeight = size * 1.25;
+    const top = margin + size * 2.6;
+    if (top + rows.length * rowHeight > canvas.height - margin / 2 && size > 18) continue;
+
+    ctx.fillStyle = '#1d2a4a';
+    ctx.fillText(doc.heading, margin, margin + size);
+    ctx.fillRect(margin, margin + size * 1.35, maxWidth, 3);
+    rows.forEach((row, i) => ctx.fillText(row, margin, top + i * rowHeight));
+    break;
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/** Placa de latão gravada, com o texto centralizado. */
+export function makePlaqueTexture(lines: string[]): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 494;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#c29b41';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#6b4f16';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+  ctx.fillStyle = '#2b2009';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 50px monospace';
+  const step = (canvas.height - 100) / lines.length;
+  lines.forEach((line, i) => ctx.fillText(line, canvas.width / 2, 50 + step * (i + 0.62), canvas.width - 90));
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}

@@ -128,11 +128,34 @@ export class PixelRenderer {
     this.renderer.compile(scene, camera);
   }
 
-  public render(scene: THREE.Scene, camera: THREE.Camera): void {
+  /** `overlay` é desenhada por cima da cena, com profundidade própria (objeto em exame). */
+  public render(scene: THREE.Scene, camera: THREE.Camera, overlay: THREE.Scene | null = null): void {
     this.renderer.setRenderTarget(this.renderTarget);
     this.renderer.render(scene, camera);
+    if (overlay) {
+      this.renderer.autoClear = false;
+      this.renderer.clearDepth();
+      this.renderer.render(overlay, camera);
+      this.renderer.autoClear = true;
+    }
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.postScene, this.postCamera);
+  }
+
+  /**
+   * Foto 4:3 do último frame. Só funciona logo após render(), antes de o navegador
+   * limpar o canvas. `centerX` (0 a 1) é onde o assunto está na tela.
+   */
+  public capture(centerX: number): string {
+    const source = this.renderer.domElement;
+    const height = source.height;
+    const width = Math.min(source.width, Math.round((height * 4) / 3));
+    const left = Math.max(0, Math.min(source.width - width, Math.round(source.width * centerX - width / 2)));
+    const photo = document.createElement('canvas');
+    photo.width = width;
+    photo.height = height;
+    photo.getContext('2d')?.drawImage(source, left, 0, width, height, 0, 0, width, height);
+    return photo.toDataURL('image/jpeg', 0.85);
   }
 
   public dispose(): void {

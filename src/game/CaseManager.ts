@@ -23,12 +23,6 @@ export class CaseManager {
   constructor() {
     this.caseData = case01Raw as CaseData;
 
-    const locationClues = this.caseData.locations.reduce(
-      (sum, loc) => sum + loc.objects.filter((obj) => Boolean(obj.clue)).length,
-      0
-    );
-    const totalClues = locationClues + (this.caseData.infopolClue ? 1 : 0);
-
     useGameStore.getState().initCase({
       title: this.caseData.title,
       summary: this.caseData.summary,
@@ -36,10 +30,9 @@ export class CaseManager {
       statements: this.caseData.statements,
       initialTimeline: this.caseData.initialTimeline ?? [],
       infopolRecords: this.caseData.infopolRecords ?? [],
-      infopolClue: this.caseData.infopolClue ?? null,
-      infopolTimelineEvent: this.caseData.infopolTimelineEvent ?? null,
+      dossierAttachments: this.caseData.dossierAttachments ?? [],
+      emails: this.caseData.emails ?? [],
       warrantConfig: this.caseData.warrantConfig ?? null,
-      totalClues,
     });
   }
 
@@ -125,7 +118,7 @@ export class CaseManager {
 
   public static buildClue(obj: CaseObject, locationName: string): CaseClue | undefined {
     if (!obj.clue) return undefined;
-    return { ...obj.clue, locationName, objectKind: obj.kind };
+    return { ...obj.clue, locationName };
   }
 
   public static getTimelineEvents(obj: CaseObject): TimelineEvent[] {

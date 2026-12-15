@@ -1,67 +1,116 @@
-# Caso 01: O Latrocínio da Rua das Acácias (2010)
+# Caso 01: A Última Visita da Casa 14 (2010)
 
-**Ambientação:** Ano de **2010**. O detetive já recebe o Boletim de Ocorrência, os depoimentos colhidos pela equipe e atualizações do caso diretamente por e-mail no **Telefone** enquanto investiga a cena do crime no estilo *Scene Investigators* (tudo o que é necessário para resolver o caso está dentro e ao redor da Casa 14).
+> **Contém a solução.** Os dados jogáveis ficam em `src/data/case_01.json`.
 
-**Premissa:** Roberto Nogueira (58), dono de uma distribuidora local, é encontrado morto no escritório de casa (Casa 14) na terça-feira às 07h30. O Boletim de Ocorrência inicial aponta latrocínio (assalto seguido de morte): a janela dos fundos está quebrada, o cofre está aberto e vazio, e o celular da vítima sumiu.
+**Premissa:** Roberto Nogueira (58), dono de uma distribuidora, é encontrado morto no escritório de casa na terça-feira, 19/10/2010. Janela dos fundos quebrada, cofre aberto, celular sumido: a guarnição registra latrocínio. O corpo ainda está no local.
+
+**Ideia central:** o horário de verão de 2010 começou no domingo, 17/10. A central de alarme não muda de hora sozinha e ficou **1 hora atrasada**. Quem lê os registros ao pé da letra prende a pessoa errada.
+
+**Foco:** dedução, não caça a objetos. São 10 pontos de exame em lugares óbvios e 1 detalhe opcional (a lixeira de serviço). A dificuldade está em cruzar o que as fontes dizem.
 
 ---
 
-## 1. As Ferramentas do Jogo Exercitadas
+## 1. A armadilha
 
-| Ferramenta | Onde roda | Papel neste caso |
+| | Alarme ao pé da letra | Com a correção de 1 hora |
 | :--- | :--- | :--- |
-| **Telefone do Detetive (`[N]`)** | React (UI 2010) | Receber o B.O. e os depoimentos dos 3 suspeitos por e-mail, revisar evidências, cruzar horários na Timeline e consultar placas no **INFOPOL**. |
-| **Inspeção / Close-Up (`[E]`)** | Three.js + Modal de close-up | Abrir cenas detalhadas dos objetos físicos (corpo, cacos na janela, quadro, gaveta, lixeira, recado da vizinha). |
-| **Lanterna (`[F]`)** | Three.js (`SpotLight`) | Iluminar ambientes escuros durante a exploração da casa. |
-| **Painel do Alarme** | Three.js + UI Eletrônica | Consultar logs cronológicos (`19:28`, `20:50`, `21:15`, `07:31`) e status dos sensores. |
-| **Computador de Mesa (2010)** | Three.js + UI CRT + Menu Iniciar | Ver a mesa completa, usar o post-it com dica, quebrar o PIN (`1408`) e abrir e-mail + planilha de auditoria. |
-| **Formulário de Mandado** | React (Delegacia) | Juntar as conclusões e anexar as provas para avaliação do Juiz. |
+| Vidro quebrado | 21h17 | **22h17** |
+| Carlos (sedã na porta das 20h45 às 21h20) | Estava na casa | Já tinha ido embora; às 21h58 passa no pedágio do km 46 |
+| Renata (conta da cantina paga às 21h43) | Álibi perfeito | Sem álibi; o carro vermelho parou na esquina às 22h00 |
+| Lucas (recado da lan house às 22h16) | Sem álibi | Álibi confirmado |
+
+### Como descobrir o atraso (qualquer um dos caminhos basta)
+* Lucas diz que chegou às 19h e saiu às 19h30; a vizinha confirma. O alarme marca 18:05 e 18:31.
+* Sônia chegou às 7h30. O alarme marca 06:31.
+* O relógio no visor do painel está uma hora atrás do telefone do detetive.
+* O legista estima a morte entre 21h30 e 23h30. Um vidro quebrado às 21h17 seria antes do crime.
+* Roberto ainda mandou um e-mail às 21h28.
+* O e-mail da empresa de alarme cita o horário de verão e o ajuste presencial marcado para quarta.
 
 ---
 
-## 2. Os Suspeitos (Recebidos por E-mail no Telefone)
+## 2. O que aconteceu (horário oficial)
 
-* **Lucas Nogueira (Sobrinho, 26 anos) — Pista falsa forte:** Tem dívidas de jogo. No depoimento, admite que foi à casa do tio na segunda às 19h00, discutiu feio por dinheiro e saiu batendo a porta às 19h30 para pegar o ônibus. Jura que não voltou.
-* **Sônia Prado (Governanta, 49 anos) — Segredo paralelo:** Chegou às 07h30 com sua cópia da chave, viu o corpo e a janela quebrada, e chamou a polícia sem tocar em nada. *(No escritório, o jogador acha um bilhete revelando que ela pegou R$ 500 da gaveta na semana anterior — serve para gerar desconfiança se o jogador não checar os horários).*
-* **Carlos Vasconcelos (Sócio, 54 anos) — O Culpado:** Afirma no depoimento que não vai à casa de Roberto desde sexta-feira e que passou toda a noite de segunda em casa vendo futebol, sem tirar o carro da garagem.
-
----
-
-## 3. Cadeia de Pistas e Contradições (Casa 14 Autocontida)
-
-Todas as provas estão distribuídas pelos 4 ambientes da Casa 14 (**Sala/Entrada**, **Escritório**, **Lavabo** e **Área de Serviço**) com redundância lógica:
-
-1. **A farsa do arrombamento (Janela dos Fundos — Escritório):** Ao examinar a janela dos fundos, quase todos os cacos de vidro estão do lado de fora, no quintal. A janela foi quebrada de dentro para fora para fingir um assalto.
-2. **A linha do tempo real (Painel do Alarme — Sala):** O registro digital derruba a tese de invasão e inocenta Lucas:
-   * `19:28` — Porta da frente aberta por dentro (bate com a saída de Lucas).
-   * `20:50` — Porta da frente aberta por dentro (Roberto deixou um conhecido entrar).
-   * `21:15` — Sensor de quebra de vidro dos fundos disparado (o arrombamento forjado aconteceu depois da chegada do visitante).
-   * `07:31` — Porta aberta com a chave da governanta.
-3. **A arma escondida à vista (Escritório e Lavabo):** Na estante do escritório, uma estatueta pesada de bronze apresenta manchas avermelhadas escuras parcialmente apagadas nos sulcos da base — e há resíduos escuros diluídos ao redor do ralo do lavabo.
-4. **O motivo no PC da vítima (Mesa do Escritório):** O computador pede uma senha de 4 dígitos com um post-it indicando `"Aniversário da firma"`. O quadro comemorativo na parede marca `"Nogueira & Vasconcelos — Fundada em 14/08"` (`1408`). No correio eletrônico e planilha:
-   * Planilha `Auditoria_Q4.xls` apontando **R$ 240.000,00** desviados por Carlos.
-   * E-mail de Roberto para Carlos na segunda às 17h40: *"Descobri o rombo. Esteja aqui às 20h45 hoje. Se não resolvermos, vou à delegacia amanhã."*
-5. **O roubo que não existiu (Lixeira — Área de Serviço):** Na lixeira da área de serviço dos fundos, um saco preto esconde os relógios "roubados" do cofre, o celular quebrado da vítima e uma nota fiscal de farmácia das `21:32` (curativos e antisséptico — o assassino cortou a mão ao estourar o vidro da janela). Do cofre, só sumiu de fato a pasta de contratos originais.
-6. **A quebra do álibi (Recado na Entrada + INFOPOL no Telefone):** Na mesinha da entrada há um recado deixado pela vizinha da frente anotando um sedã cinza, placa `BRA-4E29`, estacionado em frente à Casa 14 entre `20:45` e `21:20`. Ao consultar `BRA-4E29` no app **INFOPOL** do Telefone, o sistema retorna: **Proprietário: Carlos Vasconcelos**.
+| Hora | Fato | Fonte |
+| :--- | :--- | :--- |
+| 17:40 | Roberto acusa Carlos por e-mail e o chama para as 20h45 | PC |
+| 19:05–19:31 | Lucas pede dinheiro, discute e sai | Vizinha, alarme |
+| 20:45–21:20 | Carlos se defende e vai embora | Vizinha, alarme |
+| 21:28 | Roberto confere as datas e pede desculpas a Carlos | PC |
+| 21:34 | Roberto liga para 9812-4410 (Renata) | Telefone fixo |
+| 21:43 | Renata paga a conta da cantina | Cupom |
+| 21:58 | Carlos passa no pedágio do km 46 | INFOPOL |
+| 22:00–22:02 | Renata para na esquina e entra | Vizinha, alarme |
+| 22:16 | Lucas deixa recado de uma lan house | Telefone fixo |
+| 22:17 | Renata quebra a janela por dentro e se corta | Alarme, perícia |
+| 22:24 | Renata sai pela frente | Alarme |
+| 07:31 (ter) | Sônia entra com a chave nº 2 | Alarme |
+| 07:48 (ter) | Sônia liga para a polícia | B.O. |
 
 ---
 
-## 4. O Pedido de Mandado (A Prova Real)
+## 3. Os envolvidos
 
-Com as provas reunidas, o jogador preenche o formulário para o Juiz avaliar (pontuação de 0 a 10):
-
-### Requisitos obrigatórios (para o Juiz aprovar o mandado)
-* **Suspeito:** Carlos Vasconcelos.
-* **Natureza real:** Homicídio com cena forjada *(marcar "Latrocínio" gera reprovação)*.
-* **Prova principal contra o álibi:** Consulta da placa `BRA-4E29` ou E-mail de confronto das 20h45.
-
-### Pontos extras (bônus de reputação/carreira)
-* **Arma do crime:** Estatueta de bronze.
-* **Motivação:** Encobrir desvio financeiro na distribuidora.
-* **Prova da encenação:** Vidros no lado de fora ou Relógios/celular descartados na lixeira.
+* **Renata Moura (contadora, 41) — culpada.** Usava a senha de Carlos para aprovar notas da Alvorada Embalagens, aberta no nome da mãe. Mente ao dizer que não falou com Roberto e que foi direto para casa.
+* **Carlos Vasconcelos (sócio, 54) — pista falsa forte.** Mente sobre a visita por medo. Estava em Recife nas datas das três notas, aprovadas no terminal da firma.
+* **Lucas Nogueira (sobrinho, 26) — pista falsa.** Tem dívida e discutiu com o tio. O recado das 22h16 o descarta.
+* **Sônia Prado (governanta, 49) — segredo paralelo.** Levou 17 minutos para ligar para a polícia: procurou e rasgou o vale de R$ 500. A explicação está na lixeira de serviço.
+* **Helena Duarte (vizinha, 67) — testemunha.** Anota o movimento da rua e ouviu o vidro depois das dez.
 
 ---
 
-## 5. Ato 2: O Cumprimento do Mandado (Clima *The Precinct*)
+## 4. As ligações que levam a Renata
 
-Com o mandado carimbado pelo Juiz, o jogo vira a chave para a ação. Você recebe a localização de Carlos (na distribuidora ou saindo de um prédio no fim da rua). Ao abordá-lo com o mandado, ele tenta fugir a pé pelos becos da rua — forçando uma perseguição curta para derrubá-lo e algemá-lo. Um detalhe visual fecha o caso com elegância: **ele está com um curativo branco na mão direita**, confirmando o corte na janela.
+1. **Carro:** anotação da vizinha → `JVM-8160` no INFOPOL → Alvorada Embalagens, sócia Marlene Moura → fichas da gaveta: Marlene é a mãe de Renata.
+2. **Dinheiro:** planilha → notas da Alvorada com o login de Carlos → e-mail de Recife: ele não estava na firma → a mesma Alvorada do carro.
+3. **Telefone:** número discado às 21:34 → fichas da gaveta → Renata, que negou ter falado com ele.
+4. **Sangue:** caco da janela AB negativo → fichas da gaveta → Renata.
+
+**Arma:** o legista descreve quina de 7 cm e liga de cobre; a estatueta de bronze tem base de 7 cm, está limpa numa estante empoeirada e tem sangue A positivo no feltro.
+
+**Encenação:** cacos no quintal, R$ 4 mil deixados no cofre, relógio de ouro e carteira ainda com a vítima. Só sumiram a pasta das notas e o celular.
+
+---
+
+## 5. E-mails que chegam durante o caso
+
+| E-mail | Chega depois de |
+| :--- | :--- |
+| B.O., depoimentos e cupom da cantina | Início |
+| Exame do legista (IML) | Examinar o corpo |
+| Tipagem sanguínea | Examinar a janela e a estatueta |
+| Retificação de Carlos | Consultar a placa `DKR-4729` |
+
+---
+
+## 6. As ferramentas
+
+* **Linha do Tempo (Quadro `[Q]`):** os registros das provas entram com o horário da fonte, inclusive o do alarme. O jogo não avisa que há algo errado; corrigir é trabalho do jogador.
+* **Quadro:** cards de pistas e envolvidos abrem o conteúdo completo, para comparar sem voltar à casa.
+* **Telefone `[N]`:** e-mails, laudos e consulta de placas no INFOPOL.
+* **PC da vítima:** o post-it diz "O ano em que abrimos a firma"; a placa do escritório marca 15 anos em 2004. PIN `1989`.
+
+---
+
+## 7. O pedido de mandado (0 a 10)
+
+As opções que são provas só aparecem depois de coletadas.
+
+| Campo | Resposta | Pontos |
+| :--- | :--- | :--- |
+| Suspeito **(obrigatório)** | Renata Moura | 2 |
+| Natureza **(obrigatório)** | Homicídio com cena forjada | 1 |
+| Horário oficial da janela **(obrigatório)** | 22h17 | 2 |
+| Prova de presença **(obrigatório)** | Hatch `JVM-8160` ou sangue AB negativo | 1 |
+| Arma | Estatueta de bronze | 1 |
+| Motivação | Esconder o desvio da Alvorada | 1 |
+| Encenação | Cacos, dinheiro no cofre ou pertences no corpo | 1 |
+| Descarte de outro suspeito | Pedágio às 21:58 ou recado às 22:16 | 1 |
+
+Com o mandado aprovado, o formulário mostra o desfecho do caso.
+
+---
+
+## 8. Ato 2 (futuro)
+
+Com o mandado em mãos, o jogador vai até a distribuidora prender Renata. Ela tenta fugir no hatch vermelho. O curativo na mão direita confirma o corte na janela.

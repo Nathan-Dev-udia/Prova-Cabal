@@ -1,61 +1,25 @@
 import { useState, type FormEvent } from 'react';
-import type { WarrantConfig, WarrantOption } from '../game/caseTypes';
+import type { WarrantConfig, WarrantField, WarrantOption } from '../game/caseTypes';
 import {
   useGameStore,
   type WarrantEvaluation,
   type WarrantSubmission,
 } from '../store/useGameStore';
 
-function evaluateWarrant(
-  sub: WarrantSubmission,
-  config: WarrantConfig
-): WarrantEvaluation {
-  const { solution } = config;
+function evaluateWarrant(sub: WarrantSubmission, config: WarrantConfig): WarrantEvaluation {
+  const isCorrect = (field: WarrantField) => field.validOptionIds.includes(sub[field.id] ?? '');
+  const sumPoints = (fields: WarrantField[]) => fields.reduce((sum, f) => sum + f.points, 0);
 
-  const suspectOk = sub.suspectId === solution.suspectId;
-  const natureOk = sub.crimeNatureId === solution.crimeNatureId;
-  const alibiOk = solution.validAlibiProofIds.includes(sub.alibiProofId);
-
-  const weaponOk = sub.weaponId === solution.weaponId;
-  const motiveOk = sub.motiveId === solution.motiveId;
-  const stagingOk = solution.validStagingProofIds.includes(sub.stagingProofId);
-
-  const checks = [suspectOk, natureOk, alibiOk, weaponOk, motiveOk, stagingOk];
-  const correctCount = checks.filter(Boolean).length;
-  const totalFields = checks.length;
-  const wrongCount = totalFields - correctCount;
-
-  let score = 0;
-  let bonusPoints = 0;
-
-  if (suspectOk) score += 2;
-  if (natureOk) score += 2;
-  if (alibiOk) score += 2;
-
-  if (weaponOk) {
-    score += 1;
-    bonusPoints += 1;
-  }
-  if (motiveOk) {
-    score += 2;
-    bonusPoints += 2;
-  }
-  if (stagingOk) {
-    score += 1;
-    bonusPoints += 1;
-  }
-
-  const mandatoryPassed = suspectOk && natureOk && alibiOk;
-
+  const correct = config.fields.filter(isCorrect);
   return {
-    approved: mandatoryPassed,
-    score,
-    maxScore: 10,
-    mandatoryPassed,
-    bonusPoints,
-    correctCount,
-    wrongCount,
-    totalFields,
+    approved: config.fields.filter((f) => f.mandatory).every(isCorrect),
+    score: sumPoints(correct),
+    maxScore: sumPoints(config.fields),
+    bonusPoints: sumPoints(correct.filter((f) => !f.mandatory)),
+    maxBonusPoints: sumPoints(config.fields.filter((f) => !f.mandatory)),
+    correctCount: correct.length,
+    wrongCount: config.fields.length - correct.length,
+    totalFields: config.fields.length,
   };
 }
 
@@ -95,7 +59,9 @@ function SelectGroup({ label, options, value, onChange }: SelectGroupProps) {
           cursor: 'pointer',
         }}
       >
-        <option value="">-- Selecionar --</option>
+        <option value="">
+          {options.length > 0 ? '-- Selecionar --' : '-- Nenhuma prova coletada --'}
+        </option>
         {options.map((opt) => (
           <option key={opt.id} value={opt.id}>
             {opt.label}
@@ -114,47 +80,48 @@ export function WarrantForm() {
   const setWarrantResult = useGameStore((s) => s.setWarrantResult);
   const closeModal = useGameStore((s) => s.closeModal);
 
-  const [suspectId, setSuspectId] = useState('');
-  const [crimeNatureId, setCrimeNatureId] = useState('');
-  const [alibiProofId, setAlibiProofId] = useState('');
-  const [weaponId, setWeaponId] = useState('');
-  const [motiveId, setMotiveId] = useState('');
-  const [stagingProofId, setStagingProofId] = useState('');
+  const collectedClues = useGameStore((s) => s.collectedClues);
+
+  const [submission, setSubmission] = useState<WarrantSubmission>({});
   const [validationError, setValidationError] = useState<string | null>(null);
 
   if (activeModal?.type !== 'warrant' || !warrantConfig) return null;
 
+  const collectedIds = new Set(collectedClues.map((c) => c.id));
+  const mandatoryFields = warrantConfig.fields.filter((f) => f.mandatory);
+  const bonusFields = warrantConfig.fields.filter((f) => !f.mandatory);
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!suspectId || !crimeNatureId || !alibiProofId) {
+    if (mandatoryFields.some((f) => !submission[f.id])) {
       setValidationError(
-        'Preencha os 3 pilares obrigatórios antes de protocolar o pedido ao Juiz.'
+        'Preencha todos os campos obrigatórios. Se faltar opção em algum deles, ainda há prova a coletar.'
       );
       return;
     }
     setValidationError(null);
-
-    const evaluation = evaluateWarrant(
-      {
-        suspectId,
-        crimeNatureId,
-        alibiProofId,
-        weaponId,
-        motiveId,
-        stagingProofId,
-      },
-      warrantConfig
-    );
-    setWarrantResult(evaluation);
+    setWarrantResult(evaluateWarrant(submission, warrantConfig));
   };
+
+  const renderField = (field: WarrantField) => (
+    <SelectGroup
+      key={field.id}
+      label={`${warrantConfig.fields.indexOf(field) + 1}. ${field.label}`}
+      options={field.options.filter((o) => !o.requiresClueId || collectedIds.has(o.requiresClueId))}
+      value={submission[field.id] ?? ''}
+      onChange={(value) => setSubmission((prev) => ({ ...prev, [field.id]: value }))}
+    />
+  );
 
   return (
     <div
+      className="pp-screen-on"
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 35,
-        background: 'rgba(6, 8, 6, 0.85)',
+        background: 'rgba(6, 8, 6, 0.25)',
+        animationDelay: '0.95s',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -164,14 +131,14 @@ export function WarrantForm() {
       onClick={closeModal}
     >
       <div
-        className="pp-panel"
         style={{
           width: '92vw',
           maxWidth: 940,
           maxHeight: '92vh',
           overflowY: 'auto',
-          padding: 16,
+          padding: 4,
           color: '#e6e2d3',
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
           display: 'flex',
           flexDirection: 'column',
           gap: 12,
@@ -184,8 +151,9 @@ export function WarrantForm() {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            paddingBottom: 8,
-            borderBottom: '2px solid #3f443a',
+            padding: '8px 10px',
+            backgroundColor: '#262a23',
+            border: '2px solid #3f443a',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -215,13 +183,10 @@ export function WarrantForm() {
           </button>
         </div>
 
-        {/* Wooden Desk Surround */}
+        {/* O papel fica solto sobre a mesa 3D */}
         <div
           style={{
-            background:
-              'repeating-linear-gradient(0deg, #5c3d26 0px, #5c3d26 12px, #523520 12px, #523520 14px)',
-            border: '3px solid #151813',
-            padding: '18px 22px',
+            padding: '4px 8px 10px 0',
           }}
         >
           {/* Official Judicial Cream Paper Sheet */}
@@ -310,26 +275,7 @@ export function WarrantForm() {
                     I. PILARES OBRIGATÓRIOS (NECESSÁRIOS PARA EMISSÃO DO MANDADO)
                   </div>
 
-                  <SelectGroup
-                    label="1. Suspeito Principal"
-                    options={warrantConfig.suspects}
-                    value={suspectId}
-                    onChange={setSuspectId}
-                  />
-
-                  <SelectGroup
-                    label="2. Natureza Real da Ocorrência"
-                    options={warrantConfig.crimeNatures}
-                    value={crimeNatureId}
-                    onChange={setCrimeNatureId}
-                  />
-
-                  <SelectGroup
-                    label="3. Prova Principal contra o Álibi"
-                    options={warrantConfig.alibiProofs}
-                    value={alibiProofId}
-                    onChange={setAlibiProofId}
-                  />
+                  {mandatoryFields.map(renderField)}
                 </div>
 
                 {/* Section II: Bonus Evidence */}
@@ -354,26 +300,7 @@ export function WarrantForm() {
                     II. EVIDÊNCIAS COMPLEMENTARES (PONTOS EXTRAS DE CARREIRA)
                   </div>
 
-                  <SelectGroup
-                    label="4. Arma do Crime"
-                    options={warrantConfig.weapons}
-                    value={weaponId}
-                    onChange={setWeaponId}
-                  />
-
-                  <SelectGroup
-                    label="5. Motivação"
-                    options={warrantConfig.motives}
-                    value={motiveId}
-                    onChange={setMotiveId}
-                  />
-
-                  <SelectGroup
-                    label="6. Prova da Encenação"
-                    options={warrantConfig.stagingProofs}
-                    value={stagingProofId}
-                    onChange={setStagingProofId}
-                  />
+                  {bonusFields.map(renderField)}
                 </div>
 
                 {validationError && (
@@ -435,7 +362,7 @@ export function WarrantForm() {
                     <div style={{ fontSize: 14, fontWeight: 800, marginTop: 2 }}>
                       {warrantResult.approved
                         ? 'Mandado de prisão expedido conforme solicitado no relatório.'
-                        : 'Pedido indeferido. Retorne à cena do crime e revise as provas.'}
+                        : 'Pedido indeferido. A tese não fecha com as provas. Revise a linha do tempo.'}
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
@@ -446,7 +373,7 @@ export function WarrantForm() {
                       {warrantResult.score} / {warrantResult.maxScore}
                     </div>
                     <div style={{ fontSize: 10.5, color: '#3f3626' }}>
-                      Bônus extras: +{warrantResult.bonusPoints}/4
+                      Bônus extras: +{warrantResult.bonusPoints}/{warrantResult.maxBonusPoints}
                     </div>
                   </div>
                 </div>
@@ -497,6 +424,17 @@ export function WarrantForm() {
                     </span>
                   </div>
                 </div>
+
+                {warrantResult.approved && (
+                  <div style={{ border: '2px solid #8c8369', padding: '12px 16px' }}>
+                    <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>DESFECHO DO CASO</div>
+                    {warrantConfig.epilogue.map((paragraph) => (
+                      <p key={paragraph} style={{ margin: '0 0 9px', fontSize: 13, lineHeight: 1.55 }}>
+                        {paragraph}
+                      </p>
+                    ))}
+                  </div>
+                )}
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                   {!warrantResult.approved && (

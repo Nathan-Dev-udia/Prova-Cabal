@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { TimeOfDay } from '../../store/useGameStore';
-import type { CaseLocation } from '../caseTypes';
+import type { CaseLocation, CaseObject } from '../caseTypes';
 import { resolveAxisAABB } from '../collision';
 import { buildCasa14Decor } from '../interior/casa14Decor';
+import { Inspection, type InspectionView } from '../interior/Inspection';
 import { buildCaseObjectMesh, type RoomBounds } from '../interior/interiorObjects';
 import type { PixelRenderer } from '../render/PixelRenderer';
 import { makePixelTexture } from '../render/pixelTextures';
@@ -78,6 +79,12 @@ export class FpInteriorMode implements GameMode {
   private readonly ceilingLights: THREE.PointLight[] = [];
   private readonly flashlight: THREE.SpotLight;
 
+  /** Modelos dos objetos do caso, por id, para a animação de exame. */
+  private readonly objectGroups = new Map<string, THREE.Group>();
+  private readonly inspection: Inspection;
+  private readonly restPosition = new THREE.Vector3();
+  private readonly restQuaternion = new THREE.Quaternion();
+
   private appliedTimeOfDay: TimeOfDay | null = null;
   private focused: Interactable | null = null;
   private x: number;
@@ -102,6 +109,7 @@ export class FpInteriorMode implements GameMode {
     this.camera = new THREE.PerspectiveCamera(72, pixelRenderer.aspect, 0.05, 60);
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
+    this.inspection = new Inspection(this.camera);
 
     this.ambient = new THREE.AmbientLight('#ffffff', 0.3);
     this.scene.add(this.ambient);
@@ -160,7 +168,10 @@ export class FpInteriorMode implements GameMode {
   }
 
   public step(frame: ModeFrame): void {
-    if (frame.canAct) {
+    if (this.inspection.isActive) {
+      this.focused = null;
+      this.inspection.update(frame.deltaTime, this.restPosition, this.restQuaternion);
+    } else if (frame.canAct) {
       this.move(frame.deltaTime, frame.keys);
       this.focused = this.pick();
     } else {
@@ -169,10 +180,37 @@ export class FpInteriorMode implements GameMode {
 
     if (frame.timeOfDay !== this.appliedTimeOfDay) this.applyTimeOfDay(frame.timeOfDay);
     this.flashlight.intensity = frame.flashlightOn ? 28 : 0;
-    this.pixelRenderer.render(this.scene, this.camera);
+    this.pixelRenderer.render(this.scene, this.camera, this.inspection.overlay);
+    this.inspection.afterRender();
+  }
+
+  /** Anima o exame de um objeto; `onPhoto` recebe a foto quando a animação termina. */
+  public beginInspection(obj: CaseObject, onPhoto: (dataUrl: string) => void): InspectionView {
+    const group = this.objectGroups.get(obj.id);
+    if (!group) return 'focus';
+    this.bobTime = 0;
+    this.updateCamera();
+    this.restPosition.copy(this.camera.position);
+    this.restQuaternion.copy(this.camera.quaternion);
+    return this.inspection.begin(obj.kind, group, this.restPosition, (centerX) =>
+      onPhoto(this.pixelRenderer.capture(centerX))
+    );
+  }
+
+  public endInspection(): void {
+    if (this.inspection.isActive) this.inspection.end();
+  }
+
+  public dragInspection(dx: number, dy: number): void {
+    if (this.inspection.isActive) this.inspection.drag(dx, dy);
+  }
+
+  public zoomInspection(deltaY: number): void {
+    if (this.inspection.isActive) this.inspection.zoomBy(deltaY);
   }
 
   public dispose(): void {
+    this.inspection.dispose();
     disposeObjectTree(this.scene);
   }
 
@@ -345,6 +383,7 @@ export class FpInteriorMode implements GameMode {
     for (const obj of loc.objects) {
       const group = buildCaseObjectMesh(obj, room);
       this.scene.add(group);
+      this.objectGroups.set(obj.id, group);
 
       const interactId = `obj_${obj.id}`;
       if (!this.interactablesById.has(interactId)) continue;
