@@ -121,7 +121,7 @@ A estratégia é validar a diversão e a performance cedo, construindo uma peça
 * *(Primeira versão feita em geometria simples. Falta: modelos de kits, mais variedade de fachadas e a decisão final de direção de arte.)*
 
 ### Fase 6: Sequência de Casos
-* Escrever o Caso 02 em diante, reaproveitando o construtor de cômodos, os kits de objetos e o modo editor.
+* Montar o Caso 02 em diante a partir dos roteiros em `casos/`, reaproveitando o construtor de cômodos, os kits de objetos e o modo editor.
 * Seleção/progressão entre casos (hoje o `CaseManager` carrega só o `case_01.json`) e sistema de save.
 
 ### Fase 7: Expansão, Ação e Empacotamento
