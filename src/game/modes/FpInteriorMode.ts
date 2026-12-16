@@ -3,6 +3,7 @@ import type { TimeOfDay } from '../../store/useGameStore';
 import type { CaseLocation, CaseObject } from '../caseTypes';
 import { resolveAxisAABB } from '../collision';
 import { buildCasa14Decor } from '../interior/casa14Decor';
+import { buildCasa18Decor } from '../interior/casa18Decor';
 import { Inspection, type InspectionView } from '../interior/Inspection';
 import { buildCaseObjectMesh, type RoomBounds } from '../interior/interiorObjects';
 import type { PixelRenderer } from '../render/PixelRenderer';
@@ -39,9 +40,31 @@ const TIME_LOOKS: Record<TimeOfDay, TimeOfDayLook> = {
 /** Luzes de teto por local. */
 function getCeilingLightSpecs(loc: CaseLocation): { x: number; z: number; color: string }[] {
   if (loc.locationKind === 'precinct') {
+    if (loc.id === 'casa_18') {
     return [
+      { x: -4.4, z: 4.5, color: '#ffe6a8' },
+      { x: 4.6, z: 4.4, color: '#ffe0a0' },
+      { x: 5.1, z: -0.4, color: '#ffe6a8' },
+      { x: 5.1, z: -4.6, color: '#f0f7ff' },
+      { x: -6.1, z: -0.35, color: '#e6f2ff' },
+      { x: -5.4, z: -4.6, color: '#ffdfb8' },
+      { x: -0.3, z: -4.6, color: '#ffdca0' },
+    ];
+  }
+  return [
       { x: 0, z: -2.5, color: '#cfe8ff' },
       { x: 0, z: 3.4, color: '#ffe6a8' },
+    ];
+  }
+  if (loc.id === 'casa_18') {
+    return [
+      { x: -4.4, z: 4.5, color: '#ffe6a8' },
+      { x: 4.6, z: 4.4, color: '#ffe0a0' },
+      { x: 5.1, z: -0.4, color: '#ffe6a8' },
+      { x: 5.1, z: -4.6, color: '#f0f7ff' },
+      { x: -6.1, z: -0.35, color: '#e6f2ff' },
+      { x: -5.4, z: -4.6, color: '#ffdfb8' },
+      { x: -0.3, z: -4.6, color: '#ffdca0' },
     ];
   }
   return [
@@ -320,6 +343,19 @@ export class FpInteriorMode implements GameMode {
       this.addFloorPatch(livingRugMat, 3.6, 2.8, -5.2, 4.6, 0.005);
       const bedroomRugMat = new THREE.MeshLambertMaterial({ map: makePixelTexture('#5c4338', 'rug', 2, 1.5, 19) });
       this.addFloorPatch(bedroomRugMat, 2.6, 2.0, 4.9, -4.4, 0.005);
+    } else if (loc.id === 'casa_18') {
+      const kitchenTileMat = new THREE.MeshLambertMaterial({ map: makePixelTexture('#cad5e0', 'tiles', 6, 5, 21) });
+      this.addFloorPatch(kitchenTileMat, 5.8, 4.8, 5.1, -4.6, 0.003);
+      const bathTileMat = new THREE.MeshLambertMaterial({ map: makePixelTexture('#a3b8cc', 'tiles', 4, 4, 24) });
+      this.addFloorPatch(bathTileMat, 3.8, 3.7, -6.1, -0.35, 0.003);
+      const livingRugMat = new THREE.MeshLambertMaterial({ map: makePixelTexture('#692331', 'rug', 2, 1.5, 29) });
+      this.addFloorPatch(livingRugMat, 4.2, 3.2, -4.8, 4.6, 0.005);
+      const diningRugMat = new THREE.MeshLambertMaterial({ map: makePixelTexture('#5a4332', 'rug', 2, 1.5, 31) });
+      this.addFloorPatch(diningRugMat, 3.8, 3.0, 4.6, 4.4, 0.005);
+      const officeRugMat = new THREE.MeshLambertMaterial({ map: makePixelTexture('#2e4736', 'rug', 2, 1.5, 33) });
+      this.addFloorPatch(officeRugMat, 3.4, 3.0, -0.3, -4.6, 0.005);
+      const nairRugMat = new THREE.MeshLambertMaterial({ map: makePixelTexture('#4e5d6c', 'rug', 2, 1.5, 35) });
+      this.addFloorPatch(nairRugMat, 1.6, 1.2, -5.6, -5.2, 0.005);
     } else if (isPrecinct) {
       const rugMat = new THREE.MeshLambertMaterial({ map: makePixelTexture('#1e3a5f', 'rug', 2, 1.5, 4) });
       this.addFloorPatch(rugMat, 6.4, 4.4, 0, -2.5, 0.005);
@@ -367,6 +403,8 @@ export class FpInteriorMode implements GameMode {
 
     if (loc.id === 'casa_14') {
       this.scene.add(buildCasa14Decor());
+    } else if (loc.id === 'casa_18') {
+      this.scene.add(buildCasa18Decor());
     }
 
     // Porta de saída (interativa)

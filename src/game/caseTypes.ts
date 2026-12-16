@@ -23,7 +23,7 @@ export interface CaseStatement {
   text: string;
 }
 
-export type CaseDay = 'seg' | 'ter';
+export type CaseDay = 'seg' | 'ter' | 'sab' | 'dom';
 
 /** Horário como aparece na fonte, mesmo que o relógio dela esteja errado. */
 export interface TimelineEvent {
@@ -55,7 +55,7 @@ export interface PcSheet {
 }
 
 export interface PcConfig {
-  hint: string;
+  hint?: string;
   password: string;
   emails: PcEmail[];
   notes: string[];
@@ -118,6 +118,44 @@ export interface InteriorWall {
   height?: number;
 }
 
+export type CctvSceneType =
+  | 'lucas_arrive'
+  | 'lucas_leave'
+  | 'sedan_arrive'
+  | 'sedan_leave'
+  | 'hatch_arrive'
+  | 'clara_flee'
+  | 'back_gate'
+  | 'back_window';
+
+export interface CctvEvent {
+  id: string;
+  cameraId: string;
+  /** Minute of day (e.g. 19*60+5 = 1145 for 19:05). */
+  startMin: number;
+  /** Duration in minutes (e.g. 2). */
+  durationMin: number;
+  scene: CctvSceneType;
+  plate?: string;
+  /** Short neutral caption shown only when viewing that timestamp. */
+  caption: string;
+  timelineEvent: TimelineEvent;
+}
+
+export interface CctvCamera {
+  id: string;
+  label: string;
+  locationLabel: string;
+}
+
+export interface CctvConfig {
+  dateLabel: string;
+  startMin: number;
+  endMin: number;
+  cameras: CctvCamera[];
+  events: CctvEvent[];
+}
+
 export type CaseObjectKind =
   | 'desk'
   | 'drawer'
@@ -135,6 +173,7 @@ export type CaseObjectKind =
   | 'answering_machine'
   | 'trash'
   | 'mailbox'
+  | 'cctv'
   | 'warrant_desk';
 
 export interface CaseObject {
@@ -145,7 +184,7 @@ export interface CaseObject {
   size: { width: number; height: number; depth: number };
   color: string;
   collidable: boolean;
-  interactionType?: 'inspect' | 'alarm' | 'pc' | 'warrant';
+  interactionType?: 'inspect' | 'alarm' | 'pc' | 'cctv' | 'warrant';
   clue?: Omit<CaseClue, 'locationName'>;
   timelineEvents?: TimelineEvent[];
   alarmLogs?: AlarmLogEntry[];
@@ -153,6 +192,7 @@ export interface CaseObject {
   /** Diferença do relógio da central para o horário oficial, em minutos. */
   alarmClockOffsetMin?: number;
   pcConfig?: PcConfig;
+  cctvConfig?: CctvConfig;
 }
 
 export interface CaseLocation {
@@ -184,6 +224,12 @@ export interface WarrantField {
 }
 
 export interface WarrantConfig {
+  heading?: string;
+  mandatoryHeading?: string;
+  approvedStamp?: string;
+  deniedStamp?: string;
+  approvedMessage?: string;
+  submitLabel?: string;
   fields: WarrantField[];
   /** Desfecho mostrado quando o mandado é aprovado. */
   epilogue: string[];
@@ -194,6 +240,9 @@ export interface CaseData {
   year: number;
   title: string;
   summary: string;
+  dossierSubject?: string;
+  dossierBody?: string;
+  boSubheading?: string;
   policeReport: string;
   statements: CaseStatement[];
   initialTimeline: TimelineEvent[];

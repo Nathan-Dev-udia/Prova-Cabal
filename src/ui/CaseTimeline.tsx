@@ -12,8 +12,10 @@ function parseTime(raw: string): string | null {
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
 
-const DAY_LABELS: Record<CaseDay, string> = { seg: 'SEG', ter: 'TER' };
-const sortKey = (item: { day: CaseDay; time: string }) => `${item.day === 'seg' ? 0 : 1}${item.time}`;
+const DAY_LABELS: Record<CaseDay, string> = { seg: 'SEG', ter: 'TER', sab: 'SÁB', dom: 'DOM' };
+const DAY_ORDER: Record<CaseDay, number> = { seg: 0, ter: 1, sab: 2, dom: 3 };
+const NEXT_DAY: Record<CaseDay, CaseDay> = { seg: 'ter', ter: 'sab', sab: 'dom', dom: 'seg' };
+const sortKey = (item: { day: CaseDay; time: string }) => `${DAY_ORDER[item.day]}${item.time}`;
 
 /** Largura aproximada do texto de uma linha, para o campo crescer com o conteúdo. */
 const CHARS_PER_LINE = 28;
@@ -34,7 +36,7 @@ function DayToggle({ day, onChange }: { day: CaseDay; onChange: (day: CaseDay) =
     <button
       type="button"
       title="Trocar o dia"
-      onClick={() => onChange(day === 'seg' ? 'ter' : 'seg')}
+      onClick={() => onChange(NEXT_DAY[day])}
       className="pp-bevel-btn"
       style={{ padding: '3px 5px', fontSize: 10.5, fontWeight: 700, flexShrink: 0 }}
     >
@@ -102,11 +104,15 @@ function TimelineRow({ note }: { note: TimelineNote }) {
  * corrigir, completar e interpretar é trabalho do jogador.
  */
 export function CaseTimeline({ onClose }: { onClose: () => void }) {
+  const activeCaseId = useGameStore((s) => s.activeCaseId);
   const timeline = useGameStore((s) => s.timeline);
   const timelineNotes = useGameStore((s) => s.timelineNotes);
   const addTimelineNote = useGameStore((s) => s.addTimelineNote);
 
-  const [day, setDay] = useState<CaseDay>('seg');
+  const [day, setDay] = useState<CaseDay>(activeCaseId === 'case_02' ? 'sab' : 'seg');
+  useEffect(() => {
+    setDay(activeCaseId === 'case_02' ? 'sab' : 'seg');
+  }, [activeCaseId]);
   const [time, setTime] = useState('');
   const [text, setText] = useState('');
   const [hasTimeError, setHasTimeError] = useState(false);

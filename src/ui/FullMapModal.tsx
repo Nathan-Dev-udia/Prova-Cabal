@@ -122,6 +122,7 @@ export function FullMapModal() {
     // Marcadores dos locais principais
     const labels: { x: number; z: number; text: string; bg: string; fg: string }[] = [
       { x: -9, z: -11.5, text: 'CASA 14', bg: '#78350f', fg: '#fde68a' },
+      { x: 16, z: 11.5, text: 'Nº 18', bg: '#3f4a32', fg: '#ecfccb' },
       { x: -3, z: 11.5, text: '2ª DP', bg: '#1e3a8a', fg: '#bae6fd' },
       { x: 23, z: -11.5, text: 'HOTEL', bg: '#3f1d2b', fg: '#fecdd3' },
       { x: -21, z: 11.5, text: 'BAR NOIR', bg: '#1e293b', fg: '#fde047' },
@@ -331,6 +332,13 @@ export function FullMapModal() {
               style={quickBtnStyle('#b45309', '#fde68a')}
             >
               Ir para Casa 14
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapWaypoint({ x: 16, z: 3.2, label: 'Nº 18' })}
+              style={quickBtnStyle('#3f6212', '#ecfccb')}
+            >
+              Ir para Nº 18
             </button>
             <button
               type="button"

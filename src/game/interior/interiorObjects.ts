@@ -106,7 +106,7 @@ function buildDesk(obj: CaseObject, group: THREE.Group): void {
   }
 
   if (obj.kind === 'pc') {
-    // Monitor CRT bege com tela azul de login, post-it, torre ATX, teclado, mouse e caneca
+    // Monitor CRT bege com tela azul de login, torre ATX, teclado, mouse e caneca
     const beige = lambert('#d6cfb8');
     const darkBezel = lambert('#475569');
     group.add(box(0.46, 0.4, 0.4, beige, -0.22, topY + 0.2, -0.14));
@@ -117,12 +117,6 @@ function buildDesk(obj: CaseObject, group: THREE.Group): void {
     );
     screen.position.set(-0.22, topY + 0.21, 0.078);
     group.add(screen);
-    const postIt = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.08, 0.08),
-      new THREE.MeshBasicMaterial({ color: '#facc15' })
-    );
-    postIt.position.set(-0.04, topY + 0.34, 0.077);
-    group.add(postIt);
     // Teclado + mousepad + mouse
     group.add(box(0.44, 0.025, 0.16, beige, -0.22, topY + 0.013, 0.22));
     group.add(box(0.22, 0.008, 0.22, lambert('#1e3a5f'), 0.12, topY + 0.004, 0.22));
@@ -259,7 +253,7 @@ function buildPainting(group: THREE.Group): void {
   const plate = new THREE.Mesh(
     new THREE.PlaneGeometry(0.7, 0.45),
     new THREE.MeshLambertMaterial({
-      map: makePlaqueTexture(['NOGUEIRA & VASCONCELOS', 'DISTRIBUIDORA', '15 anos de portas abertas', 'Agosto de 2004']),
+      map: makePlaqueTexture(['NOGUEIRA ARQUITETURA', 'ESTÚDIO DE PROJETOS', '5 anos de portas abertas', 'Outubro de 2006']),
     })
   );
   plate.position.set(0, 1.6, 0.052);
@@ -324,21 +318,20 @@ function buildWindow(obj: CaseObject, group: THREE.Group): void {
   group.add(box(0.03, 0.03, 0.012, drop, right - 0.2, 1.45, 0.004));
   group.add(box(0.012, 0.05, 0.012, drop, right - 0.195, 1.415, 0.004));
 
-  // Cacos no chão: quase todos do lado de FORA (quintal), poucos dentro.
-  // É a pista "janela quebrada de dentro para fora".
+  // Cacos no chão: quase todos do lado de DENTRO (escritório), poucos fora.
+  // É a pista "janela quebrada de fora para dentro".
   const shardGeo = new THREE.CircleGeometry(0.05, 3);
   const shardMat = new THREE.MeshBasicMaterial({ color: '#d7e8f5' });
   for (let i = 0; i < 34; i++) {
     const sx = (rand() - 0.5) * (w + 0.8);
-    // A parede externa ocupa 0,4 m atrás da linha da janela; os cacos começam depois dela.
-    const sz = -0.5 - rand() * 1.8;
+    const sz = 0.35 + rand() * 1.5;
     const shard = floorDecal(shardGeo, shardMat, sx, 0.012, sz);
     shard.rotation.z = rand() * Math.PI * 2;
     shard.scale.setScalar(0.6 + rand() * 0.9);
     group.add(shard);
   }
   for (let i = 0; i < 3; i++) {
-    const shard = floorDecal(shardGeo, shardMat, (rand() - 0.5) * w * 0.6, 0.012, 0.35 + rand() * 0.3);
+    const shard = floorDecal(shardGeo, shardMat, (rand() - 0.5) * w * 0.6, 0.012, -0.5 - rand() * 0.3);
     shard.scale.setScalar(0.5);
     group.add(shard);
   }
@@ -525,6 +518,40 @@ function buildNoteTable(obj: CaseObject, group: THREE.Group): void {
   group.add(shade);
 }
 
+/** Aparador de entrada com monitor CRT de segurança e gravador DVR. */
+function buildCctvStation(obj: CaseObject, group: THREE.Group): void {
+  const { width: w, depth: d } = obj.size;
+  const wood = lambert(obj.color);
+  const darkWood = lambert(new THREE.Color(obj.color).multiplyScalar(0.75));
+  const topY = 0.74;
+  group.add(box(w, 0.05, d, wood, 0, topY - 0.025, 0));
+  group.add(box(w * 0.88, 0.03, d * 0.8, darkWood, 0, 0.24, 0));
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      group.add(box(0.05, topY - 0.05, 0.05, darkWood, sx * (w / 2 - 0.06), (topY - 0.05) / 2, sz * (d / 2 - 0.06)));
+    }
+  }
+
+  // Gravador DVR na prateleira inferior
+  group.add(box(0.42, 0.09, 0.32, lambert('#1e293b'), 0, 0.3, 0));
+  group.add(box(0.03, 0.018, 0.01, new THREE.MeshBasicMaterial({ color: '#ef4444' }), -0.14, 0.3, 0.162));
+  group.add(box(0.08, 0.02, 0.01, new THREE.MeshBasicMaterial({ color: '#38bdf8' }), 0.08, 0.3, 0.162));
+
+  // Monitor CRT de segurança (centro em y = 1.04, tela voltada para +z)
+  group.add(box(0.44, 0.36, 0.34, lambert('#334155'), 0, 1.04, -0.06));
+  group.add(box(0.38, 0.28, 0.02, lambert('#0f172a'), 0, 1.04, 0.112));
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.34, 0.24),
+    new THREE.MeshBasicMaterial({ color: '#14261d' })
+  );
+  screen.position.set(0, 1.04, 0.125);
+  group.add(screen);
+
+  // Pratinho com chave à esquerda
+  group.add(box(0.12, 0.018, 0.1, lambert('#cbd5e1'), -0.32, 0.748, 0.1));
+  group.add(box(0.05, 0.01, 0.02, lambert('#d97706'), -0.32, 0.76, 0.1));
+}
+
 function buildCabinet(obj: CaseObject, group: THREE.Group): void {
   const { width: w, height: h, depth: d } = obj.size;
   const mat = lambert(obj.color);
@@ -589,6 +616,10 @@ export function buildCaseObjectMesh(obj: CaseObject, room: RoomBounds): THREE.Gr
       break;
     case 'mailbox':
       buildNoteTable(obj, group);
+      break;
+    case 'cctv':
+      buildCctvStation(obj, group);
+      if (z > 0) rotY = Math.PI;
       break;
     case 'cabinet':
       buildCabinet(obj, group);

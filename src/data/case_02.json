@@ -1,0 +1,613 @@
+{
+  "id": "case_02",
+  "year": 2010,
+  "title": "Caso 02: Jantar de Bodas",
+  "summary": "Anísio Valadão (71) morreu a caminho do hospital após comemorar dez anos de casado com Beatriz (39) num jantar para seis no Sobrado Nº 18. Beatriz e Túlio também foram internados. Sem câmeras de segurança na casa — apenas a cena do jantar e os documentos da família.",
+  "dossierSubject": "Nº 18 — B.O. e depoimentos (Jantar de Bodas)",
+  "dossierBody": "Seguem o B.O., os depoimentos colhidos durante a madrugada e o resumo do testamento. Não há sistema de câmeras no imóvel. O sobrado está preservado no Nº 18 da Rua das Acácias; quando fechar sua tese, o pedido de mandado fica na sua mesa na 2ª DP.",
+  "boSubheading": "Domingo, 21/11/2010 • Rua das Acácias, Sobrado Nº 18",
+  "policeReport": "Chamada médica às 23h10 de sábado, 20/11/2010, no Sobrado Nº 18 (residência da família Valadão). Anísio Valadão (71) passou mal após o jantar de bodas e faleceu a caminho do hospital. Beatriz Valadão (39) e Túlio Valadão (62) também foram internados com sintomas semelhantes. O médico da família suspeita de intoxicação. Clara Valadão (41) e Heitor Brandão (45) chegaram da capital às 17h30; os demais não saíam da região havia semanas.",
+  "statements": [
+    {
+      "id": "stmt_nair",
+      "author": "Nair Gomes",
+      "role": "Cozinheira (57 anos)",
+      "receivedAt": "Sáb 23:40 • Nº 18",
+      "text": "Todo mundo tomou a sopa. O peixe, todos menos seu Túlio, que é alérgico. Seu Anísio não tocou na sobremesa por causa do diabetes. Às seis abri um adoçante novo, porque o velho acabou, e pus na bandeja do café, na copa. Servi o café às 22h20. Recolhi e lavei tudo o que estava na mesa."
+    },
+    {
+      "id": "stmt_heitor",
+      "author": "Heitor Brandão",
+      "role": "Genro e administrador (45 anos)",
+      "receivedAt": "Sáb 23:50 • Nº 18",
+      "text": "Comi e bebi de tudo: sopa, peixe, vinho. Só pulei o doce e o licor. Até o adoçante do Anísio eu pus no café. Se fosse alguma coisa da mesa, eu também estaria no hospital. Olhem os remédios dele."
+    },
+    {
+      "id": "stmt_clara",
+      "author": "Clara Valadão",
+      "role": "Filha de Anísio (41 anos)",
+      "receivedAt": "Dom 00:10 • Nº 18",
+      "text": "Tomei vinho, comi o doce e tomei café com açúcar. Saí da mesa uma vez, às 21h15, para atender o telefone no hall. O papai andava estranho com a Beatriz. Deixei minha câmera digital na mesinha da sala."
+    },
+    {
+      "id": "stmt_lauro",
+      "author": "Dr. Lauro Pires",
+      "role": "Médico e amigo da família (66 anos)",
+      "receivedAt": "Dom 00:20 • Nº 18",
+      "text": "Cheguei às 20h10, já estavam todos à mesa. Sentei e não levantei mais. Até o café, só vi saírem o Heitor, para buscar vinho na adega, a Clara e a Beatriz. Não bebo vinho nem como doce; tomei licor e café puro. Anísio tomou vinho, licor e café com adoçante. Receito digitálico para a Nair, que é cardíaca — os sintomas lembram isso."
+    },
+    {
+      "id": "stmt_beatriz",
+      "author": "Beatriz Valadão",
+      "role": "Esposa de Anísio (39 anos)",
+      "receivedAt": "Dom 09:00 • Hospital",
+      "text": "Não bebo álcool. Comi o peixe e o doce e tomei café com adoçante, como sempre. Às 21h30 fui à cozinha com a Nair buscar a sobremesa e voltei com ela."
+    },
+    {
+      "id": "stmt_tulio",
+      "author": "Túlio Valadão",
+      "role": "Irmão de Anísio (62 anos)",
+      "receivedAt": "Dom 09:30 • Hospital",
+      "text": "Vinho, doce, licor. Café me tira o sono; tomei chá de cidreira e adocei com umas gotas daquele frasquinho. Eu e o Anísio brigamos por terra há vinte anos, mas era meu irmão. Não levantei da mesa."
+    }
+  ],
+  "dossierAttachments": [
+    {
+      "id": "doc_testamento",
+      "filename": "Testamento_Anisio.doc",
+      "title": "Resumo do Testamento (Cartório)",
+      "sections": [
+        {
+          "heading": "PARTILHA DECLARADA",
+          "subheading": "Anísio Valadão",
+          "body": "Metade dos bens destinada à esposa Beatriz Valadão; metade destinada à filha Clara Valadão. Túlio Valadão não é citado."
+        }
+      ],
+      "clue": {
+        "id": "clue_testamento",
+        "title": "Resumo do Testamento",
+        "category": "document",
+        "locationName": "Telefone (e-mail)",
+        "description": "Metade dos bens de Anísio vai para Beatriz e metade para Clara. Túlio não é citado."
+      }
+    }
+  ],
+  "emails": [
+    {
+      "id": "mail_hospital",
+      "requiresClueIds": [
+        "clue_sweetener"
+      ],
+      "sender": "plantao@hospitalsantaines.org",
+      "subtitle": "Hospital • Toxicologia",
+      "time": "14:00",
+      "subject": "Boletim toxicológico preliminar — Família Valadão",
+      "body": "Intoxicação por digitálico confirmada nos três internados (Anísio, Beatriz e Túlio). Beatriz e Túlio estão fora de perigo. Clara, Heitor e Lauro fizeram exame de sangue e não apresentaram traços. O veneno foi ingerido entre 22h e 23h, aproximadamente. A análise química dos alimentos e frascos sai só na quarta.",
+      "attachments": [
+        {
+          "id": "doc_hospital",
+          "filename": "Toxicologia_Preliminar.doc",
+          "title": "Boletim Toxicológico",
+          "sections": [
+            {
+              "heading": "Diagnóstico",
+              "body": "Intoxicação aguda por digitálico em Anísio, Beatriz e Túlio. Exames negativos para Clara, Heitor e Dr. Lauro."
+            },
+            {
+              "heading": "Janela de ingestão",
+              "body": "Entre 22h00 e 23h00 de sábado, 20/11/2010."
+            }
+          ],
+          "clue": {
+            "id": "clue_hospital",
+            "title": "Boletim Toxicológico do Hospital",
+            "category": "document",
+            "locationName": "Telefone (e-mail)",
+            "description": "Intoxicação por digitálico em Anísio, Beatriz e Túlio, ingerido entre 22h e 23h. Clara, Heitor e Lauro testaram negativo."
+          }
+        }
+      ]
+    },
+    {
+      "id": "mail_docelar",
+      "requiresClueIds": [
+        "clue_sweetener",
+        "clue_kitchen_trash"
+      ],
+      "sender": "sac@docelar.com.br",
+      "subtitle": "Docelar • Atendimento ao Consumidor",
+      "time": "14:22",
+      "subject": "Consulta de rastreamento de lotes 2209 e 2214",
+      "body": "Em resposta à solicitação da 2ª DP sobre os dois números de lote informados: seguem as regiões de distribuição.",
+      "attachments": [
+        {
+          "id": "doc_docelar",
+          "filename": "Rastreio_Lotes_Docelar.doc",
+          "title": "Distribuição de Lotes — Docelar",
+          "sections": [
+            {
+              "heading": "Lote 2209 (rótulo comum)",
+              "body": "Distribuído exclusivamente em farmácias e drogarias da capital."
+            },
+            {
+              "heading": "Lote 2214 (faixa vermelha: GRÁTIS 20%)",
+              "body": "Edição promocional distribuída em supermercados do interior."
+            }
+          ],
+          "clue": {
+            "id": "clue_docelar",
+            "title": "Rastreamento dos Lotes Docelar",
+            "category": "digital",
+            "locationName": "Telefone (e-mail)",
+            "description": "Lote 2209 (frasco da bandeja): vendido apenas na capital. Lote 2214 (lacre da lixeira e nota do mercado): edição promocional do interior."
+          }
+        }
+      ]
+    },
+    {
+      "id": "mail_nair_sister",
+      "requiresClueIds": [
+        "clue_medicine"
+      ],
+      "sender": "plantao@2dp.pol.gov",
+      "subtitle": "2ª DP • Oitiva Externa",
+      "time": "14:38",
+      "subject": "Oitiva da irmã de Nair Gomes",
+      "body": "Conferimos a informação sobre o medicamento de uso contínuo da cozinheira junto à irmã dela.",
+      "attachments": [
+        {
+          "id": "doc_nair_sister",
+          "filename": "Oitiva_Irma_Nair.doc",
+          "title": "Declaração da Irmã de Nair",
+          "sections": [
+            {
+              "heading": "Tereza Gomes",
+              "body": "“Ela me deu uma cartela do remédio dela na semana passada, o meu tinha acabado e eu não tinha dinheiro para comprar antes do pagamento.”"
+            }
+          ],
+          "clue": {
+            "id": "clue_nair_sister",
+            "title": "Oitiva da Irmã de Nair",
+            "category": "document",
+            "locationName": "Telefone (e-mail)",
+            "description": "A irmã de Nair confirma ter recebido dela a cartela de digitálico que faltava na caixa."
+          }
+        }
+      ]
+    },
+    {
+      "id": "mail_cartorio",
+      "requiresClueIds": [
+        "clue_agenda",
+        "clue_medical_file"
+      ],
+      "sender": "registro@cartorio2oficio.com.br",
+      "subtitle": "2º Ofício de Notas • Certidão",
+      "time": "15:05",
+      "subject": "Matrícula e Procuração — Fazenda Santa Inês",
+      "body": "Conforme requisitado para o inquérito de Anísio Valadão, encaminhamos os registros recentes ligados à Fazenda Santa Inês.",
+      "attachments": [
+        {
+          "id": "doc_cartorio",
+          "filename": "Procuracao_03_09_2010.doc",
+          "title": "Certidão Cartorária",
+          "sections": [
+            {
+              "heading": "Procuração lavrada em 03/09/2010",
+              "body": "Anísio Valadão outorga plenos poderes a Heitor Brandão para vender terras da Fazenda Santa Inês. Consta como assinada “na presença do outorgante” em 03/09/2010."
+            },
+            {
+              "heading": "Escritura de venda em 14/09/2010",
+              "body": "Usando a procuração, Heitor Brandão vendeu 40 alqueires da parte norte da Fazenda Santa Inês."
+            }
+          ],
+          "clue": {
+            "id": "clue_cartorio",
+            "title": "Procuração e Venda de Terras",
+            "category": "document",
+            "locationName": "Telefone (e-mail)",
+            "description": "Procuração de 03/09/2010 dando poderes a Heitor Brandão para vender terras, assinada quando Anísio estava internado. Em 14/09, Heitor vendeu 40 alqueires da parte norte."
+          }
+        }
+      ]
+    }
+  ],
+  "initialTimeline": [
+    { "id": "tl_c2_call", "day": "sab", "time": "23:10", "description": "Anísio passa mal após o jantar; ele, Beatriz e Túlio são levados ao hospital.", "source": "B.O." }
+  ],
+  "infopolRecords": [],
+  "warrantConfig": {
+    "fields": [
+      {
+        "id": "suspect",
+        "label": "Suspeito principal",
+        "mandatory": true,
+        "points": 2,
+        "validOptionIds": [
+          "heitor"
+        ],
+        "options": [
+          { "id": "beatriz", "label": "Beatriz Valadão (Esposa)" },
+          { "id": "tulio", "label": "Túlio Valadão (Irmão)" },
+          { "id": "clara", "label": "Clara Valadão (Filha)" },
+          { "id": "heitor", "label": "Heitor Brandão (Genro e administrador)" },
+          { "id": "lauro", "label": "Dr. Lauro Pires (Médico)" },
+          { "id": "nair", "label": "Nair Gomes (Cozinheira)" }
+        ]
+      },
+      {
+        "id": "poison_item",
+        "label": "Item que estava envenenado",
+        "mandatory": true,
+        "points": 2,
+        "validOptionIds": [
+          "sweetener"
+        ],
+        "options": [
+          { "id": "soup", "label": "Sopa" },
+          { "id": "fish", "label": "Peixe" },
+          { "id": "wine", "label": "Vinho" },
+          { "id": "dessert", "label": "Sobremesa" },
+          { "id": "liqueur", "label": "Licor" },
+          { "id": "coffee", "label": "Café" },
+          { "id": "sweetener", "label": "Adoçante Docelar" }
+        ]
+      },
+      {
+        "id": "false_statement",
+        "label": "Depoimento falso",
+        "mandatory": true,
+        "points": 1,
+        "validOptionIds": [
+          "heitor_lie"
+        ],
+        "options": [
+          { "id": "nair_lie", "label": "Nair — disse ter aberto adoçante novo" },
+          { "id": "heitor_lie", "label": "Heitor — disse ter usado adoçante no café" },
+          { "id": "clara_lie", "label": "Clara — disse ter atendido telefone às 21h15" },
+          { "id": "lauro_lie", "label": "Dr. Lauro — disse não ter saído da mesa" },
+          { "id": "beatriz_lie", "label": "Beatriz — disse não beber álcool" }
+        ]
+      },
+      {
+        "id": "lie_proof",
+        "label": "Prova de que o depoimento é falso",
+        "mandatory": true,
+        "points": 1,
+        "validOptionIds": [
+          "p_cup",
+          "p_photo_window"
+        ],
+        "options": [
+          { "id": "p_cup", "label": "Xícara usada com açúcar grosso atrás da cortina", "requiresClueId": "clue_window_cup" },
+          { "id": "p_photo_window", "label": "Foto das 22h30 mostra Heitor com xícara junto à janela", "requiresClueId": "clue_camera_photos" },
+          { "id": "p_hospital", "label": "Exame negativo de Heitor no hospital", "requiresClueId": "clue_hospital" },
+          { "id": "p_blister", "label": "Cartela faltando na caixa de remédio de Nair", "requiresClueId": "clue_medicine" }
+        ]
+      },
+      {
+        "id": "method",
+        "label": "Como o veneno chegou à mesa",
+        "mandatory": false,
+        "points": 1,
+        "validOptionIds": [
+          "m_swap"
+        ],
+        "options": [
+          { "id": "m_soup", "label": "Misturado na panela da sopa na cozinha" },
+          { "id": "m_swap", "label": "Troca do frasco promocional (lote 2214) pelo frasco trazido da capital (lote 2209)", "requiresClueId": "clue_docelar" },
+          { "id": "m_wine", "label": "Dissolvido nas garrafas de vinho da adega" },
+          { "id": "m_sugar", "label": "Colocado no açucareiro da sala de jantar" }
+        ]
+      },
+      {
+        "id": "window_time",
+        "label": "Intervalo mais curto em que a troca ocorreu",
+        "mandatory": false,
+        "points": 1,
+        "validOptionIds": [
+          "t_2010_2055"
+        ],
+        "options": [
+          { "id": "t_1800_1940", "label": "Entre 18h00 e 19h40, antes das fotos" },
+          { "id": "t_2010_2055", "label": "Entre 20h10 e 20h55, quando Heitor saiu da mesa até a copa/adega", "requiresClueId": "clue_camera_photos" },
+          { "id": "t_2115_2130", "label": "Entre 21h15 e 21h30, durante a saída de Clara e Beatriz" },
+          { "id": "t_2220_2300", "label": "Entre 22h20 e 23h00, após servir o café" }
+        ]
+      },
+      {
+        "id": "motive",
+        "label": "Motivação do crime",
+        "mandatory": false,
+        "points": 1,
+        "validOptionIds": [
+          "mot_proxy"
+        ],
+        "options": [
+          { "id": "mot_will", "label": "Herança imediata no testamento de Anísio", "requiresClueId": "clue_testamento" },
+          { "id": "mot_land_tulio", "label": "Disputa antiga de terras com Túlio" },
+          { "id": "mot_proxy", "label": "Procuração falsa de 03/09 (Anísio internado) e venda de 40 alqueires que seriam descobertos na segunda", "requiresClueId": "clue_cartorio" },
+          { "id": "mot_debt", "label": "Dívida de remédios da cozinheira" }
+        ]
+      },
+      {
+        "id": "nair_blister",
+        "label": "Explicação para a cartela que falta a Nair",
+        "mandatory": false,
+        "points": 1,
+        "validOptionIds": [
+          "n_sister"
+        ],
+        "options": [
+          { "id": "n_poison", "label": "Ela usou os comprimidos na sopa" },
+          { "id": "n_stolen", "label": "Heitor furtou do quarto dela" },
+          { "id": "n_sister", "label": "Deu uma cartela à irmã na semana anterior", "requiresClueId": "clue_nair_sister" },
+          { "id": "n_lost", "label": "Descartou na lixeira da cozinha" }
+        ]
+      }
+    ],
+    "epilogue": [
+      "Heitor Brandão teve a prisão preventiva decretada antes da audiência de segunda-feira.",
+      "Ao cruzar os itens consumidos pelos três internados, apenas o adoçante explicava Anísio, Beatriz e Túlio. Heitor tentou tirar o adoçante da lista de suspeitos afirmando tê-lo usado, mas a foto das 22h30 e a xícara com açúcar escondida atrás da cortina desmentiram seu depoimento.",
+      "Na copa, entre 20h10 e 20h55, quando foi buscar vinho na adega, Heitor substituiu o frasco promocional comprado no interior (lote 2214) pelo frasco envenenado trazido da capital (lote 2209). A cartela faltante de Nair fora dada à irmã e nada tinha a ver com o veneno.",
+      "Na segunda-feira, 22/11, Anísio iria ao cartório com a matrícula atualizada e descobriria que Heitor falsificara a procuração de 03/09 — assinada enquanto o sogro estava internado após cirurgia — para vender 40 alqueires da Fazenda Santa Inês."
+    ]
+  },
+  "locations": [
+    {
+      "id": "casa_18",
+      "name": "Sobrado Nº 18 — Residência Valadão",
+      "locationKind": "crime_scene",
+      "streetBuildingIndex": 6,
+      "roomSize": { "width": 16, "depth": 14 },
+      "spawnPoint": { "x": 0, "z": 5.6 },
+      "exitDoor": { "x": 0, "z": 6.4 },
+      "interiorWalls": [
+        { "x": -6.1, "z": 1.5, "width": 3.8, "depth": 0.24, "height": 2.6 },
+        { "x": -6.1, "z": -2.2, "width": 3.8, "depth": 0.24, "height": 2.6 },
+        { "x": -4.2, "z": -1.55, "width": 0.24, "depth": 1.3, "height": 2.6 },
+        { "x": -4.2, "z": 0.9, "width": 0.24, "depth": 1.2, "height": 2.6 },
+        { "x": -2.8, "z": -4.6, "width": 0.24, "depth": 4.8, "height": 2.6 },
+        { "x": -1.9, "z": -2.2, "width": 1.8, "depth": 0.24, "height": 2.6 },
+        { "x": 1.3, "z": -2.2, "width": 1.8, "depth": 0.24, "height": 2.6 },
+        { "x": 2.2, "z": -4.6, "width": 0.24, "depth": 4.8, "height": 2.6 },
+        { "x": 3.15, "z": -2.2, "width": 1.9, "depth": 0.24, "height": 2.6 },
+        { "x": 6.75, "z": -2.2, "width": 2.5, "depth": 0.24, "height": 2.6 },
+        { "x": 2.2, "z": -1.6, "width": 0.24, "depth": 1.2, "height": 2.6 },
+        { "x": 2.2, "z": 0.9, "width": 0.24, "depth": 1.2, "height": 2.6 },
+        { "x": 3.15, "z": 1.5, "width": 1.9, "depth": 0.24, "height": 2.6 },
+        { "x": 6.75, "z": 1.5, "width": 2.5, "depth": 0.24, "height": 2.6 }
+      ],
+      "objects": [
+        {
+          "id": "obj_camera_photos",
+          "label": "Câmera Digital de Clara",
+          "kind": "table",
+          "interactionType": "inspect",
+          "position": { "x": -3.2, "z": 4.5 },
+          "size": { "width": 0.95, "height": 0.76, "depth": 0.65 },
+          "color": "#4a2e19",
+          "collidable": true,
+          "clue": {
+            "id": "clue_camera_photos",
+            "title": "Fotos da Câmera Digital de Clara",
+            "category": "digital",
+            "description": "Quatro fotografias tiradas durante a noite de sábado na casa, com data e hora gravadas pelo visor.",
+            "document": {
+              "heading": "CÂMERA DIGITAL — SÁB 20/11",
+              "lines": [
+                "19h40 (foto de Túlio): Nair sorri ao lado da bandeja na copa. O frasco de adoçante tem faixa vermelha: “GRÁTIS 20%”.",
+                "19h42–20h05 (fotos de Nair): Os brindes na sala de visitas. Anísio, Beatriz, Túlio, Clara e Heitor estão juntos em todas.",
+                "20h55: Sala de jantar — Heitor retorna da copa carregando duas garrafas de vinho.",
+                "22h30: Todos com suas xícaras após o café; Heitor está de pé, com a dele na mão, junto à cortina da janela."
+              ]
+            }
+          },
+          "timelineEvents": [
+            { "id": "tl_c2_p1", "day": "sab", "time": "19:40", "description": "Foto na copa: frasco de adoçante ainda tem faixa vermelha GRÁTIS 20%.", "source": "Câmera de Clara" },
+            { "id": "tl_c2_p2", "day": "sab", "time": "20:05", "description": "Fim dos brindes na sala de visitas com todos presentes.", "source": "Câmera de Clara" },
+            { "id": "tl_c2_p3", "day": "sab", "time": "20:55", "description": "Foto mostra Heitor voltando da copa/adega com garrafas de vinho.", "source": "Câmera de Clara" },
+            { "id": "tl_c2_p4", "day": "sab", "time": "22:30", "description": "Foto mostra Heitor com sua xícara junto à janela da sala de jantar.", "source": "Câmera de Clara" }
+          ]
+        },
+        {
+          "id": "obj_window_cup",
+          "label": "Xícara Escondida no Parapeito",
+          "kind": "table",
+          "interactionType": "inspect",
+          "position": { "x": 7.45, "z": 4.3 },
+          "size": { "width": 0.45, "height": 0.76, "depth": 0.55 },
+          "color": "#472413",
+          "collidable": true,
+          "clue": {
+            "id": "clue_window_cup",
+            "title": "Xícara com Açúcar na Janela",
+            "category": "physical",
+            "description": "Escondida atrás da cortina da sala de jantar. Restam borras de café no fundo com cristais grossos de açúcar não dissolvido."
+          }
+        },
+        {
+          "id": "obj_sweetener",
+          "label": "Bandeja do Café e Adoçante (Copa)",
+          "kind": "table",
+          "interactionType": "inspect",
+          "position": { "x": 3.1, "z": 1.05 },
+          "size": { "width": 0.9, "height": 0.85, "depth": 0.55 },
+          "color": "#5c3a21",
+          "collidable": true,
+          "clue": {
+            "id": "clue_sweetener",
+            "title": "Frasco de Adoçante da Copa",
+            "category": "physical",
+            "description": "Sobre a bandeja de prata, ao lado do açucareiro: frasco Docelar de rótulo comum (sem faixa vermelha), quase cheio.",
+            "document": {
+              "heading": "ETIQUETA DO FRASCO",
+              "lines": [
+                "Marca: Docelar Líquido",
+                "Rótulo: Padrão comum",
+                "Lote: 2209",
+                "Observação: Frasco quase cheio, sem lacre promocional."
+              ]
+            }
+          }
+        },
+        {
+          "id": "obj_kitchen_trash",
+          "label": "Lixeira da Cozinha",
+          "kind": "trash",
+          "interactionType": "inspect",
+          "position": { "x": 6.85, "z": -2.9 },
+          "size": { "width": 0.65, "height": 0.9, "depth": 0.65 },
+          "color": "#334155",
+          "collidable": true,
+          "clue": {
+            "id": "clue_kitchen_trash",
+            "title": "Nota de Mercado e Lacre na Lixeira",
+            "category": "physical",
+            "description": "Entre cascas de legumes, uma nota fiscal de supermercado da cidade vizinha (sexta, 19/11) e um lacre plástico rompido.",
+            "document": {
+              "heading": "LIXEIRA — COZINHA",
+              "lines": [
+                "Cupom Supermercado Modelo (sexta, 19/11): 1 Adoçante Docelar Promocional.",
+                "Lacre plástico rasgado: “GRÁTIS 20% — Lote 2214”."
+              ]
+            }
+          }
+        },
+        {
+          "id": "obj_medicine",
+          "label": "Criado-mudo com Remédios (Quarto de Nair)",
+          "kind": "drawer",
+          "interactionType": "inspect",
+          "position": { "x": -5.75, "z": -6.35 },
+          "size": { "width": 0.65, "height": 0.72, "depth": 0.65 },
+          "color": "#78492a",
+          "collidable": true,
+          "clue": {
+            "id": "clue_medicine",
+            "title": "Caixa de Digitálico de Nair",
+            "category": "physical",
+            "description": "Sobre o criado-mudo do quarto modesto da cozinheira. A caixa de digitálico prescrita pelo Dr. Lauro tem uma cartela inteira a menos do que deveria pela receita.",
+            "document": {
+              "heading": "RECEITA E CAIXA",
+              "lines": [
+                "Medicamento: Digitálico 0,25 mg (uso contínuo)",
+                "Prescrição: Dr. Lauro Pires — 1 comprimido ao dia",
+                "Conferência: Falta 1 cartela fechada na embalagem."
+              ]
+            }
+          }
+        },
+        {
+          "id": "obj_agenda",
+          "label": "Escrivaninha com Agenda (Escritório)",
+          "kind": "desk",
+          "interactionType": "inspect",
+          "position": { "x": -0.3, "z": -5.2 },
+          "size": { "width": 1.8, "height": 0.85, "depth": 0.9 },
+          "color": "#4a2e19",
+          "collidable": true,
+          "clue": {
+            "id": "clue_agenda",
+            "title": "Agenda de Anísio",
+            "category": "document",
+            "description": "Agenda de couro aberta na página da próxima semana, com anotação sublinhada a caneta.",
+            "document": {
+              "heading": "SEGUNDA-FEIRA, 22/11/2010",
+              "lines": [
+                "10h00 — Cartório (2º Ofício).",
+                "Assunto: Escritura da parte norte da Fazenda Santa Inês.",
+                "Obs.: Levar a matrícula atualizada."
+              ]
+            }
+          }
+        },
+        {
+          "id": "obj_medical_file",
+          "label": "Gaveta de Documentos de Saúde (Escritório)",
+          "kind": "drawer",
+          "interactionType": "inspect",
+          "position": { "x": -2.1, "z": -5.2 },
+          "size": { "width": 0.75, "height": 0.76, "depth": 0.8 },
+          "color": "#3b2313",
+          "collidable": true,
+          "clue": {
+            "id": "clue_medical_file",
+            "title": "Pasta de Saúde de Anísio",
+            "category": "document",
+            "description": "Pasta guardada na gaveta do escritório com resumo recente de internação hospitalar.",
+            "document": {
+              "heading": "SUMÁRIO DE ALTA HOSPITALAR",
+              "lines": [
+                "Paciente: Anísio Valadão",
+                "Período de internação: 30/08/2010 a 06/09/2010",
+                "Motivo: Cirurgia de catarata com complicações pós-operatórias (repouso absoluto na UTI/quarto)."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "delegacia_2dp",
+      "name": "2ª DP — Delegacia de Polícia",
+      "locationKind": "precinct",
+      "streetBuildingIndex": 5,
+      "roomSize": { "width": 16, "depth": 12 },
+      "spawnPoint": { "x": 0, "z": 4.5 },
+      "exitDoor": { "x": 0, "z": 5.4 },
+      "interiorWalls": [
+        { "x": -4.75, "z": 1, "width": 6.5, "depth": 0.35, "height": 2.6 },
+        { "x": 4.75, "z": 1, "width": 6.5, "depth": 0.35, "height": 2.6 }
+      ],
+      "objects": [
+        {
+          "id": "obj_detective_desk",
+          "label": "Mesa do Investigador — Relatório e Mandado",
+          "kind": "warrant_desk",
+          "interactionType": "warrant",
+          "position": { "x": 0, "z": -3.2 },
+          "size": { "width": 3.2, "height": 0.9, "depth": 1.5 },
+          "color": "#5c3a21",
+          "collidable": true
+        },
+        {
+          "id": "obj_precinct_reception_table",
+          "label": "Balcão de Recepção",
+          "kind": "table",
+          "position": { "x": -4.8, "z": 3.4 },
+          "size": { "width": 2.2, "height": 0.9, "depth": 1.2 },
+          "color": "#475569",
+          "collidable": true
+        },
+        {
+          "id": "obj_precinct_cabinet_entry",
+          "label": "Arquivo da Recepção",
+          "kind": "cabinet",
+          "position": { "x": 5.2, "z": 3.8 },
+          "size": { "width": 1.8, "height": 2, "depth": 1 },
+          "color": "#334155",
+          "collidable": true
+        },
+        {
+          "id": "obj_precinct_cabinet_left",
+          "label": "Arquivo de Processos A–L",
+          "kind": "cabinet",
+          "position": { "x": -6.2, "z": -4.8 },
+          "size": { "width": 1.6, "height": 2.1, "depth": 1.2 },
+          "color": "#334155",
+          "collidable": true
+        },
+        {
+          "id": "obj_precinct_cabinet_right",
+          "label": "Arquivo de Processos M–Z",
+          "kind": "cabinet",
+          "position": { "x": 6.2, "z": -4.8 },
+          "size": { "width": 1.6, "height": 2.1, "depth": 1.2 },
+          "color": "#334155",
+          "collidable": true
+        }
+      ]
+    }
+  ]
+}

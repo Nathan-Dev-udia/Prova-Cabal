@@ -52,9 +52,23 @@ export class Engine {
     this.pixelRenderer = new PixelRenderer(container);
     this.handleResize();
 
-    this.caseManager = new CaseManager();
+    const initialCaseId = import.meta.env.DEV
+      ? new URLSearchParams(window.location.search).get('caso') ?? 'case_01'
+      : 'case_01';
+    this.caseManager = new CaseManager(initialCaseId);
 
     this.unsubscribeStore = useGameStore.subscribe((state, prevState) => {
+      if (state.requestedCaseId && state.requestedCaseId !== prevState.requestedCaseId) {
+        const nextCaseId = state.requestedCaseId;
+        this.pressedKeys.clear();
+        if (this.isPointerLocked) document.exitPointerLock();
+        state.clearRequestedCase();
+        this.caseManager.loadCase(nextCaseId);
+        this.savedStreetPosition = null;
+        this.savedCarPose = null;
+        this.transitionTo(() => this.createStreetScene());
+        return;
+      }
       if (
         (state.activeModal !== null && prevState.activeModal === null) ||
         (state.isNotebookOpen && !prevState.isNotebookOpen) ||
@@ -122,6 +136,7 @@ export class Engine {
       onInspectObject: (obj, locName) => this.handleInspectObject(obj, locName),
       onOpenAlarm: (obj, locName) => this.handleOpenAlarm(obj, locName),
       onOpenPc: (obj, locName) => this.handleOpenPc(obj, locName),
+      onOpenCctv: (obj, locName) => this.handleOpenCctv(obj, locName),
       onOpenWarrant: (obj) => {
         this.beginInspection(obj);
         useGameStore.getState().openModal({ type: 'warrant', title: obj.label });
@@ -275,6 +290,20 @@ export class Engine {
     });
   }
 
+  private handleOpenCctv(obj: CaseObject, locationName: string): void {
+    if (!obj.cctvConfig) return;
+    const store = useGameStore.getState();
+    const clue = CaseManager.buildClue(obj, locationName);
+    if (clue) store.collectClue(clue);
+
+    this.beginInspection(obj);
+    store.openModal({
+      type: 'cctv',
+      title: obj.label,
+      config: obj.cctvConfig,
+    });
+  }
+
   private setPromptIfChanged(prompt: string | null): void {
     if (prompt !== this.lastPrompt) {
       this.lastPrompt = prompt;
@@ -359,7 +388,10 @@ export class Engine {
     const state = useGameStore.getState();
 
     if (state.activeModal !== null) {
-      const closesWithE = state.activeModal.type === 'inspect' || state.activeModal.type === 'alarm';
+      const closesWithE =
+        state.activeModal.type === 'inspect' ||
+        state.activeModal.type === 'alarm' ||
+        state.activeModal.type === 'cctv';
       if (event.code === 'Escape' || (closesWithE && event.code === 'KeyE')) state.closeModal();
       return;
     }

@@ -28,6 +28,8 @@ export function HUD() {
   const isFlashlightOn = useGameStore((s) => s.isFlashlightOn);
   const isDriving = useGameStore((s) => s.isDriving);
   const timeOfDay = useGameStore((s) => s.timeOfDay);
+  const activeCaseId = useGameStore((s) => s.activeCaseId);
+  const requestSwitchCase = useGameStore((s) => s.requestSwitchCase);
   const unreadEmailCount = useGameStore(
     (s) => s.phoneEmails.filter((m) => !m.isRead).length
   );
@@ -128,6 +130,48 @@ export function HUD() {
           >
             [T] Clima: {TIME_OF_DAY_LABELS[timeOfDay]}
           </button>
+
+          <div
+            style={{
+              display: 'flex',
+              gap: 4,
+              background: 'rgba(15, 23, 42, 0.84)',
+              border: '1px solid rgba(148, 163, 184, 0.32)',
+              borderRadius: 8,
+              padding: 4,
+              backdropFilter: 'blur(6px)',
+            }}
+          >
+            {(
+              [
+                { id: 'case_01', label: 'Caso 01' },
+                { id: 'case_02', label: 'Caso 02' },
+              ] as const
+            ).map((item) => {
+              const active = activeCaseId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    if (!active) requestSwitchCase(item.id);
+                  }}
+                  style={{
+                    cursor: active ? 'default' : 'pointer',
+                    border: 'none',
+                    borderRadius: 5,
+                    padding: '4px 9px',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    background: active ? '#0284c7' : 'transparent',
+                    color: active ? '#f8fafc' : '#94a3b8',
+                  }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Top-right: Flashlight + Phone buttons */}

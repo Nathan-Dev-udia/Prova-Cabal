@@ -83,8 +83,8 @@ export function PcModal() {
           pointerEvents: 'auto',
         }}
       >
-        {/* Post-it da dica colado na moldura */}
-        {!pcUnlocked && (
+        {/* Post-it da dica colado na moldura (opcional) */}
+        {!pcUnlocked && activeModal.config.hint && (
           <div
             style={{
               position: 'absolute',
@@ -148,7 +148,7 @@ export function PcModal() {
                             NOGUEIRA OS 2010 • v2.4
                           </div>
                           <div style={{ fontSize: 15, fontWeight: 700, color: '#e2e8f0', marginBottom: 6 }}>
-                            USUÁRIO: R. NOGUEIRA
+                            USUÁRIO: C. NOGUEIRA
                           </div>
                           <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 10 }}>
                             Insira o PIN de 4 dígitos:

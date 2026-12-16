@@ -1,6 +1,7 @@
 import type { CaseManager, InteriorCallbacks } from '../CaseManager';
 import type { CaseLocation } from '../caseTypes';
 import { CASA14_DECOR_OBSTACLES } from '../interior/casa14Decor';
+import { CASA18_DECOR_OBSTACLES } from '../interior/casa18Decor';
 import type { AABB, Interactable } from '../types';
 
 /**
@@ -423,6 +424,8 @@ export function buildInteriorSceneData(
   }
   if (location.id === 'casa_14') {
     obstacles.push(...CASA14_DECOR_OBSTACLES);
+  } else if (location.id === 'casa_18') {
+    obstacles.push(...CASA18_DECOR_OBSTACLES);
   }
 
   interactables.push({

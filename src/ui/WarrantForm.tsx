@@ -217,7 +217,7 @@ export function WarrantForm() {
                   PODER JUDICIÁRIO • PLANTÃO CRIMINAL
                 </div>
                 <h2 style={{ margin: '3px 0 0', fontSize: 18, fontWeight: 800 }}>
-                  PEDIDO DE MANDADO DE PRISÃO
+                  {warrantConfig.heading ?? 'PEDIDO DE MANDADO DE PRISÃO'}
                 </h2>
                 <div style={{ fontSize: 12, color: '#3f3626', marginTop: 4 }}>
                   Referência: {caseTitle}
@@ -241,8 +241,8 @@ export function WarrantForm() {
                   }}
                 >
                   {warrantResult.approved
-                    ? '[ MANDADO APROVADO ]'
-                    : '[ MANDADO NEGADO ]'}
+                    ? (warrantConfig.approvedStamp ?? '[ MANDADO APROVADO ]')
+                    : (warrantConfig.deniedStamp ?? '[ MANDADO NEGADO ]')}
                 </div>
               )}
             </div>
@@ -272,7 +272,7 @@ export function WarrantForm() {
                       paddingBottom: 5,
                     }}
                   >
-                    I. PILARES OBRIGATÓRIOS (NECESSÁRIOS PARA EMISSÃO DO MANDADO)
+                    {warrantConfig.mandatoryHeading ?? 'I. PILARES OBRIGATÓRIOS (NECESSÁRIOS PARA EMISSÃO DO MANDADO)'}
                   </div>
 
                   {mandatoryFields.map(renderField)}
@@ -338,7 +338,7 @@ export function WarrantForm() {
                       color: '#bbf7d0',
                     }}
                   >
-                    PROTOCOLAR PEDIDO AO JUIZ
+                    {warrantConfig.submitLabel ?? 'PROTOCOLAR PEDIDO AO JUIZ'}
                   </button>
                 </div>
               </form>
@@ -361,7 +361,7 @@ export function WarrantForm() {
                     </div>
                     <div style={{ fontSize: 14, fontWeight: 800, marginTop: 2 }}>
                       {warrantResult.approved
-                        ? 'Mandado de prisão expedido conforme solicitado no relatório.'
+                        ? (warrantConfig.approvedMessage ?? 'Mandado de prisão expedido conforme solicitado no relatório.')
                         : 'Pedido indeferido. A tese não fecha com as provas. Revise a linha do tempo.'}
                     </div>
                   </div>

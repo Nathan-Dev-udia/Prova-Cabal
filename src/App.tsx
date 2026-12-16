@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Engine } from './game/Engine';
 import { AlarmModal } from './ui/AlarmModal';
+import { CctvModal } from './ui/CctvModal';
 import { FullMapModal } from './ui/FullMapModal';
 import { HUD } from './ui/HUD';
 import { InspectModal } from './ui/InspectModal';
@@ -31,6 +32,7 @@ export function App() {
       <FullMapModal />
       <InspectModal />
       <AlarmModal />
+      <CctvModal />
       <PcModal />
       <WarrantForm />
     </div>

@@ -1,4 +1,5 @@
 import case01Raw from '../data/case_01.json';
+import case02Raw from '../data/case_02.json';
 import { useGameStore } from '../store/useGameStore';
 import type {
   CaseClue,
@@ -9,23 +10,43 @@ import type {
 } from './caseTypes';
 import type { AABB, Interactable } from './types';
 
+const AVAILABLE_CASES: Record<string, CaseData> = {
+  case_01: case01Raw as CaseData,
+  case_02: case02Raw as CaseData,
+};
+
 export interface InteriorCallbacks {
   onInspectObject: (obj: CaseObject, locationName: string) => void;
   onOpenAlarm: (obj: CaseObject, locationName: string) => void;
   onOpenPc: (obj: CaseObject, locationName: string) => void;
+  onOpenCctv: (obj: CaseObject, locationName: string) => void;
   onOpenWarrant: (obj: CaseObject, locationName: string) => void;
 }
 
 /** Manages the active case JSON, location lookup, and data-driven interior object registration. */
 export class CaseManager {
-  private readonly caseData: CaseData;
+  private caseData: CaseData;
 
-  constructor() {
-    this.caseData = case01Raw as CaseData;
+  constructor(initialCaseId = 'case_01') {
+    this.caseData = AVAILABLE_CASES[initialCaseId] ?? AVAILABLE_CASES.case_01;
+    this.syncStore();
+  }
 
+  public loadCase(caseId: string): void {
+    const next = AVAILABLE_CASES[caseId];
+    if (!next) return;
+    this.caseData = next;
+    this.syncStore();
+  }
+
+  private syncStore(): void {
     useGameStore.getState().initCase({
+      id: this.caseData.id,
       title: this.caseData.title,
       summary: this.caseData.summary,
+      dossierSubject: this.caseData.dossierSubject,
+      dossierBody: this.caseData.dossierBody,
+      boSubheading: this.caseData.boSubheading,
       policeReport: this.caseData.policeReport,
       statements: this.caseData.statements,
       initialTimeline: this.caseData.initialTimeline ?? [],
@@ -74,6 +95,7 @@ export class CaseManager {
         Boolean(obj.clue) ||
         mode === 'alarm' ||
         mode === 'pc' ||
+        mode === 'cctv' ||
         mode === 'warrant';
       if (!isInteractive) continue;
 
@@ -100,6 +122,11 @@ export class CaseManager {
             if (useGameStore.getState().pcUnlocked) {
               interactable.prompt = `[E] Reexaminar: ${obj.label}`;
             }
+            return;
+          }
+          if (mode === 'cctv') {
+            callbacks.onOpenCctv(obj, location.name);
+            interactable.prompt = `[E] Reexaminar: ${obj.label}`;
             return;
           }
           if (mode === 'warrant') {

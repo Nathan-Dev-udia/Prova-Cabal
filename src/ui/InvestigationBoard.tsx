@@ -106,14 +106,24 @@ function CursorIcon() {
 
 function SuspectPortrait({ name }: { name: string }) {
   const lower = name.toLowerCase();
-  const isSonia = lower.includes('sônia') || lower.includes('sonia');
-  const isCarlos = lower.includes('carlos');
-  const isRenata = lower.includes('renata');
-  const isHelena = lower.includes('helena');
-  const hasBun = isSonia || isHelena;
+  const isSonia = lower.includes('sônia') || lower.includes('sonia') || lower.includes('nair');
+  const isCarlos = lower.includes('carlos') || lower.includes('daniel') || lower.includes('heitor');
+  const isRenata = lower.includes('renata') || lower.includes('beatriz') || lower.includes('clara');
+  const isHelena = lower.includes('helena') || lower.includes('lauro');
+  const hasBun = lower.includes('sônia') || lower.includes('sonia') || lower.includes('helena') || lower.includes('nair');
 
   const bg = isCarlos ? '#334155' : isSonia ? '#3f3b47' : isRenata ? '#4a3338' : isHelena ? '#38423f' : '#2f3d36';
-  const hair = isCarlos ? '#9ca3af' : isSonia ? '#44322a' : isRenata ? '#5b2a1c' : isHelena ? '#d6d3cb' : '#2b1e16';
+  const hair = isCarlos
+    ? '#9ca3af'
+    : isSonia
+      ? '#44322a'
+      : isRenata
+        ? '#5b2a1c'
+        : isHelena
+          ? '#d6d3cb'
+          : lower.includes('tulio') || lower.includes('túlio')
+            ? '#cbd5e1'
+            : '#2b1e16';
   const outfit = isCarlos ? '#1e293b' : isSonia ? '#475569' : isRenata ? '#292b3a' : isHelena ? '#6b5b73' : '#52525b';
   const tieOrCollar = isCarlos ? '#991b1b' : isSonia || isRenata ? '#e2e8f0' : isHelena ? '#c4b5fd' : '#ca8a04';
 

@@ -7,6 +7,7 @@ import type {
   CaseEmail,
   CaseEmailAttachment,
   CaseStatement,
+  CctvConfig,
   ClueCategory,
   ClueDocument,
   InfopolRecord,
@@ -111,13 +112,22 @@ export type ActiveModal =
       timelineEvents?: TimelineEvent[];
     }
   | {
+      type: 'cctv';
+      title: string;
+      config: CctvConfig;
+    }
+  | {
       type: 'warrant';
       title: string;
     };
 
 interface CaseInitPayload {
+  id: string;
   title: string;
   summary: string;
+  dossierSubject?: string;
+  dossierBody?: string;
+  boSubheading?: string;
   policeReport: string;
   statements: CaseStatement[];
   initialTimeline: TimelineEvent[];
@@ -144,6 +154,8 @@ interface GameState {
   renderLabel: string;
   activeModal: ActiveModal | null;
   pcUnlocked: boolean;
+  activeCaseId: string;
+  requestedCaseId: string | null;
   caseTitle: string;
   caseSummary: string;
   policeReport: string;
@@ -186,6 +198,8 @@ interface GameState {
   cycleTimeOfDay: () => void;
   openModal: (modal: ActiveModal) => void;
   closeModal: () => void;
+  requestSwitchCase: (caseId: string) => void;
+  clearRequestedCase: () => void;
   initCase: (data: CaseInitPayload) => void;
   collectClue: (clue: CaseClue) => void;
   saveCluePhoto: (clueId: string, dataUrl: string) => void;
@@ -268,6 +282,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   timeOfDay: 'dusk',
   activeModal: null,
   pcUnlocked: false,
+  activeCaseId: 'case_01',
+  requestedCaseId: null,
   caseTitle: '',
   caseSummary: '',
   policeReport: '',
@@ -367,25 +383,30 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   closeModal: () => set({ activeModal: null }),
 
+  requestSwitchCase: (caseId) => set({ requestedCaseId: caseId }),
+  clearRequestedCase: () => set({ requestedCaseId: null }),
+
   initCase: (data) => {
     const initialEmails: PhoneEmail[] = [
       {
         id: 'case_dossier_email',
         sender: 'plantao@2dp.pol.gov',
-        subject: 'Casa 14 — B.O. e depoimentos',
+        subject: data.dossierSubject ?? 'Casa 14 — B.O. e depoimentos',
         subtitle: '2ª DP • Plantão Policial',
         time: '08:09',
-        body: 'Seguem o B.O., os depoimentos da manhã e o cupom que a contadora entregou. O local está preservado e o corpo ainda está lá. Quando tiver uma tese, o pedido de mandado é na sua mesa, aqui na 2ª DP.',
+        body:
+          data.dossierBody ??
+          'Seguem o B.O., os depoimentos da manhã e a cópia da medida protetiva entregue pela advogada. O local está preservado e o corpo ainda está lá. Quando tiver uma tese, o relatório conclusivo é na sua mesa, aqui na 2ª DP.',
         isRead: false,
         attachments: [
           {
             id: 'doc_bo',
-            filename: 'BO_2010-0842.doc',
-            title: 'Boletim de Ocorrência Nº 2010-0842',
+            filename: `BO_${data.id.toUpperCase()}.doc`,
+            title: 'Boletim de Ocorrência',
             sections: [
               {
                 heading: 'Registro Preliminar',
-                subheading: 'Terça-feira, 19/10/2010 • Rua das Acácias, Casa 14',
+                subheading: data.boSubheading ?? 'Terça-feira, 19/10/2010 • Rua das Acácias, Casa 14',
                 body: data.policeReport,
               },
             ],
@@ -406,6 +427,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     ];
 
     set({
+      activeCaseId: data.id,
       caseTitle: data.title,
       caseSummary: data.summary,
       policeReport: data.policeReport,

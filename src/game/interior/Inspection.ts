@@ -26,6 +26,7 @@ const FOCUS_SHOTS: Partial<Record<CaseObjectKind, FocusShot>> = {
   pc: { position: [-0.22, 0.97, 0.676], target: [-0.22, 0.97, 0.078], via: [-0.22, 1.62, 0.8], fov: 40, duration: 1.3, isAligned: true },
   warrant_desk: { position: [0.35, 1.25, 1.0], target: [0.35, 0.76, 0.05], via: [0.35, 1.62, 1.3], fov: 55, duration: 1.1, isAligned: true },
   alarm: { position: [0, 1.52, 0.68], target: [0, 1.52, 0.09], fov: 40, duration: 0.8, isAligned: true },
+  cctv: { position: [0, 1.06, 0.72], target: [0, 1.04, 0.02], fov: 44, duration: 0.85, isAligned: true },
   painting: { position: [0, 1.6, 1.0], target: [0, 1.6, 0], fov: 50, duration: 0.8 },
   window: { position: [0.1, 1.6, 1.15], target: [0.1, 1.05, -0.9], fov: 62, duration: 0.9 },
   safe: { position: [0.1, 1.2, 1.5], target: [0, 0.6, 0], fov: 52, duration: 0.9 },
