@@ -304,6 +304,18 @@ function buildCasa(ctx: FacadeContext): void {
   if (spec.sign) addSign(ctx, 0, 2.65, 0.75, 0.2, false, 0.06);
   else g.add(box(0.32, 0.2, 0.03, lambert('#d8d2c2'), 0, 2.65, 0.05, false));
 
+  // Câmera bullet de CFTV sob o beiral frontal direito (Casa 14)
+  if (spec.concertina) {
+    const camGroup = new THREE.Group();
+    camGroup.position.set(w * 0.24, spec.height - 0.16, 0.24);
+    camGroup.rotation.y = 0.22;
+    camGroup.rotation.x = 0.35;
+    camGroup.add(box(0.08, 0.08, 0.2, lambert('#e2e8f0'), 0, 0, 0, false));
+    camGroup.add(box(0.07, 0.07, 0.03, lambert('#0f172a'), 0, 0, 0.11, false));
+    camGroup.add(box(0.015, 0.015, 0.01, new THREE.MeshBasicMaterial({ color: '#ef4444' }), 0.02, 0.02, 0.128, false));
+    g.add(camGroup);
+  }
+
   addYard(ctx, true);
   addFrontWall(ctx, 1.6, spec.frontWallGateHalf ?? 0.6, true);
 }

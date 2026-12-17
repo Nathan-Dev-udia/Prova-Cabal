@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { useGameStore, type TimeOfDay } from '../../store/useGameStore';
+import type { CarAudioState } from '../audio/StreetAudio';
 import { resolveAxisAABB, resolveOBBvsAABBs } from '../collision';
 import type { PixelRenderer } from '../render/PixelRenderer';
 import {
@@ -24,7 +25,7 @@ import { disposeObjectTree, type GameMode, type ModeFrame } from './GameMode';
 
 const WALK_SPEED = 5.0;
 const RUN_SPEED = 8.0;
-const PLAYER_RADIUS = 0.42;
+const PLAYER_RADIUS = 0.34;
 const CAR_MAX_SPEED = 14.0;
 const CAR_MAX_REVERSE = -5.5;
 const CAR_ACCEL = 11.0;
@@ -35,8 +36,8 @@ const CAR_COAST_DECEL = 6.0;
 const CAR_TURN_RATE = 1.75;
 const CAR_STEER_RESPONSE = 7.5;
 const CAR_STEER_RETURN = 10.5;
-const CAR_HALF_LENGTH = 2.18;
-const CAR_HALF_WIDTH = 0.92;
+const CAR_HALF_LENGTH = 2.05;
+const CAR_HALF_WIDTH = 0.82;
 const CAR_INTERACT_RADIUS = 2.7;
 const IMPACT_PARTICLE_COUNT = 24;
 const TURN_SPEED = 12;
@@ -84,12 +85,12 @@ const STREET_LOOKS: Record<TimeOfDay, StreetLook> = {
   },
   dusk: {
     ambient: 0.45, ambientColor: '#8a84a6', sun: 0.9, sunColor: '#ff9e63',
-    sunDir: new THREE.Vector3(-14, 6, 4), lamps: 15, windows: 0.8, sirens: 9,
+    sunDir: new THREE.Vector3(-14, 6, 4), lamps: 22, windows: 0.8, sirens: 9,
     background: '#2f2a42', fogNear: 28, fogFar: 65, rainOpacity: 0.38,
   },
   night: {
     ambient: 0.42, ambientColor: '#6d88ba', sun: 0.78, sunColor: '#a3bff5',
-    sunDir: new THREE.Vector3(6, 14, -4), lamps: 26, windows: 1.3, sirens: 16,
+    sunDir: new THREE.Vector3(6, 14, -4), lamps: 38, windows: 1.3, sirens: 16,
     background: '#0d1524', fogNear: 30, fogFar: 68, rainOpacity: 0.5,
   },
 };
@@ -127,6 +128,7 @@ export class StreetMode implements GameMode {
   private readonly interactables: Interactable[];
 
   private appliedTimeOfDay: TimeOfDay | null = null;
+  private baseLampIntensity = 0;
   private focused: Interactable | null = null;
   private x: number;
   private z: number;
@@ -146,7 +148,9 @@ export class StreetMode implements GameMode {
   private shakeTime = 0;
   private shakeIntensity = 0;
   private audioCtx: AudioContext | null = null;
+  private isAccelerating = false;
   private isBraking = false;
+  private isHandbraking = false;
   private isReversing = false;
   private chaseHeading: number;
   private driveZoomBoost = 1;
@@ -239,6 +243,19 @@ export class StreetMode implements GameMode {
     return { x: this.carX, z: this.carZ, heading: this.carHeading };
   }
 
+  /** Estado atual do carro para síntese de som (motor, aceleração, rodagem e freio). */
+  public getCarAudioState(): CarAudioState {
+    return {
+      isDriving: this.isDriving,
+      speed: this.carSpeed,
+      maxSpeed: CAR_MAX_SPEED,
+      isAccelerating: this.isAccelerating,
+      isBraking: this.isBraking,
+      isHandbraking: this.isHandbraking,
+      isReversing: this.isReversing,
+    };
+  }
+
   /** Posiciona o detetive diretamente (atalho de desenvolvimento). */
   public setPose(x: number, z: number, yawDeg: number): void {
     this.x = x;
@@ -285,6 +302,9 @@ export class StreetMode implements GameMode {
     } else {
       this.focused = null;
       this.walkAmount = 0;
+      this.isAccelerating = false;
+      this.isBraking = false;
+      this.isHandbraking = false;
       if (this.isDriving) {
         this.carSpeed = this.moveTowardZero(this.carSpeed, CAR_COAST_DECEL * 2 * frame.deltaTime);
         this.carSteer = this.moveTowardZero(this.carSteer, CAR_STEER_RETURN * frame.deltaTime);
@@ -450,7 +470,9 @@ export class StreetMode implements GameMode {
     const steerInput = (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) - (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0);
     const handbrake = keys.has('Space');
 
+    this.isAccelerating = false;
     this.isBraking = false;
+    this.isHandbraking = handbrake;
     this.isReversing = false;
     let targetPitch = 0;
 
@@ -465,6 +487,7 @@ export class StreetMode implements GameMode {
         targetPitch = 0.025;
       } else {
         this.carSpeed = Math.min(CAR_MAX_SPEED, this.carSpeed + CAR_ACCEL * deltaTime);
+        this.isAccelerating = true;
         targetPitch = 0.022;
       }
     } else if (accelInput < 0) {
@@ -474,6 +497,7 @@ export class StreetMode implements GameMode {
         targetPitch = -0.03;
       } else {
         this.carSpeed = Math.max(CAR_MAX_REVERSE, this.carSpeed - CAR_REVERSE_ACCEL * deltaTime);
+        this.isAccelerating = true;
         this.isReversing = true;
         targetPitch = -0.015;
       }
@@ -541,7 +565,7 @@ export class StreetMode implements GameMode {
         const velZ = fz * this.carSpeed;
         const intoWall = -(velX * nx + velZ * nz);
 
-        if (intoWall > 2.2 && this.impactCooldown <= 0) {
+        if (intoWall > 3.2 && this.impactCooldown <= 0) {
           this.triggerCarImpact(intoWall, nx, nz);
         }
 
@@ -701,9 +725,13 @@ export class StreetMode implements GameMode {
       if (!this.audioCtx) this.audioCtx = new AudioCtor();
       if (this.audioCtx.state === 'suspended') void this.audioCtx.resume();
 
+      const { masterVolume, sfxVolume } = useGameStore.getState();
+      const volScale = masterVolume * sfxVolume;
+      if (volScale <= 0.005) return;
+
       const ctx = this.audioCtx;
       const now = ctx.currentTime;
-      const vol = 0.14 + strength * 0.22;
+      const vol = (0.14 + strength * 0.22) * volScale;
 
       // Grave de impacto
       const osc = ctx.createOscillator();
@@ -750,14 +778,18 @@ export class StreetMode implements GameMode {
       return da - db;
     });
     for (let i = 0; i < lights.length; i++) {
-      lights[i].position.copy(positions[this.sortedLampIndices[i]]);
+      const pos = positions[this.sortedLampIndices[i]];
+      lights[i].position.copy(pos);
+      const dist = Math.hypot(pos.x - this.x, pos.z - this.z);
+      const fade = dist <= 24 ? 1 : Math.max(0, 1 - (dist - 24) / 12);
+      lights[i].intensity = this.baseLampIntensity * fade;
     }
   }
 
   private syncMapState(): void {
     streetMapState.playerX = this.x;
     streetMapState.playerZ = this.z;
-    streetMapState.playerHeading = this.isDriving ? this.carHeading : Math.PI * 0.5 - this.facing;
+    streetMapState.playerHeading = this.isDriving ? this.carHeading : this.facing - Math.PI * 0.5;
     streetMapState.carX = this.carX;
     streetMapState.carZ = this.carZ;
     streetMapState.carHeading = this.carHeading;
@@ -784,7 +816,9 @@ export class StreetMode implements GameMode {
     this.carSteer = 0;
     this.carPitch = 0;
     this.carRoll = 0;
+    this.isAccelerating = false;
     this.isBraking = false;
+    this.isHandbraking = false;
     this.isReversing = false;
     this.player.root.visible = true;
     useGameStore.getState().setDriving(false);
@@ -838,8 +872,8 @@ export class StreetMode implements GameMode {
     const joltY = Math.sin(this.carJolt * 28) * this.carJolt * 0.35;
     this.car.root.position.set(this.carX, this.groundHeightAt(this.carX, this.carZ) + Math.abs(joltY), this.carZ);
     this.car.root.rotation.set(this.carRoll, this.carHeading, this.carPitch);
-    const halfX = Math.abs(Math.cos(this.carHeading)) * 2.1 + Math.abs(Math.sin(this.carHeading)) * 0.9;
-    const halfZ = Math.abs(Math.sin(this.carHeading)) * 2.1 + Math.abs(Math.cos(this.carHeading)) * 0.9;
+    const halfX = Math.abs(Math.cos(this.carHeading)) * 2.02 + Math.abs(Math.sin(this.carHeading)) * 0.82;
+    const halfZ = Math.abs(Math.sin(this.carHeading)) * 2.02 + Math.abs(Math.cos(this.carHeading)) * 0.82;
     this.carObstacle.minX = this.carX - halfX;
     this.carObstacle.maxX = this.carX + halfX;
     this.carObstacle.minZ = this.carZ - halfZ;
@@ -947,11 +981,12 @@ export class StreetMode implements GameMode {
   private applyTimeOfDay(timeOfDay: TimeOfDay): void {
     const look = STREET_LOOKS[timeOfDay];
     this.appliedTimeOfDay = timeOfDay;
+    this.baseLampIntensity = look.lamps;
     this.ambient.intensity = look.ambient;
     this.ambient.color.set(look.ambientColor);
     this.sun.intensity = look.sun;
     this.sun.color.set(look.sunColor);
-    for (const light of this.street.lampLights) light.intensity = look.lamps;
+    this.updatePooledLamps();
     this.street.lampBulbMaterial.color.set(look.lamps > 0 ? '#ffd28a' : '#8a8578');
     for (const mat of this.street.litWindowMaterials) mat.emissiveIntensity = look.windows;
     this.scene.background = new THREE.Color(look.background);

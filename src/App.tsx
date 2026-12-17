@@ -6,6 +6,7 @@ import { FullMapModal } from './ui/FullMapModal';
 import { HUD } from './ui/HUD';
 import { InspectModal } from './ui/InspectModal';
 import { InvestigationBoard } from './ui/InvestigationBoard';
+import { MainMenu } from './ui/MainMenu';
 import { Notebook } from './ui/Notebook';
 import { PcModal } from './ui/PcModal';
 import { WarrantForm } from './ui/WarrantForm';
@@ -27,6 +28,7 @@ export function App() {
     <div style={{ position: 'relative', width: '100vw', height: '100vh' }}>
       <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
       <HUD />
+      <MainMenu />
       <Notebook />
       <InvestigationBoard />
       <FullMapModal />

@@ -146,7 +146,15 @@ interface GameState {
   isBoardOpen: boolean;
   isMapOpen: boolean;
   mapWaypoint: MapWaypoint | null;
+  isMainMenuOpen: boolean;
+  hasStartedGame: boolean;
+  isOptionsOpen: boolean;
+  brightness: number;
+  masterVolume: number;
+  musicVolume: number;
+  sfxVolume: number;
   isFlashlightOn: boolean;
+  isMusicMuted: boolean;
   isDriving: boolean;
   timeOfDay: TimeOfDay;
   viewMode: ViewMode;
@@ -192,8 +200,18 @@ interface GameState {
   toggleMap: () => void;
   setMapOpen: (isOpen: boolean) => void;
   setMapWaypoint: (waypoint: MapWaypoint | null) => void;
+  startGame: () => void;
+  openMainMenu: () => void;
+  closeMainMenu: () => void;
+  setOptionsOpen: (isOpen: boolean) => void;
+  setBrightness: (brightness: number) => void;
+  setMasterVolume: (volume: number) => void;
+  setMusicVolume: (volume: number) => void;
+  setSfxVolume: (volume: number) => void;
+  resetOptions: () => void;
   toggleFlashlight: () => void;
   setFlashlight: (on: boolean) => void;
+  toggleMusicMuted: () => void;
   setDriving: (isDriving: boolean) => void;
   cycleTimeOfDay: () => void;
   openModal: (modal: ActiveModal) => void;
@@ -264,9 +282,73 @@ export function selectGameClock(state: { phoneEmails: PhoneEmail[] }): string {
   return state.phoneEmails.reduce((max, m) => (m.time > max ? m.time : max), CASE_START_CLOCK);
 }
 
+const MUSIC_MUTED_KEY = 'prova_cabal_music_muted';
+const SETTINGS_STORAGE_KEY = 'prova_cabal_settings_v1';
+
+interface PersistedSettings {
+  brightness: number;
+  masterVolume: number;
+  musicVolume: number;
+  sfxVolume: number;
+}
+
+const DEFAULT_SETTINGS: PersistedSettings = {
+  brightness: 1.0,
+  masterVolume: 0.85,
+  musicVolume: 0.75,
+  sfxVolume: 0.85,
+};
+
+function clampRange(v: number, min: number, max: number, fallback: number): number {
+  return Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback;
+}
+
+function readInitialSettings(): PersistedSettings {
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<PersistedSettings>;
+    return {
+      brightness: clampRange(Number(parsed.brightness), 0.6, 1.5, DEFAULT_SETTINGS.brightness),
+      masterVolume: clampRange(Number(parsed.masterVolume), 0, 1, DEFAULT_SETTINGS.masterVolume),
+      musicVolume: clampRange(Number(parsed.musicVolume), 0, 1, DEFAULT_SETTINGS.musicVolume),
+      sfxVolume: clampRange(Number(parsed.sfxVolume), 0, 1, DEFAULT_SETTINGS.sfxVolume),
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+function saveSettings(settings: PersistedSettings): void {
+  try {
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // Sem acesso ao localStorage
+  }
+}
+
+function startsDirectlyInDev(): boolean {
+  try {
+    return Boolean(import.meta.env.DEV && new URLSearchParams(window.location.search).has('local'));
+  } catch {
+    return false;
+  }
+}
+
+function readInitialMusicMuted(): boolean {
+  try {
+    return window.localStorage.getItem(MUSIC_MUTED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function normalizePlate(value: string): string {
   return value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
+
+const initialSettings = readInitialSettings();
+const directStart = startsDirectlyInDev();
 
 export const useGameStore = create<GameState>((set, get) => ({
   fps: 0,
@@ -277,7 +359,15 @@ export const useGameStore = create<GameState>((set, get) => ({
   isBoardOpen: false,
   isMapOpen: false,
   mapWaypoint: null,
+  isMainMenuOpen: !directStart,
+  hasStartedGame: directStart,
+  isOptionsOpen: false,
+  brightness: initialSettings.brightness,
+  masterVolume: initialSettings.masterVolume,
+  musicVolume: initialSettings.musicVolume,
+  sfxVolume: initialSettings.sfxVolume,
   isFlashlightOn: false,
+  isMusicMuted: readInitialMusicMuted(),
   isDriving: false,
   timeOfDay: 'dusk',
   activeModal: null,
@@ -368,8 +458,95 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   setMapWaypoint: (mapWaypoint) => set({ mapWaypoint }),
 
+  startGame: () =>
+    set({
+      isMainMenuOpen: false,
+      isOptionsOpen: false,
+      hasStartedGame: true,
+    }),
+
+  openMainMenu: () =>
+    set({
+      isMainMenuOpen: true,
+      isOptionsOpen: false,
+      isNotebookOpen: false,
+      isBoardOpen: false,
+      isMapOpen: false,
+    }),
+
+  closeMainMenu: () =>
+    set({
+      isMainMenuOpen: false,
+      isOptionsOpen: false,
+    }),
+
+  setOptionsOpen: (isOptionsOpen) => set({ isOptionsOpen }),
+
+  setBrightness: (value) =>
+    set((state) => {
+      const brightness = clampRange(value, 0.6, 1.5, DEFAULT_SETTINGS.brightness);
+      saveSettings({
+        brightness,
+        masterVolume: state.masterVolume,
+        musicVolume: state.musicVolume,
+        sfxVolume: state.sfxVolume,
+      });
+      return { brightness };
+    }),
+
+  setMasterVolume: (value) =>
+    set((state) => {
+      const masterVolume = clampRange(value, 0, 1, DEFAULT_SETTINGS.masterVolume);
+      saveSettings({
+        brightness: state.brightness,
+        masterVolume,
+        musicVolume: state.musicVolume,
+        sfxVolume: state.sfxVolume,
+      });
+      return { masterVolume };
+    }),
+
+  setMusicVolume: (value) =>
+    set((state) => {
+      const musicVolume = clampRange(value, 0, 1, DEFAULT_SETTINGS.musicVolume);
+      saveSettings({
+        brightness: state.brightness,
+        masterVolume: state.masterVolume,
+        musicVolume,
+        sfxVolume: state.sfxVolume,
+      });
+      return { musicVolume };
+    }),
+
+  setSfxVolume: (value) =>
+    set((state) => {
+      const sfxVolume = clampRange(value, 0, 1, DEFAULT_SETTINGS.sfxVolume);
+      saveSettings({
+        brightness: state.brightness,
+        masterVolume: state.masterVolume,
+        musicVolume: state.musicVolume,
+        sfxVolume,
+      });
+      return { sfxVolume };
+    }),
+
+  resetOptions: () => {
+    saveSettings(DEFAULT_SETTINGS);
+    set({ ...DEFAULT_SETTINGS });
+  },
+
   toggleFlashlight: () => set((state) => ({ isFlashlightOn: !state.isFlashlightOn })),
   setFlashlight: (isFlashlightOn) => set({ isFlashlightOn }),
+  toggleMusicMuted: () =>
+    set((state) => {
+      const next = !state.isMusicMuted;
+      try {
+        window.localStorage.setItem(MUSIC_MUTED_KEY, next ? '1' : '0');
+      } catch {
+        // Sem acesso ao localStorage
+      }
+      return { isMusicMuted: next };
+    }),
   setDriving: (isDriving) => set({ isDriving }),
   cycleTimeOfDay: () =>
     set((state) => {

@@ -195,10 +195,22 @@ export interface CaseObject {
   cctvConfig?: CctvConfig;
 }
 
+export type MusicThemeId = 'precinct' | 'casa_14' | 'casa_18' | 'investigation_default';
+
+export interface LocationMusicSpec {
+  /** Tema procedural embutido (Web Audio), usado por padrão ou como fallback se `trackUrl` falhar. */
+  themeId?: MusicThemeId;
+  /** Caminho opcional de arquivo de áudio em `public/audio/...` (ex.: `/audio/vitima_01.ogg`). */
+  trackUrl?: string;
+  /** Multiplicador de volume do tema (0 a 1, padrão 1). */
+  volume?: number;
+}
+
 export interface CaseLocation {
   id: string;
   name: string;
   locationKind?: 'crime_scene' | 'precinct';
+  music?: LocationMusicSpec;
   streetBuildingIndex: number;
   roomSize: { width: number; depth: number };
   spawnPoint: { x: number; z: number };

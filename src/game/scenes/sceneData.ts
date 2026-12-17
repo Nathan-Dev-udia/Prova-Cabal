@@ -192,6 +192,46 @@ export const CITY_BLOCK_CORES: CityBlockCore[] = [
   { minX: 48, maxX: 82, minZ: 15, maxZ: 38 },
 ];
 
+export interface CityBlockCell {
+  blockIdx: number;
+  r: number;
+  c: number;
+  bx: number;
+  bz: number;
+  w: number;
+  d: number;
+  isTree: boolean;
+}
+
+/** Células de prédios e pátios arborizados nos 6 quarteirões (compartilhadas entre desenho e colisão). */
+export function getCityBlockCoreCells(): CityBlockCell[] {
+  const cells: CityBlockCell[] = [];
+  CITY_BLOCK_CORES.forEach((block, blockIdx) => {
+    const bw = block.maxX - block.minX;
+    const bd = block.maxZ - block.minZ;
+    const cols = bw > 50 ? 5 : 3;
+    const stepX = bw / cols;
+    const rows = 2;
+    const stepZ = bd / rows;
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        cells.push({
+          blockIdx,
+          r,
+          c,
+          bx: block.minX + stepX * (c + 0.5),
+          bz: block.minZ + stepZ * (r + 0.5),
+          w: stepX - 1.0,
+          d: stepZ - 1.2,
+          isTree: (blockIdx + r + c) % 7 === 3,
+        });
+      }
+    }
+  });
+  return cells;
+}
+
 /** Postes de concreto distribuídos pela Rua das Acácias, Av. Norte, Av. Sul e transversais. */
 export const LAMP_SPECS: { x: number; z: number; armDir: number }[] = [
   // Rua das Acácias (lado norte e sul, longe dos cruzamentos ±42 e ±88)
@@ -267,18 +307,18 @@ export const STREET_PROPS = {
   ],
   /** Carros civis estacionados junto ao meio-fio (longe dos cruzamentos). */
   parkedCars: [
-    { x: -72, z: -3.5, color: '#6b7280', kind: 'sedan' as const },
-    { x: -53, z: 3.5, color: '#b45309', kind: 'hatch' as const },
-    { x: -29, z: 3.5, color: '#1e3a8a', kind: 'sedan' as const },
-    { x: 6, z: -3.5, color: '#9b1c1c', kind: 'hatch' as const },
-    { x: 19, z: 3.5, color: '#d6d3cb', kind: 'hatch' as const },
-    { x: 28, z: -3.5, color: '#3f6212', kind: 'sedan' as const },
-    { x: 58, z: -3.5, color: '#475569', kind: 'sedan' as const },
-    { x: 70, z: 3.5, color: '#7c2d12', kind: 'hatch' as const },
-    { x: -18, z: -40.5, color: '#334155', kind: 'sedan' as const },
-    { x: 14, z: 40.5, color: '#a16207', kind: 'hatch' as const },
-    { x: -62, z: 40.5, color: '#166534', kind: 'sedan' as const },
-    { x: 64, z: -40.5, color: '#991b1b', kind: 'hatch' as const },
+    { x: -72, z: -3.5, color: '#8f96a0', kind: 'sedan' as const, model: 'civic' as const },
+    { x: -53, z: 3.5, color: '#d4d1c9', kind: 'hatch' as const, model: 'uno' as const },
+    { x: -29, z: 3.5, color: '#1e3a5f', kind: 'sedan' as const, model: 'corsa_sedan' as const },
+    { x: 6, z: -3.5, color: '#8c2323', kind: 'hatch' as const, model: 'gol' as const },
+    { x: 19, z: 3.5, color: '#c8c5bc', kind: 'hatch' as const, model: 'uno' as const },
+    { x: 28, z: -3.5, color: '#3b4f34', kind: 'sedan' as const, model: 'pickup' as const },
+    { x: 58, z: -3.5, color: '#475569', kind: 'sedan' as const, model: 'civic' as const },
+    { x: 70, z: 3.5, color: '#6b4c35', kind: 'hatch' as const, model: 'gol' as const },
+    { x: -18, z: -40.5, color: '#2b323d', kind: 'sedan' as const, model: 'corsa_sedan' as const },
+    { x: 14, z: 40.5, color: '#9c8a62', kind: 'hatch' as const, model: 'uno' as const },
+    { x: -62, z: 40.5, color: '#274432', kind: 'sedan' as const, model: 'pickup' as const },
+    { x: 64, z: -40.5, color: '#7f1d1d', kind: 'hatch' as const, model: 'gol' as const },
   ],
   streetSign: { x: -3.6, z: -5.5, text: 'R. DAS ACÁCIAS' },
   trashBin: { x: -17.5, z: 5.4 },
@@ -334,12 +374,18 @@ export function buildStreetSceneData(
   const interactables: Interactable[] = [];
   const worldBounds: AABB = STREET_WORLD_BOUNDS;
 
-  for (const block of CITY_BLOCK_CORES) {
-    obstacles.push({ ...block });
+  for (const cell of getCityBlockCoreCells()) {
+    if (cell.isTree) {
+      obstacles.push(boxAround(cell.bx, cell.bz, 0.28, 0.28));
+    } else {
+      obstacles.push(boxAround(cell.bx, cell.bz, cell.w / 2 - 0.08, cell.d / 2 - 0.08));
+    }
   }
 
   STREET_BUILDINGS.forEach((b, index) => {
-    if (b.style !== 'baldio') obstacles.push(boxAround(b.x, b.z, b.width / 2, b.depth / 2));
+    if (b.style !== 'baldio') {
+      obstacles.push(boxAround(b.x, b.z, Math.max(0.5, b.width / 2 - 0.08), Math.max(0.5, b.depth / 2 - 0.08)));
+    }
 
     const linkedLocation = caseManager.getLocationByBuildingIndex(index);
     if (!linkedLocation) return;
@@ -377,7 +423,7 @@ export function buildStreetSceneData(
     obstacles.push(boxAround(tree.x, tree.z, 0.3, 0.3));
   }
   for (const car of STREET_PROPS.parkedCars) {
-    obstacles.push(boxAround(car.x, car.z, car.kind === 'hatch' ? 1.9 : 2.15, 0.9));
+    obstacles.push(boxAround(car.x, car.z, car.kind === 'hatch' ? 1.78 : 2.02, car.kind === 'hatch' ? 0.78 : 0.82));
   }
   for (const table of STREET_PROPS.barTables) {
     obstacles.push(boxAround(table.x, table.z, 0.9, 0.6));
@@ -391,8 +437,8 @@ export function buildStreetSceneData(
   for (const lamp of LAMP_SPECS) {
     obstacles.push(boxAround(lamp.x, lamp.z, 0.22, 0.22));
   }
-  obstacles.push(boxAround(STREET_PROPS.policeSedan.x, STREET_PROPS.policeSedan.z, 2.15, 0.9));
-  obstacles.push(boxAround(STREET_PROPS.policeVan.x, STREET_PROPS.policeVan.z, 2.35, 1.05));
+  obstacles.push(boxAround(STREET_PROPS.policeSedan.x, STREET_PROPS.policeSedan.z, 2.02, 0.82));
+  obstacles.push(boxAround(STREET_PROPS.policeVan.x, STREET_PROPS.policeVan.z, 2.25, 0.96));
   for (const officer of STREET_PROPS.officers) {
     obstacles.push(boxAround(officer.x, officer.z, 0.35, 0.35));
   }

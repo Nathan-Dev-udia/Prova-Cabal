@@ -26,6 +26,7 @@ export function HUD() {
   const isMapOpen = useGameStore((s) => s.isMapOpen);
   const activeModal = useGameStore((s) => s.activeModal);
   const isFlashlightOn = useGameStore((s) => s.isFlashlightOn);
+  const isMusicMuted = useGameStore((s) => s.isMusicMuted);
   const isDriving = useGameStore((s) => s.isDriving);
   const timeOfDay = useGameStore((s) => s.timeOfDay);
   const activeCaseId = useGameStore((s) => s.activeCaseId);
@@ -37,15 +38,19 @@ export function HUD() {
   const toggleNotebook = useGameStore((s) => s.toggleNotebook);
   const toggleBoard = useGameStore((s) => s.toggleBoard);
   const toggleFlashlight = useGameStore((s) => s.toggleFlashlight);
+  const toggleMusicMuted = useGameStore((s) => s.toggleMusicMuted);
   const cycleTimeOfDay = useGameStore((s) => s.cycleTimeOfDay);
   const viewMode = useGameStore((s) => s.viewMode);
   const isPointerLocked = useGameStore((s) => s.isPointerLocked);
   const renderLabel = useGameStore((s) => s.renderLabel);
+  const isMainMenuOpen = useGameStore((s) => s.isMainMenuOpen);
+  const hasStartedGame = useGameStore((s) => s.hasStartedGame);
+  const openMainMenu = useGameStore((s) => s.openMainMenu);
 
   const emailNotice = useGameStore((s) => s.emailNotice);
   const dismissEmailNotice = useGameStore((s) => s.dismissEmailNotice);
 
-  const isOverlayOpen = isNotebookOpen || isBoardOpen || isMapOpen || activeModal !== null;
+  const isOverlayOpen = isMainMenuOpen || isNotebookOpen || isBoardOpen || isMapOpen || activeModal !== null;
   const isFp = viewMode === 'fp';
   const showClickToExplore = isFp && !isPointerLocked && !isOverlayOpen && !isTransitioning;
   const showCrosshair = isFp && isPointerLocked && !isOverlayOpen;
@@ -56,6 +61,8 @@ export function HUD() {
     const timerId = window.setTimeout(dismissEmailNotice, EMAIL_NOTICE_MS);
     return () => window.clearTimeout(timerId);
   }, [emailNotice, isOverlayOpen, dismissEmailNotice]);
+
+  if (isMainMenuOpen && !hasStartedGame) return null;
 
   return (
     <>
@@ -68,7 +75,7 @@ export function HUD() {
           color: '#f1f5f9',
         }}
       >
-        {/* Top-left: FPS badge, current scene & HQ Noir time-of-day toggle */}
+        {/* Top-left: Menu button, FPS badge, current scene & HQ Noir time-of-day toggle */}
         <div
           style={{
             position: 'absolute',
@@ -80,6 +87,24 @@ export function HUD() {
             pointerEvents: 'auto',
           }}
         >
+          <button
+            type="button"
+            onClick={openMainMenu}
+            style={{
+              cursor: 'pointer',
+              background: 'rgba(15, 23, 42, 0.84)',
+              border: '1px solid rgba(148, 163, 184, 0.32)',
+              borderRadius: 8,
+              padding: '8px 11px',
+              backdropFilter: 'blur(6px)',
+              fontSize: 13,
+              fontWeight: 600,
+              color: '#e2e8f0',
+            }}
+          >
+            [Esc] Menu
+          </button>
+
           <div
             style={{
               display: 'flex',
@@ -186,6 +211,32 @@ export function HUD() {
             pointerEvents: 'auto',
           }}
         >
+          <button
+            type="button"
+            onClick={toggleMusicMuted}
+            title={isMusicMuted ? 'Ativar música dos locais' : 'Silenciar música dos locais'}
+            style={{
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              background: isMusicMuted
+                ? 'rgba(15, 23, 42, 0.72)'
+                : 'rgba(15, 23, 42, 0.84)',
+              border: isMusicMuted
+                ? '1px solid rgba(148, 163, 184, 0.25)'
+                : '1px solid rgba(250, 204, 21, 0.4)',
+              borderRadius: 8,
+              padding: '8px 12px',
+              backdropFilter: 'blur(6px)',
+              fontSize: 13,
+              fontWeight: 600,
+              color: isMusicMuted ? '#94a3b8' : '#fde68a',
+            }}
+          >
+            <span>♪ Música: {isMusicMuted ? 'OFF' : 'ON'}</span>
+          </button>
+
           <button
             type="button"
             onClick={toggleFlashlight}

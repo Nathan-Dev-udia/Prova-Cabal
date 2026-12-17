@@ -19,6 +19,7 @@ const POST_FRAGMENT = /* glsl */ `
 uniform sampler2D tDiffuse;
 uniform float uDither;
 uniform float uLevels;
+uniform float uBrightness;
 varying vec2 vUv;
 
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
@@ -32,6 +33,7 @@ void main() {
   vec3 col = toSRGB(clamp(texture2D(tDiffuse, vUv).rgb, 0.0, 1.0));
   float luma = dot(col, vec3(0.299, 0.587, 0.114));
   col = mix(col * vec3(0.9, 0.96, 1.1), col, smoothstep(0.12, 0.55, luma));
+  col = clamp(col * uBrightness, 0.0, 1.0);
   if (uDither > 0.5) {
     float b = bayer4(gl_FragCoord.xy) - 0.5;
     col = floor((col + b / uLevels) * uLevels + 0.5) / uLevels;
@@ -82,6 +84,7 @@ export class PixelRenderer {
         tDiffuse: { value: this.renderTarget.texture },
         uDither: { value: 1 },
         uLevels: { value: COLOR_LEVELS },
+        uBrightness: { value: 1.0 },
       },
       vertexShader: POST_VERTEX,
       fragmentShader: POST_FRAGMENT,
@@ -113,6 +116,10 @@ export class PixelRenderer {
   public toggleDither(): void {
     this.ditherOn = !this.ditherOn;
     this.postMaterial.uniforms.uDither.value = this.ditherOn ? 1 : 0;
+  }
+
+  public setBrightness(brightness: number): void {
+    this.postMaterial.uniforms.uBrightness.value = Math.max(0.55, Math.min(1.6, brightness));
   }
 
   public resize(viewWidth: number, viewHeight: number): void {

@@ -60,8 +60,7 @@ export const CASA14_DECOR_OBSTACLES: AABB[] = [
   boxAt(-4.3, -6.35, 0.34, 0.34),
   boxAt(-7.05, -4.8, 0.35, 0.45),
 
-  // Sala de Estar: rack da TV, sofá, mesa de centro, poltrona, luminária de chão, vaso
-  boxAt(-5.2, 2.48, 0.8, 0.25),
+  // Sala de Estar: sofá, mesa de centro, poltrona, luminária de chão, vaso (rack da TV é obj_cctv)
   boxAt(-5.2, 5.95, 1.1, 0.45),
   boxAt(-5.2, 4.45, 0.55, 0.32),
   boxAt(-6.8, 4.35, 0.42, 0.42),
@@ -461,12 +460,7 @@ function buildLivingAndDining(group: THREE.Group): void {
   const cushionMat = lambert('#64748b');
 
   // --- Sala de Estar (oeste, z: 2.2..6.8) ---
-  // Rack e TV CRT/LCD de 2010 + aparelho de DVD encostados na parede da cozinha
-  group.add(box(1.56, 0.56, 0.46, darkWood, -5.2, 0.28, 2.48));
-  group.add(box(0.42, 0.07, 0.26, lambert('#1e293b'), -5.65, 0.595, 2.48));
-  group.add(box(0.96, 0.58, 0.12, lambert('#111827'), -5.1, 0.9, 2.42));
-  group.add(box(0.86, 0.48, 0.02, lambert('#1e293b'), -5.1, 0.9, 2.49));
-  group.add(box(0.28, 0.05, 0.22, darkWood, -5.1, 0.585, 2.42));
+  // Rack da TV + DVR fica em (-5.2, 2.48) como obj_cctv em case_01.json
 
   // Sofá de 3 lugares em (-5.2, 5.95) virado para a TV (-z)
   group.add(box(2.16, 0.38, 0.86, sofaMat, -5.2, 0.19, 5.95));

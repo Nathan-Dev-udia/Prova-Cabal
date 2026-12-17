@@ -362,6 +362,7 @@
       "id": "casa_14",
       "name": "Casa 14 — Residência de Clara Nogueira",
       "locationKind": "crime_scene",
+      "music": { "themeId": "casa_14" },
       "streetBuildingIndex": 1,
       "roomSize": { "width": 15, "depth": 14 },
       "spawnPoint": { "x": 0, "z": 5.6 },
@@ -437,18 +438,18 @@
         },
         {
           "id": "obj_cctv",
-          "label": "Monitor de Câmeras (DVR)",
+          "label": "TV e DVR de Câmeras (AV1)",
           "kind": "cctv",
           "interactionType": "cctv",
-          "position": { "x": 1.6, "z": 6.35 },
-          "size": { "width": 0.9, "height": 0.85, "depth": 0.55 },
-          "color": "#4a3525",
+          "position": { "x": -5.2, "z": 2.48 },
+          "size": { "width": 1.56, "height": 1.15, "depth": 0.46 },
+          "color": "#4a2e19",
           "collidable": true,
           "clue": {
             "id": "clue_cctv",
             "title": "Gravações do DVR (18/10)",
             "category": "digital",
-            "description": "Sistema de duas câmeras (Rua/Portão e Fundos/Quintal) com relógio sincronizado pela rede. Movimentações registradas entre 19h e 22h30 de segunda-feira."
+            "description": "Gravador DVR stand-alone ligado na entrada AV1 da TV da sala, com duas câmeras (Rua/Portão e Fundos/Quintal) e relógio sincronizado pela rede. Movimentações entre 19h e 22h30 de segunda-feira."
           },
           "cctvConfig": {
             "dateLabel": "SEG 18/10/2010",
@@ -816,6 +817,7 @@
       "id": "delegacia_2dp",
       "name": "2ª DP — Delegacia de Polícia",
       "locationKind": "precinct",
+      "music": { "themeId": "precinct" },
       "streetBuildingIndex": 5,
       "roomSize": { "width": 16, "depth": 12 },
       "spawnPoint": { "x": 0, "z": 4.5 },

@@ -1,4 +1,6 @@
 import { useGameStore } from '../store/useGameStore';
+import { MusicPlayer } from './audio/MusicPlayer';
+import { StreetAudio } from './audio/StreetAudio';
 import { CaseManager } from './CaseManager';
 import type { CaseObject } from './caseTypes';
 import type { InspectionView } from './interior/Inspection';
@@ -26,6 +28,8 @@ export class Engine {
   private readonly container: HTMLElement;
   private readonly pixelRenderer: PixelRenderer;
   private readonly caseManager: CaseManager;
+  private readonly musicPlayer = new MusicPlayer();
+  private readonly streetAudio = new StreetAudio();
   private readonly unsubscribeStore: () => void;
   private readonly resizeObserver: ResizeObserver | null = null;
 
@@ -56,8 +60,25 @@ export class Engine {
       ? new URLSearchParams(window.location.search).get('caso') ?? 'case_01'
       : 'case_01';
     this.caseManager = new CaseManager(initialCaseId);
+    const initialStore = useGameStore.getState();
+    this.pixelRenderer.setBrightness(initialStore.brightness);
+    this.musicPlayer.setMuted(initialStore.isMusicMuted);
+    this.musicPlayer.setVolume(initialStore.masterVolume * initialStore.musicVolume);
+    this.streetAudio.setVolume(initialStore.masterVolume * initialStore.sfxVolume);
 
     this.unsubscribeStore = useGameStore.subscribe((state, prevState) => {
+      if (state.brightness !== prevState.brightness) {
+        this.pixelRenderer.setBrightness(state.brightness);
+      }
+      if (state.isMusicMuted !== prevState.isMusicMuted) {
+        this.musicPlayer.setMuted(state.isMusicMuted);
+      }
+      if (state.masterVolume !== prevState.masterVolume || state.musicVolume !== prevState.musicVolume) {
+        this.musicPlayer.setVolume(state.masterVolume * state.musicVolume);
+      }
+      if (state.masterVolume !== prevState.masterVolume || state.sfxVolume !== prevState.sfxVolume) {
+        this.streetAudio.setVolume(state.masterVolume * state.sfxVolume);
+      }
       if (state.requestedCaseId && state.requestedCaseId !== prevState.requestedCaseId) {
         const nextCaseId = state.requestedCaseId;
         this.pressedKeys.clear();
@@ -71,6 +92,7 @@ export class Engine {
       }
       if (
         (state.activeModal !== null && prevState.activeModal === null) ||
+        (state.isMainMenuOpen && !prevState.isMainMenuOpen) ||
         (state.isNotebookOpen && !prevState.isNotebookOpen) ||
         (state.isBoardOpen && !prevState.isBoardOpen) ||
         (state.isMapOpen && !prevState.isMapOpen)
@@ -82,6 +104,9 @@ export class Engine {
       if (prevState.activeModal !== null && state.activeModal === null) {
         this.isDraggingInspection = false;
         if (this.mode instanceof FpInteriorMode) this.mode.endInspection();
+        if (!this.isOverlayBlocking()) this.requestLock();
+      }
+      if (prevState.isMainMenuOpen && !state.isMainMenuOpen) {
         if (!this.isOverlayBlocking()) this.requestLock();
       }
     });
@@ -195,6 +220,12 @@ export class Engine {
     store.setSceneName(scene.sceneName);
     store.setViewMode(scene.isInterior ? 'fp' : 'street');
     store.setRenderLabel(this.pixelRenderer.label);
+
+    if (scene.isInterior && scene.location) {
+      this.musicPlayer.playForLocation(scene.location);
+    } else {
+      this.musicPlayer.stop();
+    }
   }
 
   /**
@@ -317,11 +348,21 @@ export class Engine {
 
   private isOverlayBlocking(): boolean {
     const s = useGameStore.getState();
-    return s.isTransitioning || s.isNotebookOpen || s.isBoardOpen || s.isMapOpen || s.activeModal !== null;
+    return (
+      s.isMainMenuOpen ||
+      s.isOptionsOpen ||
+      s.isTransitioning ||
+      s.isNotebookOpen ||
+      s.isBoardOpen ||
+      s.isMapOpen ||
+      s.activeModal !== null
+    );
   }
 
   /** Clique na cena em primeira pessoa captura o mouse (exige gesto do usuário). */
   private handleMouseDown = (event: MouseEvent): void => {
+    this.musicPlayer.unlock();
+    this.streetAudio.unlock();
     if (useGameStore.getState().activeModal !== null) {
       // Só a cena inicia o giro; a interface por cima tem os próprios cliques
       this.isDraggingInspection = event.target === this.pixelRenderer.domElement;
@@ -382,10 +423,23 @@ export class Engine {
   };
 
   private handleKeyDown = (event: KeyboardEvent): void => {
+    this.musicPlayer.unlock();
+    this.streetAudio.unlock();
     this.pressedKeys.add(event.code);
     if (event.repeat) return;
 
     const state = useGameStore.getState();
+
+    if (state.isMainMenuOpen) {
+      if (event.code === 'Escape') {
+        if (state.isOptionsOpen) {
+          state.setOptionsOpen(false);
+        } else if (state.hasStartedGame) {
+          state.closeMainMenu();
+        }
+      }
+      return;
+    }
 
     if (state.activeModal !== null) {
       const closesWithE =
@@ -436,6 +490,9 @@ export class Engine {
     if (state.isTransitioning) return;
 
     switch (event.code) {
+      case 'Escape':
+        if (state.viewMode === 'street' && state.hasStartedGame) state.openMainMenu();
+        return;
       case 'KeyM':
         if (state.viewMode === 'street') state.toggleMap();
         return;
@@ -496,6 +553,24 @@ export class Engine {
       });
       this.activeInteractable = mode.getFocusedInteractable();
       this.setPromptIfChanged(this.activeInteractable?.prompt ?? null);
+
+      this.streetAudio.update({
+        isInterior: mode instanceof FpInteriorMode,
+        timeOfDay,
+        isPaused: this.isOverlayBlocking(),
+        car:
+          mode instanceof StreetMode
+            ? mode.getCarAudioState()
+            : {
+                isDriving: false,
+                speed: 0,
+                maxSpeed: 14,
+                isAccelerating: false,
+                isBraking: false,
+                isHandbraking: false,
+                isReversing: false,
+              },
+      });
     }
 
     this.fpsAccumulatedTimeMs += rawDeltaMs;
@@ -542,6 +617,8 @@ export class Engine {
     if (this.isPointerLocked) document.exitPointerLock();
     this.mode?.dispose();
     this.mode = null;
+    this.musicPlayer.dispose();
+    this.streetAudio.dispose();
     this.pixelRenderer.dispose();
   }
 }

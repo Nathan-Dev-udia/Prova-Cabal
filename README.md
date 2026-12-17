@@ -10,6 +10,7 @@ Um **"*The Precinct* de detetive"** — jogo de investigação policial ambienta
 * **Interiores (*The Painscreek Killings* / *Scene Investigators*):** Exploração livre em primeira pessoa (`WASD` + mouse). O jogador precisa **observar** o ambiente para encontrar as provas: não há visão geral do cômodo que entregue tudo de uma vez.
 * **Visual estilizado neo-noir:** Sem fotorrealismo pesado — foco em atmosfera policial marcante (alternância entre **Entardecer / Noite / Dia**, chuva, iluminação âmbar dos postes, giroflex da viatura e lanterna), com modelos 3D estilizados leves (`.glb`).
 * **Exame dentro da cena:** Nada de telas ilustradas. Objetos de mão saem do lugar e flutuam na frente do detetive, que pode girá-los e aproximá-los; diante de coisas fixas ou grandes, a câmera se aproxima ou se agacha; no computador e na mesa do mandado, o detetive se senta.
+* **Guia completo:** Veja a documentação detalhada da estética, pipeline pixelado, paleta e proporções em [`docs/DIRECAO_DE_ARTE.md`](docs/DIRECAO_DE_ARTE.md).
 
 > **Estado atual:** rua e interiores já rodam em Three.js com render pixelado, mas ainda em geometria simples feita em código (sem modelos de kits). O motor isométrico 2D do primeiro protótipo foi removido e continua no histórico do git (commit `b6a16d6`).
 

@@ -518,38 +518,36 @@ function buildNoteTable(obj: CaseObject, group: THREE.Group): void {
   group.add(shade);
 }
 
-/** Aparador de entrada com monitor CRT de segurança e gravador DVR. */
+/** Rack da Sala de Estar com TV LCD 2010 e gravador DVR stand-alone (entrada AV1). */
 function buildCctvStation(obj: CaseObject, group: THREE.Group): void {
   const { width: w, depth: d } = obj.size;
   const wood = lambert(obj.color);
   const darkWood = lambert(new THREE.Color(obj.color).multiplyScalar(0.75));
-  const topY = 0.74;
-  group.add(box(w, 0.05, d, wood, 0, topY - 0.025, 0));
-  group.add(box(w * 0.88, 0.03, d * 0.8, darkWood, 0, 0.24, 0));
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      group.add(box(0.05, topY - 0.05, 0.05, darkWood, sx * (w / 2 - 0.06), (topY - 0.05) / 2, sz * (d / 2 - 0.06)));
-    }
-  }
+  const rackH = 0.56;
 
-  // Gravador DVR na prateleira inferior
-  group.add(box(0.42, 0.09, 0.32, lambert('#1e293b'), 0, 0.3, 0));
-  group.add(box(0.03, 0.018, 0.01, new THREE.MeshBasicMaterial({ color: '#ef4444' }), -0.14, 0.3, 0.162));
-  group.add(box(0.08, 0.02, 0.01, new THREE.MeshBasicMaterial({ color: '#38bdf8' }), 0.08, 0.3, 0.162));
+  // Rack de madeira encostado na parede da cozinha, voltado para o sofá (+z)
+  group.add(box(w, rackH, d, wood, 0, rackH / 2, 0));
+  group.add(box(w - 0.1, 0.16, d - 0.04, darkWood, 0, 0.22, 0.01));
 
-  // Monitor CRT de segurança (centro em y = 1.04, tela voltada para +z)
-  group.add(box(0.44, 0.36, 0.34, lambert('#334155'), 0, 1.04, -0.06));
-  group.add(box(0.38, 0.28, 0.02, lambert('#0f172a'), 0, 1.04, 0.112));
+  // Gravador DVR Stand-Alone à esquerda sobre o rack
+  group.add(box(0.44, 0.08, 0.28, lambert('#1e293b'), -0.5, rackH + 0.04, 0.02));
+  group.add(box(0.03, 0.016, 0.01, new THREE.MeshBasicMaterial({ color: '#ef4444' }), -0.65, rackH + 0.04, 0.162));
+  group.add(box(0.07, 0.018, 0.01, new THREE.MeshBasicMaterial({ color: '#38bdf8' }), -0.38, rackH + 0.04, 0.162));
+
+  // TV LCD 2010 (16:9) à direita sobre o rack (centro da tela em x = 0.1, y = 0.90)
+  group.add(box(0.28, 0.04, 0.22, lambert('#1f2937'), 0.1, rackH + 0.02, -0.05));
+  group.add(box(0.1, 0.12, 0.06, lambert('#1f2937'), 0.1, rackH + 0.08, -0.05));
+  group.add(box(0.96, 0.58, 0.1, lambert('#111827'), 0.1, 0.9, -0.03));
   const screen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.34, 0.24),
+    new THREE.PlaneGeometry(0.86, 0.48),
     new THREE.MeshBasicMaterial({ color: '#14261d' })
   );
-  screen.position.set(0, 1.04, 0.125);
+  screen.position.set(0.1, 0.9, 0.022);
   group.add(screen);
-
-  // Pratinho com chave à esquerda
-  group.add(box(0.12, 0.018, 0.1, lambert('#cbd5e1'), -0.32, 0.748, 0.1));
-  group.add(box(0.05, 0.01, 0.02, lambert('#d97706'), -0.32, 0.76, 0.1));
+  // Grade sutil na tela indicando canal de câmeras AV1
+  const gridLine = new THREE.MeshBasicMaterial({ color: '#34d399' });
+  group.add(box(0.01, 0.46, 0.005, gridLine, 0.1, 0.9, 0.024));
+  group.add(box(0.84, 0.01, 0.005, gridLine, 0.1, 0.9, 0.024));
 }
 
 function buildCabinet(obj: CaseObject, group: THREE.Group): void {
@@ -619,7 +617,7 @@ export function buildCaseObjectMesh(obj: CaseObject, room: RoomBounds): THREE.Gr
       break;
     case 'cctv':
       buildCctvStation(obj, group);
-      if (z > 0) rotY = Math.PI;
+      if (z > 5.5) rotY = Math.PI;
       break;
     case 'cabinet':
       buildCabinet(obj, group);

@@ -8,6 +8,7 @@ import {
 } from '../render/pixelTextures';
 import {
   CITY_BLOCK_CORES,
+  getCityBlockCoreCells,
   HORIZONTAL_ROADS,
   LAMP_SPECS,
   ROAD_HALF_WIDTH,
@@ -20,16 +21,16 @@ import {
 import { buildOfficer } from './characters';
 import { buildFacade } from './facades';
 import { box, cylinder, groundPlane, lambert, wirePoints } from './meshKit';
+import {
+  buildCarModel,
+  buildPlayerCar,
+  DEFAULT_PLAYER_CAR_POSE,
+  type ParkedVehicleRef,
+  type PlayerCarPose,
+  type PlayerCarRig,
+} from './vehicles';
 
-export interface ParkedVehicleRef {
-  group: THREE.Group;
-  baseX: number;
-  baseZ: number;
-  baseRotY: number;
-  wobble: number;
-  wobbleDirX: number;
-  wobbleDirZ: number;
-}
+export { buildPlayerCar, DEFAULT_PLAYER_CAR_POSE, type ParkedVehicleRef, type PlayerCarPose, type PlayerCarRig };
 
 /** Partes da rua que mudam com o tempo (luzes, giroflex, janelas). */
 export interface StreetBuild {
@@ -44,21 +45,6 @@ export interface StreetBuild {
   parkedVehicles: ParkedVehicleRef[];
 }
 
-export interface PlayerCarPose {
-  x: number;
-  z: number;
-  heading: number;
-}
-
-export interface PlayerCarRig {
-  root: THREE.Group;
-  headlight: THREE.SpotLight;
-  headlightMeshes: THREE.MeshBasicMaterial[];
-  taillightMaterial: THREE.MeshBasicMaterial;
-}
-
-export const DEFAULT_PLAYER_CAR_POSE: PlayerCarPose = { x: 4.5, z: 2.8, heading: 0 };
-
 const SW = SIDEWALK_HEIGHT;
 /** Altura da cruzeta dos postes, onde passa a fiação. */
 const WIRE_Y = SW + 5.6;
@@ -67,16 +53,12 @@ function buildGround(group: THREE.Group): void {
   // Base escura além dos limites (some na neblina)
   group.add(groundPlane(280, 180, lambert('#11151a'), 0, -0.02, 0));
 
-  // Asfalto molhado: Phong com brilho para refletir postes e giroflex
-  const asphaltH = new THREE.MeshPhongMaterial({
+  // Asfalto fosco (Lambert): evita brilho especular direcional variando ao girar a câmera
+  const asphaltH = lambert('#ffffff', {
     map: makePixelTexture('#2b3038', 'asphalt', 190 / 2, (ROAD_HALF_WIDTH * 2) / 2, 31),
-    shininess: 45,
-    specular: new THREE.Color('#4a5462'),
   });
-  const asphaltV = new THREE.MeshPhongMaterial({
+  const asphaltV = lambert('#ffffff', {
     map: makePixelTexture('#2b3038', 'asphalt', (ROAD_HALF_WIDTH * 2) / 2, 100 / 2, 32),
-    shininess: 45,
-    specular: new THREE.Color('#4a5462'),
   });
   for (const rz of HORIZONTAL_ROADS) {
     group.add(groundPlane(190, ROAD_HALF_WIDTH * 2, asphaltH, 0, 0, rz));
@@ -98,8 +80,8 @@ function buildGround(group: THREE.Group): void {
   // Poças sob postes e perto das viaturas
   const puddleMat = new THREE.MeshPhongMaterial({
     color: '#161b22',
-    shininess: 90,
-    specular: new THREE.Color('#5d6876'),
+    shininess: 40,
+    specular: new THREE.Color('#2a323c'),
   });
   const rand = seededRandom(2010);
   const puddleSpots: [number, number][] = [
@@ -195,69 +177,57 @@ function buildCityBlockCores(group: THREE.Group, litWindowMat: THREE.MeshLambert
   const darkWin = lambert('#141b24');
   const yardWallMat = lambert('#5b554c');
 
-  CITY_BLOCK_CORES.forEach((block, blockIdx) => {
+  CITY_BLOCK_CORES.forEach((block) => {
     const bw = block.maxX - block.minX;
     const bd = block.maxZ - block.minZ;
     const cx = (block.minX + block.maxX) * 0.5;
     const cz = (block.minZ + block.maxZ) * 0.5;
-
     // Piso interno do quarteirão
     group.add(box(bw, 0.04, bd, yardWallMat, cx, SW + 0.02, cz, false));
+  });
 
-    const cols = bw > 50 ? 5 : 3;
-    const stepX = bw / cols;
-    const rows = 2;
-    const stepZ = bd / rows;
+  for (const cell of getCityBlockCoreCells()) {
+    const { blockIdx, r, c, bx, bz, w, d, isTree } = cell;
+    if (isTree) {
+      const treeCrown = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(1.4, 0),
+        lambert('#294923', { flatShading: true })
+      );
+      treeCrown.position.set(bx, SW + 2.5, bz);
+      treeCrown.castShadow = true;
+      group.add(treeCrown);
+      group.add(cylinder(0.18, 0.25, 2.2, 6, lambert('#4a3526'), bx, SW + 1.1, bz));
+      continue;
+    }
 
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        // Deixa alguns vãos como pátio arborizado para dar respiro ao quarteirão
-        const bx = block.minX + stepX * (c + 0.5);
-        const bz = block.minZ + stepZ * (r + 0.5);
-        if ((blockIdx + r + c) % 7 === 3) {
-          const treeCrown = new THREE.Mesh(
-            new THREE.IcosahedronGeometry(1.4, 0),
-            lambert('#294923', { flatShading: true })
-          );
-          treeCrown.position.set(bx, SW + 2.5, bz);
-          treeCrown.castShadow = true;
-          group.add(treeCrown);
-          group.add(cylinder(0.18, 0.25, 2.2, 6, lambert('#4a3526'), bx, SW + 1.1, bz));
-          continue;
-        }
+    const h = 3.2 + Math.floor(rand() * 3) * 2.2;
+    const wallColor = wallPalette[(blockIdx * 3 + r * 2 + c) % wallPalette.length];
+    const wallMat = lambert(wallColor);
+    group.add(box(w, h, d, wallMat, bx, SW + h / 2, bz));
 
-        const w = stepX - 1.0;
-        const d = stepZ - 1.2;
-        const h = 3.2 + Math.floor(rand() * 3) * 2.2;
-        const wallColor = wallPalette[(blockIdx * 3 + r * 2 + c) % wallPalette.length];
-        const wallMat = lambert(wallColor);
-        group.add(box(w, h, d, wallMat, bx, SW + h / 2, bz));
+    // Platibanda ou telhado simples
+    if (h < 5) {
+      group.add(box(w + 0.3, 0.55, d + 0.3, roofMat, bx, SW + h + 0.25, bz));
+    } else {
+      group.add(box(w + 0.16, 0.35, d + 0.16, lambert('#3f4650'), bx, SW + h + 0.17, bz));
+    }
 
-        // Platibanda ou telhado simples
-        if (h < 5) {
-          group.add(box(w + 0.3, 0.55, d + 0.3, roofMat, bx, SW + h + 0.25, bz));
-        } else {
-          group.add(box(w + 0.16, 0.35, d + 0.16, lambert('#3f4650'), bx, SW + h + 0.17, bz));
-        }
-
-        // Janelas voltadas para a face externa do quarteirão
-        const faceSign = r === 0 ? -1 : 1;
-        const winZ = bz + faceSign * (d / 2 + 0.02);
-        const floors = Math.max(1, Math.floor(h / 2.6));
-        for (let f = 0; f < floors; f++) {
-          for (const wx of [-w * 0.26, 0, w * 0.26]) {
-            const pane = new THREE.Mesh(
-              new THREE.PlaneGeometry(0.95, 0.9),
-              rand() < 0.45 ? litWindowMat : darkWin
-            );
-            pane.position.set(bx + wx, SW + f * 2.5 + 1.5, winZ);
-            if (faceSign < 0) pane.rotation.y = Math.PI;
-            group.add(pane);
-          }
-        }
+    // Janelas voltadas para a face externa do quarteirão
+    const faceSign = r === 0 ? -1 : 1;
+    const winZ = bz + faceSign * (d / 2 + 0.02);
+    const floors = Math.max(1, Math.floor(h / 2.6));
+    for (let f = 0; f < floors; f++) {
+      for (const wx of [-w * 0.26, 0, w * 0.26]) {
+        const pane = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.95, 0.9),
+          rand() < 0.45 ? litWindowMat : darkWin
+        );
+        pane.position.set(bx + wx, SW + f * 2.5 + 1.5, winZ);
+        if (faceSign < 0) pane.rotation.y = Math.PI;
+        group.add(pane);
       }
     }
-  });
+  }
 }
 
 /** Silhuetas de casas atrás das duas fileiras, só para dar profundidade. */
@@ -384,105 +354,13 @@ function buildLamps(
   });
 
   const lampLights: THREE.PointLight[] = [];
-  for (let i = 0; i < Math.min(8, lampPositions.length); i++) {
-    const light = new THREE.PointLight('#ffbe6b', 0, 24, 1.1);
+  for (let i = 0; i < Math.min(10, lampPositions.length); i++) {
+    const light = new THREE.PointLight('#ffbe6b', 0, 14, 2.0);
     light.position.copy(lampPositions[i]);
     group.add(light);
     lampLights.push(light);
   }
   return { lampLights, lampPositions };
-}
-
-interface CarColors {
-  body: string;
-  /** Portas brancas da viatura da Polícia Civil. */
-  doorBand?: string;
-}
-
-/** Carro low-poly ao longo do eixo x. Hatch é mais curto e com traseira reta. */
-function buildCar(kind: 'sedan' | 'hatch' | 'van', colors: CarColors): THREE.Group {
-  const car = new THREE.Group();
-  const isVan = kind === 'van';
-  const length = isVan ? 4.6 : kind === 'hatch' ? 3.7 : 4.2;
-  const width = isVan ? 2.0 : 1.75;
-  const bodyMat = lambert(colors.body);
-  const glass = lambert('#1d2633');
-
-  const bodyH = isVan ? 1.5 : 0.6;
-  car.add(box(length, bodyH, width, bodyMat, 0, 0.32 + bodyH / 2, 0));
-  if (isVan) {
-    car.add(box(length + 0.02, 0.22, width + 0.02, lambert('#1e293b'), 0, 1.05, 0));
-    car.add(box(1.1, 0.7, width - 0.1, glass, length / 2 - 0.4, 1.5, 0));
-  } else {
-    if (colors.doorBand) car.add(box(1.9, 0.36, width + 0.02, lambert(colors.doorBand), 0, 0.62, 0));
-    const cabinL = kind === 'hatch' ? 2.0 : 2.1;
-    const cabinX = kind === 'hatch' ? -0.35 : -0.2;
-    car.add(box(cabinL, 0.5, width - 0.18, glass, cabinX, 1.17, 0));
-    car.add(box(cabinL - 0.1, 0.07, width - 0.22, bodyMat, cabinX, 1.45, 0));
-    // Colunas na cor da carroceria
-    for (const px of [cabinX - cabinL / 2 + 0.06, cabinX + cabinL / 2 - 0.06]) {
-      car.add(box(0.1, 0.5, width - 0.16, bodyMat, px, 1.17, 0, false));
-    }
-  }
-
-  // Para-choques e rodas
-  const bumper = lambert('#1b1d21');
-  car.add(box(0.12, 0.2, width, bumper, length / 2 + 0.04, 0.42, 0, false));
-  car.add(box(0.12, 0.2, width, bumper, -length / 2 - 0.04, 0.42, 0, false));
-  const wheelMat = lambert('#0b0c0e');
-  const hubMat = lambert('#9ca3af');
-  const wheelGeo = new THREE.CylinderGeometry(0.33, 0.33, 0.22, 8);
-  for (const wx of [-length * 0.32, length * 0.32]) {
-    for (const wz of [-width / 2, width / 2]) {
-      const wheel = new THREE.Mesh(wheelGeo, wheelMat);
-      wheel.rotation.x = Math.PI / 2;
-      wheel.position.set(wx, 0.33, wz);
-      car.add(wheel);
-      car.add(box(0.2, 0.2, 0.02, hubMat, wx, 0.33, wz + Math.sign(wz) * 0.115, false));
-    }
-  }
-
-  // Faróis, lanternas e placas cinzas (padrão de 2010)
-  const headMat = new THREE.MeshBasicMaterial({ color: '#fff4cf' });
-  const tailMat = new THREE.MeshBasicMaterial({ color: '#7f1d1d' });
-  for (const wz of [-width * 0.33, width * 0.33]) {
-    car.add(box(0.04, 0.14, 0.3, headMat, length / 2 + 0.01, 0.66, wz, false));
-    car.add(box(0.04, 0.14, 0.26, tailMat, -length / 2 - 0.01, 0.7, wz, false));
-  }
-  const plateMat = lambert('#9ca3af');
-  car.add(box(0.03, 0.14, 0.4, plateMat, length / 2 + 0.11, 0.42, 0, false));
-  car.add(box(0.03, 0.14, 0.4, plateMat, -length / 2 - 0.11, 0.42, 0, false));
-  car.traverse((child) => {
-    if ((child as THREE.Mesh).isMesh) child.castShadow = true;
-  });
-  return car;
-}
-
-/** Constrói o sedã descaracterizado dirigível do detetive (frente local = +x). */
-export function buildPlayerCar(): PlayerCarRig {
-  const root = buildCar('sedan', { body: '#2b3442' });
-
-  const headlight = new THREE.SpotLight('#fff4d2', 0, 24, Math.PI / 4.2, 0.55, 1.1);
-  headlight.position.set(2.0, 0.72, 0);
-  headlight.castShadow = false;
-  const target = new THREE.Object3D();
-  target.position.set(10, 0, 0);
-  root.add(headlight, target);
-  headlight.target = target;
-
-  const headlightMeshes: THREE.MeshBasicMaterial[] = [];
-  for (const sz of [-0.58, 0.58]) {
-    const mat = new THREE.MeshBasicMaterial({ color: '#9ca3af' });
-    headlightMeshes.push(mat);
-    root.add(box(0.05, 0.14, 0.28, mat, 2.12, 0.66, sz, false));
-  }
-
-  const taillightMaterial = new THREE.MeshBasicMaterial({ color: '#5c1414' });
-  for (const sz of [-0.58, 0.58]) {
-    root.add(box(0.05, 0.14, 0.26, taillightMaterial, -2.12, 0.7, sz, false));
-  }
-
-  return { root, headlight, headlightMeshes, taillightMaterial };
 }
 
 /** Viatura com giroflex vermelho/azul. */
@@ -495,18 +373,21 @@ function buildPoliceVehicle(
   parkedVehicles: ParkedVehicleRef[]
 ): void {
   const isVan = kind === 'van';
-  const car = isVan
-    ? buildCar('van', { body: '#cfd5db' })
-    : buildCar('sedan', { body: '#14171c', doorBand: '#e5e7eb' });
+  const { group: car } = isVan
+    ? buildCarModel({ model: 'ducato_van', bodyColor: '#cfd5db', livery: 'police_van' })
+    : buildCarModel({ model: 'corsa_sedan', bodyColor: '#14171c', livery: 'police_sedan' });
   car.position.set(x, 0, z);
   car.rotation.order = 'YXZ';
 
-  const barY = isVan ? 1.92 : 1.56;
-  const barX = isVan ? 1.6 : -0.2;
+  const barY = isVan ? 2.0 : 1.52;
+  const barX = isVan ? 0.85 : -0.24;
   const redMat = new THREE.MeshBasicMaterial({ color: '#ff2a2a' });
   const blueMat = new THREE.MeshBasicMaterial({ color: '#2a6bff' });
-  car.add(box(0.35, 0.12, 0.5, redMat, barX, barY, -0.28, false));
-  car.add(box(0.35, 0.12, 0.5, blueMat, barX, barY, 0.28, false));
+  // Suporte central do giroflex
+  car.add(box(0.32, 0.06, 0.24, lambert('#1e293b'), barX, barY - 0.03, 0, false));
+  car.add(box(0.34, 0.11, 0.42, redMat, barX, barY + 0.02, -0.32, false));
+  car.add(box(0.34, 0.11, 0.42, blueMat, barX, barY + 0.02, 0.32, false));
+  car.add(box(0.32, 0.11, 0.22, lambert('#e5e7eb'), barX, barY + 0.02, 0, false));
   group.add(car);
 
   parkedVehicles.push({
@@ -520,9 +401,9 @@ function buildPoliceVehicle(
   });
 
   const redLight = new THREE.PointLight('#ff2020', 0, 11, 1.2);
-  redLight.position.set(x + barX, barY + 0.3, z - 0.4);
+  redLight.position.set(x + barX, barY + 0.32, z - 0.4);
   const blueLight = new THREE.PointLight('#2a5bff', 0, 11, 1.2);
-  blueLight.position.set(x + barX, barY + 0.3, z + 0.4);
+  blueLight.position.set(x + barX, barY + 0.32, z + 0.4);
   group.add(redLight, blueLight);
   sirens.push({ light: redLight, material: redMat, isRed: true });
   sirens.push({ light: blueLight, material: blueMat, isRed: false });
@@ -530,7 +411,7 @@ function buildPoliceVehicle(
 
 function buildParkedCars(group: THREE.Group, parkedVehicles: ParkedVehicleRef[]): void {
   for (const spec of STREET_PROPS.parkedCars) {
-    const car = buildCar(spec.kind, { body: spec.color });
+    const { group: car } = buildCarModel({ model: spec.model, bodyColor: spec.color });
     car.position.set(spec.x, 0, spec.z);
     // Mão de direção: estacionado no sentido do tráfego de cada lado
     const rotY = spec.z < 0 && Math.abs(spec.z) < 20 ? Math.PI : spec.z < -20 ? Math.PI : 0;
