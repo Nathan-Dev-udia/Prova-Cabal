@@ -40,15 +40,15 @@ export function FullMapModal() {
     ctx.fillStyle = '#090f18';
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-    // Núcleos dos 6 quarteirões
-    ctx.fillStyle = '#182232';
+    // Núcleos dos 9 quarteirões (parque em verde)
     for (const b of CITY_BLOCK_CORES) {
       const bx = toX(b.minX);
       const by = toY(b.minZ);
       const bw = (b.maxX - b.minX) * scale;
       const bh = (b.maxZ - b.minZ) * scale;
+      ctx.fillStyle = b.kind === 'park' ? '#143322' : '#182232';
       ctx.fillRect(bx, by, bw, bh);
-      ctx.strokeStyle = '#263449';
+      ctx.strokeStyle = b.kind === 'park' ? '#22543d' : '#263449';
       ctx.lineWidth = 1;
       ctx.strokeRect(bx, by, bw, bh);
     }
@@ -66,13 +66,13 @@ export function FullMapModal() {
     // Tracejado central
     ctx.fillStyle = 'rgba(202, 138, 4, 0.75)';
     for (const rz of HORIZONTAL_ROADS) {
-      for (let wx = -86; wx <= 86; wx += 5.5) {
+      for (let wx = STREET_WORLD_BOUNDS.minX + 8; wx <= STREET_WORLD_BOUNDS.maxX - 8; wx += 5.5) {
         if (VERTICAL_ROADS.some((rx) => Math.abs(wx - rx) < ROAD_HALF_WIDTH + 1.8)) continue;
         ctx.fillRect(toX(wx - 1.2), toY(rz) - 0.6, 2.4 * scale, 1.2);
       }
     }
     for (const rx of VERTICAL_ROADS) {
-      for (let wz = -42; wz <= 42; wz += 5.5) {
+      for (let wz = STREET_WORLD_BOUNDS.minZ + 8; wz <= STREET_WORLD_BOUNDS.maxZ - 8; wz += 5.5) {
         if (HORIZONTAL_ROADS.some((rz) => Math.abs(wz - rz) < ROAD_HALF_WIDTH + 1.8)) continue;
         ctx.fillRect(toX(rx) - 0.6, toY(wz - 1.2), 1.2, 2.4 * scale);
       }
@@ -98,12 +98,21 @@ export function FullMapModal() {
       ctx.strokeRect(bx, by, bw, bh);
     });
 
-    // Nomes das vias
-    ctx.fillStyle = 'rgba(203, 213, 225, 0.7)';
+    // Nomes dos bairros (sutis)
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.42)';
     ctx.font = 'bold 10px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('AV. NORTE', toX(0), toY(-44));
+    ctx.fillText('BAIRRO INDUSTRIAL', toX(-65), toY(-71));
+    ctx.fillText('CENTRO FINANCEIRO', toX(0), toY(-63));
+    ctx.fillText('JARDIM SÃO LUCAS', toX(65), toY(-71));
+    ctx.fillText('VILA DAS ACÁCIAS', toX(0), toY(27));
+
+    // Nomes das vias
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.75)';
+    ctx.font = 'bold 9.5px monospace';
+    ctx.fillText('AV. PERIMETRAL N.', toX(0), toY(-88));
+    ctx.fillText('AV. DAS TORRES', toX(0), toY(-44));
     ctx.fillText('RUA DAS ACÁCIAS', toX(-64), toY(0));
     ctx.fillText('RUA DAS ACÁCIAS', toX(64), toY(0));
     ctx.fillText('AV. SUL', toX(0), toY(44));
@@ -128,6 +137,12 @@ export function FullMapModal() {
       { x: -21, z: 11.5, text: 'BAR NOIR', bg: '#1e293b', fg: '#fde047' },
       { x: -58, z: -11.5, text: 'MERCADO', bg: '#1e293b', fg: '#bbf7d0' },
       { x: 73, z: -11.5, text: 'EDIFÍCIO', bg: '#1e293b', fg: '#bae6fd' },
+      // Novos marcos dos bairros expandidos
+      { x: 0, z: -72, text: 'PRAÇA CENTRAL', bg: '#14532d', fg: '#bbf7d0' },
+      { x: -11, z: -55.5, text: 'BANCO AG. 04', bg: '#78350f', fg: '#fef08a' },
+      { x: -74, z: -55.5, text: 'DIST. NORTE', bg: '#334155', fg: '#fde047' },
+      { x: 58, z: -55.5, text: 'PRONTO-SOCORRO', bg: '#7f1d1d', fg: '#fecaca' },
+      { x: 58, z: -32.5, text: 'PARÓQUIA', bg: '#451a03', fg: '#fde68a' },
     ];
     ctx.font = 'bold 9px monospace';
     for (const lbl of labels) {
@@ -141,8 +156,14 @@ export function FullMapModal() {
     }
 
     // Viaturas e carro estacionado do jogador
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(toX(STREET_PROPS.policeSedan.x) - 6, toY(STREET_PROPS.policeSedan.z) - 3, 12, 6);
+    const activeCaseId = useGameStore.getState().activeCaseId;
+    if (activeCaseId === 'case_01') {
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(toX(STREET_PROPS.policeSedan.x) - 6, toY(STREET_PROPS.policeSedan.z) - 3, 12, 6);
+    } else if (activeCaseId === 'case_prologo') {
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(toX(-8.5) - 6, toY(3.5) - 3, 12, 6);
+    }
     if (!streetMapState.isDriving) {
       ctx.save();
       ctx.translate(toX(streetMapState.carX), toY(streetMapState.carZ));

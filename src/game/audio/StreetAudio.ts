@@ -127,6 +127,44 @@ export class StreetAudio {
     this.applyFrame(frame);
   }
 
+  /** Clique mecânico curto do obturador da câmera do investigador. */
+  public playShutter(): void {
+    if (this.disposed || !this.unlocked) return;
+    const ctx = this.ensureGraph();
+    if (!ctx || !this.masterGain) return;
+
+    const sampleCount = Math.floor(ctx.sampleRate * 0.022);
+    const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const triggerClick = (offsetSec: number, filterFreq: number) => {
+      const start = ctx.currentTime + offsetSec;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(filterFreq, start);
+      filter.Q.setValueAtTime(1.5, start);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.32, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.022);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain!);
+      src.start(start);
+      src.stop(start + 0.025);
+    };
+
+    triggerClick(0, 1800);
+    triggerClick(0.04, 1200);
+  }
+
   public dispose(): void {
     this.disposed = true;
     if (this.ctx) {

@@ -2,6 +2,7 @@ import type { CaseManager, InteriorCallbacks } from '../CaseManager';
 import type { CaseLocation } from '../caseTypes';
 import { CASA14_DECOR_OBSTACLES } from '../interior/casa14Decor';
 import { CASA18_DECOR_OBSTACLES } from '../interior/casa18Decor';
+import { PRECINCT_DECOR_OBSTACLES } from '../interior/precinctDecor';
 import type { AABB, Interactable } from '../types';
 
 /**
@@ -34,6 +35,8 @@ export type BuildingStyle =
   | 'bar' // toldo, mesas de plástico na calçada
   | 'hotel' // três andares, letreiro vertical em neon
   | 'delegacia' // institucional: faixa azul, porta dupla, bandeira
+  | 'banco' // institucional com colunas, porta de vidro e fachada imponente
+  | 'galpao' // galpão industrial com porta larga de aço e janelas altas
   | 'baldio'; // terreno baldio: muro baixo, mato, placa "VENDE-SE"
 
 export interface BuildingSpec {
@@ -47,6 +50,8 @@ export interface BuildingSpec {
   /** Cor do barrado/detalhes (rodapé de umidade, faixas). */
   trimColor: string;
   doorSide: 'south' | 'north';
+  /** Eixo Z da rua frontal do lote (padrão: 0 — Rua das Acácias). */
+  roadZ?: number;
   style: BuildingStyle;
   sign?: BuildingSign;
   /** Muro frontal com portão (residências): meia-largura da abertura do portão. */
@@ -166,30 +171,145 @@ export const STREET_BUILDINGS: BuildingSpec[] = [
     sign: { text: 'BOTECO', bg: '#1c1917', fg: '#fdba74', border: '#f97316' },
   },
   { x: 78, z: 11.5, width: 8, depth: 7, height: 5.6, wallColor: '#c7b89c', trimColor: '#7d7058', doorSide: 'north', style: 'sobrado', frontWallGateHalf: 0.7 },
+
+  // --- Av. das Torres (roadZ: -44) — Bairro Industrial (x: -82..-48) ---
+  {
+    x: -74, z: -55.5, roadZ: -44, width: 16, depth: 7, height: 5.2, wallColor: '#69727d', trimColor: '#374151',
+    doorSide: 'south', style: 'galpao',
+    sign: { text: 'DIST. NORTE', bg: '#0f172a', fg: '#fde047', border: '#ca8a04' },
+  },
+  {
+    x: -57, z: -55.5, roadZ: -44, width: 18, depth: 7, height: 5.0, wallColor: '#7a6358', trimColor: '#45352e',
+    doorSide: 'south', style: 'galpao', graffiti: true,
+    sign: { text: 'SERRALHERIA', bg: '#1c1917', fg: '#fdba74', border: '#ea580c' },
+  },
+  {
+    x: -73, z: -32.5, roadZ: -44, width: 18, depth: 7, height: 5.4, wallColor: '#5c6670', trimColor: '#334155',
+    doorSide: 'north', style: 'galpao', graffiti: true,
+    sign: { text: 'DEPÓSITO', bg: '#111827', fg: '#cbd5e1', border: '#64748b' },
+  },
+  {
+    x: -56, z: -32.5, roadZ: -44, width: 16, depth: 7, height: 4.2, wallColor: '#6f7780', trimColor: '#1e3a5f',
+    doorSide: 'north', style: 'oficina',
+    sign: { text: 'AUTO ELÉTRICA', bg: '#0f172a', fg: '#7dd3fc', border: '#0284c7' },
+  },
+
+  // --- Av. das Torres (roadZ: -44) — Centro Financeiro (x: -36..+36) ---
+  {
+    x: -28, z: -55.5, roadZ: -44, width: 16, depth: 7, height: 8.4, wallColor: '#7e8691', trimColor: '#434b56',
+    doorSide: 'south', style: 'hotel',
+    sign: { text: 'GALERIA CENTRAL', bg: '#0f172a', fg: '#bae6fd', border: '#38bdf8' },
+  },
+  {
+    x: -11, z: -55.5, roadZ: -44, width: 18, depth: 7, height: 6.2, wallColor: '#c9c5b8', trimColor: '#1e3a5f',
+    doorSide: 'south', style: 'banco',
+    sign: { text: 'BANCO AG. 04', bg: '#0a192f', fg: '#fde68a', border: '#d97706' },
+  },
+  {
+    x: 2, z: -55.5, roadZ: -44, width: 8, depth: 7, height: 3.6, wallColor: '#8d7a64', trimColor: '#524334',
+    doorSide: 'south', style: 'comercio',
+    sign: { text: 'BANCA S. BENTO', bg: '#1e293b', fg: '#fef08a', border: '#f59e0b' },
+  },
+  {
+    x: 13, z: -55.5, roadZ: -44, width: 14, depth: 7, height: 4.0, wallColor: '#d4c9b8', trimColor: '#5c4b3c',
+    doorSide: 'south', style: 'comercio',
+    sign: { text: 'JOALHERIA', bg: '#1c1917', fg: '#fde68a', border: '#eab308' },
+  },
+  {
+    x: 28, z: -55.5, roadZ: -44, width: 16, depth: 7, height: 5.6, wallColor: '#c4bfb2', trimColor: '#3f4b5c',
+    doorSide: 'south', style: 'banco',
+    sign: { text: 'CARTÓRIO', bg: '#1e293b', fg: '#e2e8f0', border: '#94a3b8' },
+  },
+  {
+    x: -29, z: -32.5, roadZ: -44, width: 14, depth: 7, height: 3.8, wallColor: '#9c7858', trimColor: '#593d28',
+    doorSide: 'north', style: 'comercio',
+    sign: { text: 'LIVRARIA', bg: '#2c1810', fg: '#fde68a', border: '#d97706' },
+  },
+  {
+    x: -14, z: -32.5, roadZ: -44, width: 16, depth: 7, height: 5.6, wallColor: '#b5b8c2', trimColor: '#475569',
+    doorSide: 'north', style: 'sobrado', frontWallGateHalf: 0.9,
+    sign: { text: 'ADVOCACIA', bg: '#0f172a', fg: '#e2e8f0', border: '#64748b' },
+  },
+  {
+    x: 1, z: -32.5, roadZ: -44, width: 14, depth: 7, height: 3.8, wallColor: '#6b5346', trimColor: '#3b2b23',
+    doorSide: 'north', style: 'bar',
+    sign: { text: 'CAFÉ CENTRAL', bg: '#1e1b2e', fg: '#fdba74', border: '#f97316' },
+  },
+  {
+    x: 16, z: -32.5, roadZ: -44, width: 16, depth: 7, height: 5.0, wallColor: '#d1c27a', trimColor: '#1e40af',
+    doorSide: 'north', style: 'banco',
+    sign: { text: 'CORREIOS', bg: '#1e3a8a', fg: '#fde047', border: '#facc15' },
+  },
+  {
+    x: 30, z: -32.5, roadZ: -44, width: 12, depth: 7, height: 8.4, wallColor: '#64748b', trimColor: '#334155',
+    doorSide: 'north', style: 'hotel',
+    sign: { text: 'ED. TORRES', bg: '#0f172a', fg: '#bae6fd', border: '#38bdf8' },
+  },
+
+  // --- Av. das Torres (roadZ: -44) — Jardim São Lucas (x: +48..+82) ---
+  {
+    x: 58, z: -55.5, roadZ: -44, width: 20, depth: 7, height: 5.8, wallColor: '#dbe2e8', trimColor: '#b91c1c',
+    doorSide: 'south', style: 'banco',
+    sign: { text: 'PRONTO-SOCORRO', bg: '#7f1d1d', fg: '#f8fafc', border: '#ef4444' },
+  },
+  {
+    x: 75, z: -55.5, roadZ: -44, width: 14, depth: 7, height: 5.6, wallColor: '#d2d9d4', trimColor: '#0f766e',
+    doorSide: 'south', style: 'sobrado', frontWallGateHalf: 0.9,
+    sign: { text: 'CLÍNICA', bg: '#134e4a', fg: '#ccfbf1', border: '#14b8a6' },
+  },
+  {
+    x: 58, z: -32.5, roadZ: -44, width: 20, depth: 7, height: 6.4, wallColor: '#dfd3be', trimColor: '#7c5c3e',
+    doorSide: 'north', style: 'banco',
+    sign: { text: 'PARÓQUIA', bg: '#2e1d10', fg: '#fde68a', border: '#b45309' },
+  },
+  {
+    x: 75, z: -32.5, roadZ: -44, width: 14, depth: 7, height: 3.8, wallColor: '#bcc7cf', trimColor: '#374151',
+    doorSide: 'north', style: 'comercio',
+    sign: { text: 'IMOBILIÁRIA', bg: '#0f172a', fg: '#93c5fd', border: '#2563eb' },
+  },
 ];
 
-/** Grade de vias do bairro: 3 ruas horizontais e 4 avenidas transversais (6 quarteirões). */
-export const HORIZONTAL_ROADS = [-44, 0, 44] as const;
+/** Grade de vias da cidade: 4 ruas horizontais e 4 avenidas transversais (9 quarteirões). */
+export const HORIZONTAL_ROADS = [-88, -44, 0, 44] as const;
 export const VERTICAL_ROADS = [-88, -42, 42, 88] as const;
-export const STREET_WORLD_BOUNDS: AABB = { minX: -94, maxX: 94, minZ: -50, maxZ: 50 };
+export const STREET_WORLD_BOUNDS: AABB = { minX: -94, maxX: 94, minZ: -94, maxZ: 50 };
+
+export const CITY_DISTRICTS = [
+  { name: 'Bairro Industrial', x: -65, z: -44 },
+  { name: 'Centro Financeiro', x: 0, z: -56 },
+  { name: 'Jardim São Lucas', x: 65, z: -44 },
+  { name: 'Vila das Acácias', x: 0, z: 12 },
+] as const;
+
+export function getDistrictAt(x: number, z: number): string {
+  if (x < -42) return 'Bairro Industrial';
+  if (x > 42) return 'Jardim São Lucas';
+  if (z < -22) return 'Centro Financeiro';
+  return 'Vila das Acácias';
+}
 
 export interface CityBlockCore {
   minX: number;
   maxX: number;
   minZ: number;
   maxZ: number;
+  kind?: 'urban' | 'industrial' | 'park';
 }
 
-/** Núcleos internos dos 6 quarteirões (evitam cruzamentos e lotes da Rua das Acácias). */
+/** Núcleos internos dos 9 quarteirões (evitam cruzamentos e lotes frontais). */
 export const CITY_BLOCK_CORES: CityBlockCore[] = [
-  // Norte (Av. Norte a Rua das Acácias)
-  { minX: -82, maxX: -48, minZ: -38, maxZ: -15 },
-  { minX: -36, maxX: 36, minZ: -38, maxZ: -15 },
-  { minX: 48, maxX: 82, minZ: -38, maxZ: -15 },
-  // Sul (Rua das Acácias a Av. Sul)
-  { minX: -82, maxX: -48, minZ: 15, maxZ: 38 },
-  { minX: -36, maxX: 36, minZ: 15, maxZ: 38 },
-  { minX: 48, maxX: 82, minZ: 15, maxZ: 38 },
+  // Fileira 0 (Av. Perimetral N. a Av. das Torres)
+  { minX: -82, maxX: -48, minZ: -82, maxZ: -60, kind: 'industrial' },
+  { minX: -36, maxX: 36, minZ: -82, maxZ: -60, kind: 'park' },
+  { minX: 48, maxX: 82, minZ: -82, maxZ: -60, kind: 'urban' },
+  // Fileira 1 (entre lotes sul da Av. das Torres e lotes norte da Rua das Acácias)
+  { minX: -82, maxX: -48, minZ: -28, maxZ: -16, kind: 'industrial' },
+  { minX: -36, maxX: 36, minZ: -28, maxZ: -16, kind: 'urban' },
+  { minX: 48, maxX: 82, minZ: -28, maxZ: -16, kind: 'urban' },
+  // Fileira 2 (Rua das Acácias a Av. Sul)
+  { minX: -82, maxX: -48, minZ: 15, maxZ: 38, kind: 'urban' },
+  { minX: -36, maxX: 36, minZ: 15, maxZ: 38, kind: 'urban' },
+  { minX: 48, maxX: 82, minZ: 15, maxZ: 38, kind: 'urban' },
 ];
 
 export interface CityBlockCell {
@@ -203,15 +323,16 @@ export interface CityBlockCell {
   isTree: boolean;
 }
 
-/** Células de prédios e pátios arborizados nos 6 quarteirões (compartilhadas entre desenho e colisão). */
+/** Células de prédios e pátios arborizados nos quarteirões (compartilhadas entre desenho e colisão). */
 export function getCityBlockCoreCells(): CityBlockCell[] {
   const cells: CityBlockCell[] = [];
   CITY_BLOCK_CORES.forEach((block, blockIdx) => {
+    if (block.kind === 'park') return;
     const bw = block.maxX - block.minX;
     const bd = block.maxZ - block.minZ;
     const cols = bw > 50 ? 5 : 3;
     const stepX = bw / cols;
-    const rows = 2;
+    const rows = bd >= 18 ? 2 : 1;
     const stepZ = bd / rows;
 
     for (let r = 0; r < rows; r++) {
@@ -249,16 +370,29 @@ export const LAMP_SPECS: { x: number; z: number; armDir: number }[] = [
   { x: 4.5, z: 4.9, armDir: -1 },
   { x: 21.5, z: 4.9, armDir: -1 },
   { x: 64, z: 4.9, armDir: -1 },
-  // Av. Norte (z = -44) e Av. Sul (z = +44)
+  // Av. das Torres (z = -44), Av. Perimetral N. (z = -88) e Av. Sul (z = +44)
+  { x: -72, z: -48.9, armDir: 1 },
+  { x: -56, z: -48.9, armDir: 1 },
+  { x: -24, z: -48.9, armDir: 1 },
+  { x: -4, z: -48.9, armDir: 1 },
+  { x: 18, z: -48.9, armDir: 1 },
+  { x: 56, z: -48.9, armDir: 1 },
+  { x: 74, z: -48.9, armDir: 1 },
   { x: -65, z: -39.1, armDir: -1 },
   { x: -20, z: -39.1, armDir: -1 },
   { x: 20, z: -39.1, armDir: -1 },
   { x: 65, z: -39.1, armDir: -1 },
+  { x: -65, z: -83.1, armDir: -1 },
+  { x: -20, z: -83.1, armDir: -1 },
+  { x: 20, z: -83.1, armDir: -1 },
+  { x: 65, z: -83.1, armDir: -1 },
   { x: -65, z: 39.1, armDir: 1 },
   { x: -20, z: 39.1, armDir: 1 },
   { x: 20, z: 39.1, armDir: 1 },
   { x: 65, z: 39.1, armDir: 1 },
   // Transversais (Av. Central Oeste/Leste)
+  { x: -46.9, z: -66, armDir: 0 },
+  { x: 37.1, z: -66, armDir: 0 },
   { x: -46.9, z: -24, armDir: 0 },
   { x: -37.1, z: 24, armDir: 0 },
   { x: 37.1, z: -24, armDir: 0 },
@@ -304,6 +438,10 @@ export const STREET_PROPS = {
     { x: -78, z: 5.3 }, { x: -56, z: 5.3 },
     { x: -24.5, z: 5.3 }, { x: -6.5, z: 5.3 }, { x: 13, z: 5.3 }, { x: 26, z: 5.3 },
     { x: 54, z: 5.3 }, { x: 75, z: 5.3 },
+    // Av. das Torres
+    { x: -26, z: -49.3 }, { x: 8, z: -49.3 }, { x: 28, z: -49.3 },
+    { x: 52, z: -49.3 }, { x: 72, z: -49.3 },
+    { x: -16, z: -38.7 }, { x: 14, z: -38.7 }, { x: 62, z: -38.7 },
   ],
   /** Carros civis estacionados junto ao meio-fio (longe dos cruzamentos). */
   parkedCars: [
@@ -319,6 +457,13 @@ export const STREET_PROPS = {
     { x: 14, z: 40.5, color: '#9c8a62', kind: 'hatch' as const, model: 'uno' as const },
     { x: -62, z: 40.5, color: '#274432', kind: 'sedan' as const, model: 'pickup' as const },
     { x: 64, z: -40.5, color: '#7f1d1d', kind: 'hatch' as const, model: 'gol' as const },
+    // Av. das Torres & Av. Perimetral N.
+    { x: -68, z: -47.5, color: '#d1d5db', kind: 'sedan' as const, model: 'pickup' as const },
+    { x: -9, z: -47.5, color: '#1e293b', kind: 'sedan' as const, model: 'civic' as const },
+    { x: 20, z: -47.5, color: '#9ca3af', kind: 'hatch' as const, model: 'gol' as const },
+    { x: 54, z: -47.5, color: '#f1f5f9', kind: 'sedan' as const, model: 'corsa_sedan' as const },
+    { x: -14, z: -84.5, color: '#374151', kind: 'hatch' as const, model: 'uno' as const },
+    { x: 22, z: -84.5, color: '#78350f', kind: 'sedan' as const, model: 'civic' as const },
   ],
   streetSign: { x: -3.6, z: -5.5, text: 'R. DAS ACÁCIAS' },
   trashBin: { x: -17.5, z: 5.4 },
@@ -342,7 +487,8 @@ export function lotBounds(b: BuildingSpec): { minX: number; maxX: number } {
 
 /** Linha do muro frontal (z) do lado do prédio. */
 export function lotFrontZ(b: BuildingSpec): number {
-  return b.doorSide === 'south' ? -LOT_LINE : LOT_LINE;
+  const roadZ = b.roadZ ?? 0;
+  return roadZ + (b.doorSide === 'south' ? -LOT_LINE : LOT_LINE);
 }
 
 /** Segmentos do muro frontal com a abertura do portão no centro do lote. */
@@ -437,10 +583,15 @@ export function buildStreetSceneData(
   for (const lamp of LAMP_SPECS) {
     obstacles.push(boxAround(lamp.x, lamp.z, 0.22, 0.22));
   }
-  obstacles.push(boxAround(STREET_PROPS.policeSedan.x, STREET_PROPS.policeSedan.z, 2.02, 0.82));
-  obstacles.push(boxAround(STREET_PROPS.policeVan.x, STREET_PROPS.policeVan.z, 2.25, 0.96));
-  for (const officer of STREET_PROPS.officers) {
-    obstacles.push(boxAround(officer.x, officer.z, 0.35, 0.35));
+  const activeCaseId = caseManager.getCaseData().id;
+  if (activeCaseId === 'case_01') {
+    obstacles.push(boxAround(STREET_PROPS.policeSedan.x, STREET_PROPS.policeSedan.z, 2.02, 0.82));
+    obstacles.push(boxAround(STREET_PROPS.policeVan.x, STREET_PROPS.policeVan.z, 2.25, 0.96));
+    for (const officer of STREET_PROPS.officers) {
+      obstacles.push(boxAround(officer.x, officer.z, 0.35, 0.35));
+    }
+  } else if (activeCaseId === 'case_prologo') {
+    obstacles.push(boxAround(-8.5, 3.5, 2.02, 0.82));
   }
   obstacles.push(boxAround(STREET_PROPS.payphone.x, STREET_PROPS.payphone.z, 0.4, 0.4));
 
@@ -472,6 +623,8 @@ export function buildInteriorSceneData(
     obstacles.push(...CASA14_DECOR_OBSTACLES);
   } else if (location.id === 'casa_18') {
     obstacles.push(...CASA18_DECOR_OBSTACLES);
+  } else if (location.id === 'delegacia_2dp' && location.roomSize.width >= 18) {
+    obstacles.push(...PRECINCT_DECOR_OBSTACLES);
   }
 
   interactables.push({

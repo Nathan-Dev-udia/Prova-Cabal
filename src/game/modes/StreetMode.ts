@@ -5,6 +5,7 @@ import { resolveAxisAABB, resolveOBBvsAABBs } from '../collision';
 import type { PixelRenderer } from '../render/PixelRenderer';
 import {
   SIDEWALK_HEIGHT,
+  getDistrictAt,
   isOnRoad,
   lotBounds,
   type BuildingSpec,
@@ -158,6 +159,7 @@ export class StreetMode implements GameMode {
   /** Giro atual da câmera em torno do jogador (rad) e o alvo do giro. */
   private cameraYaw = 0;
   private cameraYawTarget = 0;
+  private lastDistrict = '';
   private readonly heldKeys = new Set<string>();
   private readonly sortedLampIndices: number[];
   private readonly impactParticles: ImpactParticle[] = [];
@@ -183,7 +185,7 @@ export class StreetMode implements GameMode {
 
     this.camera = new THREE.PerspectiveCamera(38, pixelRenderer.aspect, 0.5, 120);
 
-    this.street = buildStreet();
+    this.street = buildStreet(useGameStore.getState().activeCaseId);
     this.scene.add(this.street.group);
     this.sortedLampIndices = this.street.lampPositions.map((_, i) => i);
 
@@ -794,6 +796,11 @@ export class StreetMode implements GameMode {
     streetMapState.carZ = this.carZ;
     streetMapState.carHeading = this.carHeading;
     streetMapState.isDriving = this.isDriving;
+    const district = getDistrictAt(this.x, this.z);
+    if (district !== this.lastDistrict) {
+      this.lastDistrict = district;
+      useGameStore.getState().setSceneName(district);
+    }
   }
 
   private enterCar(): void {

@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import type { InfopolRecord } from '../game/caseTypes';
 import { selectGameClock, useGameStore } from '../store/useGameStore';
 
-type PhoneScreen = 'home' | 'emails' | 'contacts' | 'call';
+type PhoneScreen = 'home' | 'sms' | 'emails' | 'contacts' | 'call';
 
 const T9_KEYS: { digit: string; sub: string }[] = [
   { digit: '1', sub: '.,!' },
@@ -27,8 +27,12 @@ export function Notebook() {
   const isBoardOpen = useGameStore((s) => s.isBoardOpen);
   const caseTitle = useGameStore((s) => s.caseTitle);
   const phoneEmails = useGameStore((s) => s.phoneEmails);
+  const phoneSms = useGameStore((s) => s.phoneSms);
   const boardCards = useGameStore((s) => s.boardCards);
+  const mapWaypoint = useGameStore((s) => s.mapWaypoint);
+  const setMapWaypoint = useGameStore((s) => s.setMapWaypoint);
   const markPhoneEmailRead = useGameStore((s) => s.markPhoneEmailRead);
+  const markSmsRead = useGameStore((s) => s.markSmsRead);
   const lookupInfopolPlate = useGameStore((s) => s.lookupInfopolPlate);
   const addBoardCard = useGameStore((s) => s.addBoardCard);
   const openEmailAttachment = useGameStore((s) => s.openEmailAttachment);
@@ -48,6 +52,7 @@ export function Notebook() {
   if (!isNotebookOpen) return null;
 
   const unreadCount = phoneEmails.filter((m) => !m.isRead).length;
+  const unreadSmsCount = phoneSms.filter((m) => !m.isRead).length;
   const selectedEmail =
     selectedEmailId !== null
       ? phoneEmails.find((e) => e.id === selectedEmailId) ?? null
@@ -280,6 +285,7 @@ export function Notebook() {
                   ← Menu
                 </button>
                 <span style={{ fontSize: 11, fontWeight: 700, color: '#fef08a' }}>
+                  {screen === 'sms' && 'MENSAGENS (SMS)'}
                   {screen === 'emails' &&
                     (selectedAttachment ? selectedAttachment.filename : 'CAIXA DE E-MAIL')}
                   {screen === 'contacts' && 'CONTATOS'}
@@ -321,6 +327,60 @@ export function Notebook() {
                     marginTop: 12,
                   }}
                 >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScreen('sms');
+                      for (const msg of phoneSms) {
+                        if (!msg.isRead) markSmsRead(msg.id);
+                      }
+                    }}
+                    style={{
+                      position: 'relative',
+                      backgroundColor: '#1b231d',
+                      border: '2px solid #3c473e',
+                      borderRadius: 10,
+                      padding: '18px 10px 14px',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 10,
+                      fontFamily: 'monospace',
+                      color: '#f8fafc',
+                    }}
+                  >
+                    {unreadSmsCount > 0 && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: 8,
+                          right: 8,
+                          backgroundColor: '#dc2626',
+                          color: '#ffffff',
+                          border: '1px solid #fecaca',
+                          borderRadius: 999,
+                          padding: '1px 7px',
+                          fontSize: 10.5,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {unreadSmsCount}
+                      </span>
+                    )}
+                    <svg viewBox="0 0 48 36" width="52" height="40" shapeRendering="crispEdges">
+                      <rect x="4" y="4" width="40" height="24" fill="#d8f0dc" />
+                      <rect x="4" y="28" width="12" height="6" fill="#d8f0dc" />
+                      <rect x="4" y="4" width="40" height="2" fill="#4b6b52" />
+                      <rect x="4" y="26" width="40" height="2" fill="#4b6b52" />
+                      <rect x="10" y="12" width="28" height="3" fill="#4b6b52" />
+                      <rect x="10" y="18" width="20" height="3" fill="#4b6b52" />
+                    </svg>
+                    <span style={{ fontSize: 12.5, fontWeight: 700, color: '#86efac' }}>
+                      SMS
+                    </span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => {
@@ -418,10 +478,126 @@ export function Notebook() {
                     lineHeight: 1.45,
                   }}
                 >
-                  {unreadCount > 0
-                    ? `Você tem ${unreadCount} e-mail(s) não lido(s) na caixa de entrada.`
-                    : 'Todos os e-mails foram lidos.'}
+                  {unreadSmsCount > 0 || unreadCount > 0
+                    ? `${unreadSmsCount} SMS · ${unreadCount} e-mail(s) não lido(s).`
+                    : 'Todas as mensagens foram lidas.'}
                 </div>
+              </div>
+            )}
+
+            {/* SMS APP: Dispatch & Case Messages */}
+            {screen === 'sms' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {phoneSms.length === 0 ? (
+                  <div
+                    style={{
+                      padding: 14,
+                      backgroundColor: '#171d18',
+                      border: '1px solid #2b342d',
+                      fontSize: 11.5,
+                      color: '#94a3b8',
+                      textAlign: 'center',
+                    }}
+                  >
+                    Nenhuma mensagem recebida.
+                  </div>
+                ) : (
+                  phoneSms.map((msg) => {
+                    const isMission = msg.kind === 'mission';
+                    const isTracked = Boolean(
+                      msg.waypoint &&
+                        mapWaypoint &&
+                        mapWaypoint.x === msg.waypoint.x &&
+                        mapWaypoint.z === msg.waypoint.z
+                    );
+                    return (
+                      <div
+                        key={msg.id}
+                        style={{
+                          backgroundColor: isMission ? '#241811' : '#172219',
+                          border: isMission ? '1.5px solid #f97316' : '1.5px solid #4ade80',
+                          borderRadius: 6,
+                          padding: 11,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 7,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: 6,
+                            fontSize: 10.5,
+                            color: isMission ? '#fb923c' : '#86efac',
+                            fontWeight: 700,
+                          }}
+                        >
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <span>{msg.sender}</span>
+                            {isMission && (
+                              <span
+                                style={{
+                                  fontSize: 9,
+                                  padding: '1px 5px',
+                                  borderRadius: 3,
+                                  backgroundColor: '#7c2d12',
+                                  color: '#fed7aa',
+                                  border: '1px solid #f97316',
+                                }}
+                              >
+                                MISSÃO
+                              </span>
+                            )}
+                          </span>
+                          <span>{msg.time}</span>
+                        </div>
+
+                        <div
+                          style={{
+                            backgroundColor: isMission ? '#1a110b' : '#0f1712',
+                            border: isMission ? '1px solid #7c2d12' : '1px solid #36533e',
+                            padding: '6px 8px',
+                            fontSize: 11,
+                            lineHeight: 1.4,
+                          }}
+                        >
+                          <div style={{ fontSize: 9.5, color: '#d9b44a', fontWeight: 700, marginBottom: 2 }}>
+                            ENDEREÇO
+                          </div>
+                          <div style={{ color: '#fef08a', fontWeight: 700 }}>{msg.address}</div>
+                        </div>
+
+                        <div style={{ fontSize: 11.5, lineHeight: 1.5, color: '#e6e2d3' }}>
+                          {msg.body}
+                        </div>
+
+                        {msg.waypoint && (
+                          <button
+                            type="button"
+                            disabled={isTracked}
+                            onClick={() => setMapWaypoint(msg.waypoint!)}
+                            className="pp-bevel-btn"
+                            style={{
+                              marginTop: 2,
+                              alignSelf: 'flex-start',
+                              padding: '6px 11px',
+                              fontSize: 11,
+                              fontWeight: 700,
+                              backgroundColor: isTracked ? '#28362c' : '#7c2d12',
+                              color: isTracked ? '#86efac' : '#fed7aa',
+                              borderColor: isTracked ? '#4ade80' : '#f97316',
+                              cursor: isTracked ? 'default' : 'pointer',
+                            }}
+                          >
+                            {isTracked ? '✓ Rastreando no mapa' : '📍 Rastrear missão'}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
               </div>
             )}
 

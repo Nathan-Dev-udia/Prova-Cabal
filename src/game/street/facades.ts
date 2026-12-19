@@ -6,7 +6,7 @@ import {
   makeStripeTexture,
   makeVerticalSignTexture,
 } from '../render/pixelTextures';
-import { LOT_LINE, SIDEWALK_HEIGHT, type BuildingSpec } from '../scenes/sceneData';
+import { lotFrontZ, SIDEWALK_HEIGHT, type BuildingSpec } from '../scenes/sceneData';
 import { box, cylinder, facePlane, groundPlane, lambert, tint } from './meshKit';
 
 /**
@@ -560,6 +560,86 @@ function buildBaldio(ctx: FacadeContext): void {
   for (const side of [-1, 1]) g.add(box(0.07, 2.0, 0.07, lambert('#5b4636'), side * 0.7, 1.0, 0.56));
 }
 
+function buildBanco(ctx: FacadeContext): void {
+  const { spec, g } = ctx;
+  const { width: w, height: h } = spec;
+  addBody(ctx);
+  addFlatTop(ctx, 0.55);
+
+  // Faixa superior e cornija institucional
+  g.add(box(w + 0.14, 0.5, 0.18, ctx.trim, 0, h - 0.35, 0.08, false));
+  g.add(box(w + 0.24, 0.16, 0.24, ctx.frame, 0, h + 0.06, 0.08, false));
+
+  // Degraus e entrada envidraçada
+  const stepMat = lambert('#9ca3af');
+  g.add(box(Math.min(5.2, w * 0.36), 0.12, 0.9, stepMat, 0, 0.06, 0.45));
+  g.add(box(Math.min(4.6, w * 0.32), 0.12, 0.45, stepMat, 0, 0.18, 0.22));
+  addGlassDoor(ctx, 0, 2.2, 2.6);
+
+  // Colunas frontais
+  const colMat = lambert('#d2ccc0');
+  const colCount = w >= 16 ? 4 : 2;
+  const colPositions =
+    colCount === 4
+      ? [-w * 0.34, -w * 0.13, w * 0.13, w * 0.34]
+      : [-w * 0.22, w * 0.22];
+  for (const cx of colPositions) {
+    g.add(box(0.46, h - 0.65, 0.46, colMat, cx, (h - 0.65) / 2, 0.24));
+    g.add(box(0.62, 0.2, 0.62, colMat, cx, 0.1, 0.24));
+    g.add(box(0.6, 0.2, 0.6, colMat, cx, h - 0.65, 0.24));
+  }
+
+  // Janelas superiores e laterais
+  if (h >= 5.2) {
+    for (const sx of [-1, 1]) {
+      addWindow(ctx, sx * (w * 0.28), h * 0.68, 1.5, 1.15);
+      addWindow(ctx, sx * (w * 0.43), h * 0.68, 1.0, 1.15);
+      addWindow(ctx, sx * (w * 0.43), 1.75, 1.0, 1.25);
+    }
+  }
+
+  if (spec.sign) {
+    addSign(ctx, 0, h - 0.36, Math.min(w * 0.56, 5.4), 0.65, true, 0.2);
+  }
+  addYard(ctx, false);
+}
+
+function buildGalpao(ctx: FacadeContext): void {
+  const { spec, g } = ctx;
+  const { width: w, depth: d, height: h } = spec;
+  addBody(ctx);
+
+  // Telhado metálico inclinado simples
+  const roofMat = lambert('#3f4652');
+  const slope = box(w + 0.3, 0.22, d / 2 + 0.4, roofMat, 0, h + 0.55, -d / 4, false);
+  slope.rotation.x = 0.22;
+  g.add(slope);
+  const slopeBack = box(w + 0.3, 0.22, d / 2 + 0.4, roofMat, 0, h + 0.55, (-d * 3) / 4, false);
+  slopeBack.rotation.x = -0.22;
+  g.add(slopeBack);
+
+  // Porta larga de aço para caminhão/furgão
+  const bayW = Math.min(5.2, w * 0.38);
+  const bayH = Math.min(3.5, h - 1.1);
+  const shutterMat = lambert('#475569');
+  g.add(box(bayW + 0.28, bayH + 0.16, 0.08, ctx.bars, 0, (bayH + 0.16) / 2, 0.04, false));
+  g.add(box(bayW, bayH, 0.06, shutterMat, 0, bayH / 2, 0.06, false));
+  for (let sy = 0.45; sy < bayH; sy += 0.45) {
+    g.add(box(bayW - 0.1, 0.04, 0.03, ctx.bars, 0, sy, 0.1, false));
+  }
+
+  // Janelas altas (clerestório) e porta lateral de pedestre
+  for (const sx of [-1, 1]) {
+    addWindow(ctx, sx * (w * 0.32), h - 1.0, 2.2, 0.68, { sill: false });
+  }
+  addDoor(ctx, -w * 0.36, 0.95, 2.1, '#334155');
+
+  if (spec.sign) {
+    addSign(ctx, 0, bayH + 0.72, Math.min(w * 0.52, 5.2), 0.68, true, 0.14);
+  }
+  addYard(ctx, false);
+}
+
 const BUILDERS: Record<BuildingSpec['style'], (ctx: FacadeContext) => void> = {
   casa: buildCasa,
   sobrado: buildSobrado,
@@ -568,6 +648,8 @@ const BUILDERS: Record<BuildingSpec['style'], (ctx: FacadeContext) => void> = {
   oficina: buildOficina,
   hotel: buildHotel,
   delegacia: buildDelegacia,
+  banco: buildBanco,
+  galpao: buildGalpao,
   baldio: buildBaldio,
 };
 
@@ -591,7 +673,7 @@ export function buildFacade(spec: BuildingSpec, rand: () => number): FacadeBuild
     bars: lambert('#1c1f24'),
     litPane: litWindowMaterial,
     darkPane: lambert('#18222f'),
-    yardDepth: Math.abs(facadeZ) - LOT_LINE,
+    yardDepth: Math.abs(facadeZ - lotFrontZ(spec)),
   };
   BUILDERS[spec.style](ctx);
   return { group: g, litWindowMaterial };

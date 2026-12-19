@@ -4,8 +4,14 @@ import type { CaseLocation, CaseObject } from '../caseTypes';
 import { resolveAxisAABB } from '../collision';
 import { buildCasa14Decor } from '../interior/casa14Decor';
 import { buildCasa18Decor } from '../interior/casa18Decor';
+import { HeldToolView } from '../interior/HeldToolView';
 import { Inspection, type InspectionView } from '../interior/Inspection';
 import { buildCaseObjectMesh, type RoomBounds } from '../interior/interiorObjects';
+import {
+  buildPrecinctDecor,
+  getPrecinctFloorY,
+  PRECINCT_WALL_H,
+} from '../interior/precinctDecor';
 import type { PixelRenderer } from '../render/PixelRenderer';
 import { makePixelTexture } from '../render/pixelTextures';
 import type { SceneData } from '../scenes/sceneData';
@@ -105,6 +111,7 @@ export class FpInteriorMode implements GameMode {
   /** Modelos dos objetos do caso, por id, para a animação de exame. */
   private readonly objectGroups = new Map<string, THREE.Group>();
   private readonly inspection: Inspection;
+  private readonly heldToolView = new HeldToolView();
   private readonly restPosition = new THREE.Vector3();
   private readonly restQuaternion = new THREE.Quaternion();
 
@@ -112,9 +119,12 @@ export class FpInteriorMode implements GameMode {
   private focused: Interactable | null = null;
   private x: number;
   private z: number;
+  private floorY = 0;
+  private readonly isTwoStoryPrecinct: boolean;
   private yaw = 0;
   private pitch = 0;
   private bobTime = 0;
+  private aiming = false;
 
   constructor(pixelRenderer: PixelRenderer, data: SceneData) {
     if (!data.location) throw new Error('FpInteriorMode requires a location');
@@ -128,6 +138,8 @@ export class FpInteriorMode implements GameMode {
     }
     this.x = data.spawnPoint.x;
     this.z = data.spawnPoint.z;
+    this.isTwoStoryPrecinct =
+      location.id === 'delegacia_2dp' && location.roomSize.width >= 18;
 
     this.camera = new THREE.PerspectiveCamera(72, pixelRenderer.aspect, 0.05, 60);
     this.camera.rotation.order = 'YXZ';
@@ -175,9 +187,18 @@ export class FpInteriorMode implements GameMode {
     this.updateCamera();
   }
 
+  public setCameraAiming(aiming: boolean): void {
+    this.aiming = aiming;
+  }
+
+  public get isCameraViewfinderReady(): boolean {
+    return this.heldToolView.isViewfinderReady;
+  }
+
   public look(movementX: number, movementY: number): void {
-    this.yaw -= movementX * LOOK_SENSITIVITY;
-    this.pitch -= movementY * LOOK_SENSITIVITY;
+    const sens = LOOK_SENSITIVITY * (this.aiming ? 0.55 : 1);
+    this.yaw -= movementX * sens;
+    this.pitch -= movementY * sens;
     this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, this.pitch));
   }
 
@@ -201,9 +222,40 @@ export class FpInteriorMode implements GameMode {
       this.focused = null;
     }
 
+    this.heldToolView.update(
+      this.camera,
+      this.inspection.isActive ? 'none' : frame.equippedTool,
+      this.aiming && !this.inspection.isActive,
+      frame.flashlightOn,
+      this.bobTime,
+      frame.deltaTime
+    );
+
+    const targetFov = 72 - (72 - 48) * this.heldToolView.aimBlend;
+    if (Math.abs(this.camera.fov - targetFov) > 0.05) {
+      this.camera.fov = targetFov;
+      this.camera.updateProjectionMatrix();
+    }
+
     if (frame.timeOfDay !== this.appliedTimeOfDay) this.applyTimeOfDay(frame.timeOfDay);
-    this.flashlight.intensity = frame.flashlightOn ? 28 : 0;
-    this.pixelRenderer.render(this.scene, this.camera, this.inspection.overlay);
+    if (frame.equippedTool === 'flashlight' && frame.flashlightOn) {
+      this.flashlight.color.set('#fff1d6');
+      this.flashlight.intensity = 28;
+      this.flashlight.angle = Math.PI / 7.5;
+      this.flashlight.distance = 16;
+    } else if (frame.equippedTool === 'blacklight' && frame.flashlightOn) {
+      this.flashlight.color.set('#7c3aed');
+      this.flashlight.intensity = 30;
+      this.flashlight.angle = Math.PI / 6.2;
+      this.flashlight.distance = 12;
+    } else {
+      this.flashlight.intensity = 0;
+    }
+    this.pixelRenderer.render(
+      this.scene,
+      this.camera,
+      this.inspection.overlay ?? this.heldToolView.overlay
+    );
     this.inspection.afterRender();
   }
 
@@ -234,6 +286,7 @@ export class FpInteriorMode implements GameMode {
 
   public dispose(): void {
     this.inspection.dispose();
+    this.heldToolView.dispose();
     disposeObjectTree(this.scene);
   }
 
@@ -255,12 +308,23 @@ export class FpInteriorMode implements GameMode {
       dz /= len;
 
       const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
-      const speed = running ? RUN_SPEED : WALK_SPEED;
+      const speed = (running ? RUN_SPEED : WALK_SPEED) * (this.aiming ? 0.55 : 1);
       const stepX = dx * speed * deltaTime;
       const stepZ = dz * speed * deltaTime;
 
-      this.x = resolveAxisAABB(this.x + stepX, this.z, stepX, 'x', PLAYER_RADIUS, this.obstacles, this.worldBounds);
-      this.z = resolveAxisAABB(this.z + stepZ, this.x, stepZ, 'z', PLAYER_RADIUS, this.obstacles, this.worldBounds);
+      const activeObstacles = this.isTwoStoryPrecinct
+        ? this.obstacles.filter(
+            (b) =>
+              (b.minY === undefined || this.floorY + 1.6 > b.minY) &&
+              (b.maxY === undefined || this.floorY + 0.35 < b.maxY)
+          )
+        : this.obstacles;
+
+      this.x = resolveAxisAABB(this.x + stepX, this.z, stepX, 'x', PLAYER_RADIUS, activeObstacles, this.worldBounds);
+      this.z = resolveAxisAABB(this.z + stepZ, this.x, stepZ, 'z', PLAYER_RADIUS, activeObstacles, this.worldBounds);
+      if (this.isTwoStoryPrecinct) {
+        this.floorY = getPrecinctFloorY(this.x, this.z, this.floorY);
+      }
       this.bobTime += deltaTime * (running ? 13 : 9);
     } else {
       this.bobTime = 0;
@@ -280,7 +344,7 @@ export class FpInteriorMode implements GameMode {
 
   private updateCamera(): void {
     const bob = this.bobTime > 0 ? Math.sin(this.bobTime) * 0.025 : 0;
-    this.camera.position.set(this.x, EYE_HEIGHT + bob, this.z);
+    this.camera.position.set(this.x, this.floorY + EYE_HEIGHT + bob, this.z);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
   }
 
@@ -293,7 +357,9 @@ export class FpInteriorMode implements GameMode {
     this.skyLight.color.set(look.skyColor);
     for (const light of this.ceilingLights) light.intensity = look.ceiling;
     this.scene.background = new THREE.Color(look.background);
-    this.scene.fog = new THREE.Fog(look.background, 9, 26);
+    this.scene.fog = this.isTwoStoryPrecinct
+      ? new THREE.Fog(look.background, 14, 34)
+      : new THREE.Fog(look.background, 9, 26);
   }
 
   private addPickTarget(object: THREE.Object3D, interactId?: string): void {
@@ -322,6 +388,7 @@ export class FpInteriorMode implements GameMode {
     const { width, depth } = loc.roomSize;
     const { halfW, halfD } = room;
     const isPrecinct = loc.locationKind === 'precinct';
+    const wallH = this.isTwoStoryPrecinct ? PRECINCT_WALL_H : WALL_H;
 
     // Piso: tacos na Casa 14, ladrilho na 2ª DP (≈32 px por metro)
     const floorMat = new THREE.MeshLambertMaterial({
@@ -356,7 +423,7 @@ export class FpInteriorMode implements GameMode {
       this.addFloorPatch(officeRugMat, 3.4, 3.0, -0.3, -4.6, 0.005);
       const nairRugMat = new THREE.MeshLambertMaterial({ map: makePixelTexture('#4e5d6c', 'rug', 2, 1.5, 35) });
       this.addFloorPatch(nairRugMat, 1.6, 1.2, -5.6, -5.2, 0.005);
-    } else if (isPrecinct) {
+    } else if (isPrecinct && !this.isTwoStoryPrecinct) {
       const rugMat = new THREE.MeshLambertMaterial({ map: makePixelTexture('#1e3a5f', 'rug', 2, 1.5, 4) });
       this.addFloorPatch(rugMat, 6.4, 4.4, 0, -2.5, 0.005);
     }
@@ -367,16 +434,16 @@ export class FpInteriorMode implements GameMode {
     });
     const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), ceilingMat);
     ceiling.rotation.x = Math.PI / 2;
-    ceiling.position.y = WALL_H;
+    ceiling.position.y = wallH;
     this.scene.add(ceiling);
 
     // Paredes externas
     const wallMat = new THREE.MeshLambertMaterial({
       map: makePixelTexture(isPrecinct ? '#7d8796' : '#a39a88', 'plaster', 6, 2, 13),
     });
-    this.addWall(wallMat, WALL_T, WALL_H, depth + WALL_T * 2, -halfW - WALL_T / 2, WALL_H / 2, 0);
-    this.addWall(wallMat, WALL_T, WALL_H, depth + WALL_T * 2, halfW + WALL_T / 2, WALL_H / 2, 0);
-    this.addWall(wallMat, width + WALL_T * 2, WALL_H, WALL_T, 0, WALL_H / 2, halfD + WALL_T / 2);
+    this.addWall(wallMat, WALL_T, wallH, depth + WALL_T * 2, -halfW - WALL_T / 2, wallH / 2, 0);
+    this.addWall(wallMat, WALL_T, wallH, depth + WALL_T * 2, halfW + WALL_T / 2, wallH / 2, 0);
+    this.addWall(wallMat, width + WALL_T * 2, wallH, WALL_T, 0, wallH / 2, halfD + WALL_T / 2);
 
     // Parede norte, com abertura se houver janela nos fundos
     const windowObj = loc.objects.find((o) => o.kind === 'window' && o.position.z < -halfD + 1.5);
@@ -386,18 +453,18 @@ export class FpInteriorMode implements GameMode {
       const gapMax = windowObj.position.x + windowObj.size.width / 2;
       const left = gapMin - (-halfW - WALL_T);
       const right = halfW + WALL_T - gapMax;
-      this.addWall(wallMat, left, WALL_H, WALL_T, -halfW - WALL_T + left / 2, WALL_H / 2, northZ);
-      this.addWall(wallMat, right, WALL_H, WALL_T, gapMax + right / 2, WALL_H / 2, northZ);
+      this.addWall(wallMat, left, wallH, WALL_T, -halfW - WALL_T + left / 2, wallH / 2, northZ);
+      this.addWall(wallMat, right, wallH, WALL_T, gapMax + right / 2, wallH / 2, northZ);
       this.addWall(wallMat, gapMax - gapMin, 0.8, WALL_T, (gapMin + gapMax) / 2, 0.4, northZ);
-      this.addWall(wallMat, gapMax - gapMin, WALL_H - 2.3, WALL_T, (gapMin + gapMax) / 2, (WALL_H + 2.3) / 2, northZ);
+      this.addWall(wallMat, gapMax - gapMin, wallH - 2.3, WALL_T, (gapMin + gapMax) / 2, (wallH + 2.3) / 2, northZ);
       this.buildBackyard(width, halfD);
     } else {
-      this.addWall(wallMat, width + WALL_T * 2, WALL_H, WALL_T, 0, WALL_H / 2, northZ);
+      this.addWall(wallMat, width + WALL_T * 2, wallH, WALL_T, 0, wallH / 2, northZ);
     }
 
     // Divisórias internas do JSON
     for (const wall of loc.interiorWalls ?? []) {
-      const h = wall.height ?? WALL_H;
+      const h = wall.height ?? wallH;
       this.addWall(wallMat, wall.width, h, wall.depth, wall.x, h / 2, wall.z);
     }
 
@@ -405,6 +472,8 @@ export class FpInteriorMode implements GameMode {
       this.scene.add(buildCasa14Decor());
     } else if (loc.id === 'casa_18') {
       this.scene.add(buildCasa18Decor());
+    } else if (this.isTwoStoryPrecinct) {
+      this.scene.add(buildPrecinctDecor());
     }
 
     // Porta de saída (interativa)
@@ -445,14 +514,58 @@ export class FpInteriorMode implements GameMode {
 
     // Luzes de teto com luminária visível
     const fixtureMat = new THREE.MeshBasicMaterial({ color: '#fff3d1' });
-    for (const spec of getCeilingLightSpecs(loc)) {
-      const light = new THREE.PointLight(spec.color, 0, 9, 1.6);
-      light.position.set(spec.x, WALL_H - 0.25, spec.z);
-      this.scene.add(light);
-      this.ceilingLights.push(light);
-      const fixture = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.5), fixtureMat);
-      fixture.position.set(spec.x, WALL_H - 0.02, spec.z);
-      this.scene.add(fixture);
+    if (this.isTwoStoryPrecinct) {
+      const rodMat = new THREE.MeshLambertMaterial({ color: '#1e293b' });
+      const precinctLights: {
+        x: number;
+        y: number;
+        z: number;
+        color: string;
+        dist: number;
+        mode: 'slab' | 'pendant' | 'ceiling';
+      }[] = [
+        // Sob laje do mezanino (y = 2.46, rente à face inferior da laje em y = 2.48)
+        { x: -7.1, y: 2.46, z: -5.8, color: '#e0f2fe', dist: 10, mode: 'slab' },
+        { x: -7.1, y: 2.46, z: 1.5, color: '#dbeafe', dist: 11, mode: 'slab' },
+        { x: 6.8, y: 2.46, z: -4.0, color: '#e0f2fe', dist: 12, mode: 'slab' },
+        // Pé-direito duplo: pendentes com haste presa ao teto real (y = 5.4)
+        { x: 0, y: 3.6, z: 5.2, color: '#ffe6a8', dist: 14, mode: 'pendant' },
+        { x: -1.6, y: 3.6, z: 0.4, color: '#dbeafe', dist: 14, mode: 'pendant' },
+        { x: 6.8, y: 3.6, z: 0.4, color: '#e0f2fe', dist: 14, mode: 'pendant' },
+        // Andar superior: rente ao teto (y = wallH)
+        { x: -7.9, y: wallH - 0.25, z: -3.4, color: '#fde68a', dist: 11, mode: 'ceiling' },
+        { x: -7.9, y: wallH - 0.25, z: 1.8, color: '#e2e8f0', dist: 10, mode: 'ceiling' },
+        { x: 6.6, y: wallH - 0.25, z: -4.4, color: '#fde68a', dist: 11, mode: 'ceiling' },
+        { x: 0, y: wallH - 0.25, z: -1.0, color: '#cfe8ff', dist: 15, mode: 'ceiling' },
+      ];
+      for (const spec of precinctLights) {
+        const light = new THREE.PointLight(spec.color, 0, spec.dist, 1.4);
+        light.position.set(spec.x, spec.mode === 'slab' ? spec.y - 0.15 : spec.y - 0.1, spec.z);
+        this.scene.add(light);
+        this.ceilingLights.push(light);
+
+        const fixtureY = spec.mode === 'ceiling' ? wallH - 0.02 : spec.y;
+        const fixture = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.6), fixtureMat);
+        fixture.position.set(spec.x, fixtureY, spec.z);
+        this.scene.add(fixture);
+
+        if (spec.mode === 'pendant') {
+          const rodH = wallH - fixtureY;
+          const rod = new THREE.Mesh(new THREE.BoxGeometry(0.04, rodH, 0.04), rodMat);
+          rod.position.set(spec.x, fixtureY + rodH / 2, spec.z);
+          this.scene.add(rod);
+        }
+      }
+    } else {
+      for (const spec of getCeilingLightSpecs(loc)) {
+        const light = new THREE.PointLight(spec.color, 0, 9, 1.6);
+        light.position.set(spec.x, wallH - 0.25, spec.z);
+        this.scene.add(light);
+        this.ceilingLights.push(light);
+        const fixture = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.5), fixtureMat);
+        fixture.position.set(spec.x, wallH - 0.02, spec.z);
+        this.scene.add(fixture);
+      }
     }
   }
 

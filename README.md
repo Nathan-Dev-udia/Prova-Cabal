@@ -70,18 +70,20 @@ Na rua (câmera vista de cima):
 
 Em qualquer cena:
 
-* **`F`:** Ligar/desligar a **Lanterna**
 * **`T`:** Alternar clima / horário do dia (**Entardecer / Noite / Dia**)
 * **`N` / `Tab`:** Abrir/fechar o **Telefone do Detetive** (E-mails com anexos `.doc` e Contatos/INFOPOL)
-* **`Q`:** Abrir/fechar o **Quadro de Investigação**
+* **`Q`:** Abrir/fechar o **Quadro de Investigação** (também funciona durante um exame para abrir o quadro com o painel **EM EXAME** fixado ao lado)
 * **`Esc`:** Fechar inspeção ou janela aberta
 
-Nos interiores em primeira pessoa (protótipo em geometria simples), clique na cena para capturar o mouse:
+Nos interiores em primeira pessoa, clique na cena para capturar o mouse:
 
 * **Mouse:** Olhar ao redor
 * **`WASD` / Setas:** Andar (`Shift` para correr)
+* **`1`–`4` / Roda do mouse:** Alternar itens na mão (**Mãos / Lanterna / Câmera / Luz Negra**)
+* **Clique esquerdo:** Ligar/desligar a **Lanterna** ou **Luz Negra** (já vêm ligadas ao equipar)
+* **Câmera equipada:** Segurar **botão direito** mira (leva a câmera ao rosto e abre o visor 4:3); **clique esquerdo** fotografa e salva na galeria do quadro (aplicável em **Cards Desconhecidos `?`** ou importada direto como foto)
 * **`E`:** Examinar o objeto sob a mira
-* **Durante um exame:** arrastar gira o objeto (ou olha em volta), a roda do mouse aproxima e `E` ou `Esc` devolve ao lugar
+* **Durante um exame:** arrastar gira o objeto (ou olha em volta), a roda do mouse aproxima, `Q` abre o quadro com o texto em destaque e `E` ou `Esc` devolve ao lugar
 * **`Esc`:** Soltar o mouse. Ao abrir o telefone, o quadro ou um exame, o mouse é liberado automaticamente; um clique retoma a exploração.
 * **`V`:** Alternar a resolução interna do render (270p / 360p / 480p) — teste de arte, vale também na rua
 * **`B`:** Ligar/desligar o dithering — teste de arte, vale também na rua
@@ -101,13 +103,29 @@ Exemplo: `http://localhost:5173/?local=casa_14&pos=-0.2,1.4&olhar=0,-14&tempo=ni
 
 ---
 
+## Estrutura da Campanha
+
+* **Prólogo / Tutorial (Caso 01 — Furto Qualificado):** O investigador já é respeitado na DP. Está cobrindo as férias de um colega e pega um caso simples de furto em uma joalheria ou escritório. Serve para ensinar a interface: Quadro, Linha do Tempo, INFOPOL e Pedido de Mandado.
+* **Ato 1 — Departamento de Homicídios (O Arco do Labirinto):**
+  * **Casos 02, 03 e 04:** Os casos já existentes (Hotel 304, Paróquia, Fazenda) ou casos autônomos que acontecem em paralelo. Isso cria o "ruído" de delegacia real: o jogador precisa separar crimes comuns da assinatura do serial killer.
+  * **Caso 05 (A Primeira Vítima do Labirinto):** Um homicídio ritualístico/encenado onde o assassino deixa um enigma espacial ou de direção (um "labirinto" de pistas falsas).
+  * **Caso 06 (O Desfecho Falso):** O jogador analisa uma nova cena, cruza com o Caso 05 e emite o mandado de prisão para um suspeito que *parece* 100% culpado (tem motivo, não tem álibi e tem uma prova plantada ou circunstancial fortíssima). Caso encerrado, mídia acalmada, investigador promovido/transferido.
+* **Ato 2 — Divisão de Incêndios e Narcóticos (Casos 07 a 10):**
+  * O jogador muda de ares e aprende novas mecânicas (laudos de fogo, rotas de tráfico, escutas telefônicas, escutas de rádio).
+  * **O gancho sutil:** No meio de um caso de Incêndios ou Narcóticos, aparece um detalhe minúsculo que não deveria estar ali — um símbolo, um padrão numérico ou o advogado de um traficante comentando que o preso do "Caso do Labirinto" é um peixe pequeno que assumiu a culpa por medo ou dinheiro.
+* **Ato 3 — Retorno a Homicídios (O Verdadeiro Labirinto):**
+  * Um novo crime com a assinatura exata acontece enquanto o "culpado" do Caso 06 está na cadeia.
+  * O jogador volta para Homicídios e precisa **reabrir os Casos 05 e 06** no Quadro, agora cruzando com o novo crime, para descobrir quem manipulou a investigação desde o início (pode ser um perito, um jornalista, um parente de vítima ou alguém que parecia apenas uma testemunha lá atrás).
+
+---
+
 ## Roadmap
 
 1. **Fase 1 — A Rua e o Boneco:** Setup Vite + React + TS + Zustand, rua simples, colisão AABB e contador de FPS. *(Concluída)*
 2. **Fase 2 — Interiores e Interação Data-Driven:** Transição de cenas com fade, carregamento via JSON e inspeção `[E]`. *(Concluída)*
 3. **Fase 3 — Primeiro Caso Jogável (MVP):** Caso 01 completo (*A Última Visita da Casa 14*, roteiro em `primeirocaso.md`), exame de objetos em 3D, Telefone 2010 com anexos `.doc` e INFOPOL, Quadro de Investigação, 2ª DP e Formulário de Mandado. *(Concluída no protótipo isométrico 2D; já roda no motor 3D novo)*
-4. **Fase 4 — Interiores em Primeira Pessoa:** Protótipo no Escritório da Casa 14 (cenário sem acabamento, raycast, pointer lock integrado aos modais), teste de direção de arte em um cômodo, gerador de cômodos em código + objetos `.glb` de kits, modo editor para posicionar objetos, e depois Casa 14 completa e 2ª DP em primeira pessoa. *(Em andamento: interiores jogáveis em primeira pessoa com geometria simples e render pixelado.)*
+4. **Fase 4 — Interiores em Primeira Pessoa e Ferramentas de Investigação:** Exploração em primeira pessoa com render pixelado, painel **EM EXAME** integrado ao Quadro (`[Q]` durante o exame), **barrinha de itens (`1`–`4` / Roda)** com modelos 3D na mão (**Lanterna**, **Câmera do Investigador** com animação de mira e galeria para o Quadro, **Luz Negra**), modo editor e acabamento de cenários. *(Em andamento: mecânicas de exploração e ferramentas prontas; faltam vestígios exclusivos de luz negra, acabamento `.glb` e modo editor.)*
 5. **Fase 5 — Cidade 3D estilo *The Precinct*:** Migrar a rua para Three.js com câmera vista de cima, só a pé, com iluminação, chuva e transição para os interiores. *(Primeira versão feita em geometria simples: postes, giroflex, chuva, ciclo de horário e prédios translúcidos quando escondem o detetive.)*
-6. **Fase 6 — Sequência de Casos:** Caso 02 em diante (roteiros em [`casos/`](casos/README.md)), seleção/progressão entre casos e sistema de save.
-7. **Fase 7 — Expansão, Ação e Empacotamento:** Cidade ampliada, delegacia com departamentos, dirigibilidade de viaturas (Rapier3D), Ato 2 (perseguição/prisão) e Tauri.
+6. **Fase 6 — Campanha e Sequência de Casos:** Estruturar a progressão conforme a **Estrutura da Campanha** (Prólogo de Furto Qualificado → Ato 1: casos autônomos + Arco do Labirinto → Ato 2: Incêndios e Narcóticos + gancho sutil → Ato 3: retorno e reabertura dos Casos 05 e 06), com seleção/progressão entre casos, persistência do Quadro entre casos reabertos e sistema de save. *(Próximo passo principal: roteirizar o Prólogo / reordenar os casos de [`casos/`](casos/README.md) e preparar a estrutura de dados do Caso 05.)*
+7. **Fase 7 — Expansão, Ação e Empacotamento:** Cidade ampliada, delegacia com departamentos (Homicídios / Incêndios e Narcóticos), novas mecânicas de campo (laudos de fogo, escutas telefônicas/de rádio, vestígios reativos à luz negra), dirigibilidade de viaturas (Rapier3D), perseguição/prisão e Tauri.
 8. **Futuro — Casos Procedurais:** Gerador determinístico de casos + validador de solvabilidade, no mesmo formato JSON dos casos autorais.

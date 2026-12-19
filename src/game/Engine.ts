@@ -1,4 +1,4 @@
-import { useGameStore } from '../store/useGameStore';
+import { selectGameClock, useGameStore } from '../store/useGameStore';
 import { MusicPlayer } from './audio/MusicPlayer';
 import { StreetAudio } from './audio/StreetAudio';
 import { CaseManager } from './CaseManager';
@@ -9,6 +9,7 @@ import type { GameMode } from './modes/GameMode';
 import { StreetMode } from './modes/StreetMode';
 import { PixelRenderer } from './render/PixelRenderer';
 import {
+  STREET_BUILDINGS,
   buildInteriorSceneData,
   buildStreetSceneData,
   type SceneData,
@@ -41,6 +42,10 @@ export class Engine {
   private isPointerLocked = false;
   /** Botão pressionado durante um exame: o mouse gira o objeto. */
   private isDraggingInspection = false;
+  /** Solicita captura da câmera do investigador após o próximo render(). */
+  private pendingPhotoCapture = false;
+  /** Debounce da roda do mouse ao trocar de item na barra. */
+  private lastToolWheelMs = 0;
 
   private readonly pressedKeys = new Set<string>();
   private animationFrameId: number | null = null;
@@ -57,8 +62,8 @@ export class Engine {
     this.handleResize();
 
     const initialCaseId = import.meta.env.DEV
-      ? new URLSearchParams(window.location.search).get('caso') ?? 'case_01'
-      : 'case_01';
+      ? new URLSearchParams(window.location.search).get('caso') ?? 'case_prologo'
+      : 'case_prologo';
     this.caseManager = new CaseManager(initialCaseId);
     const initialStore = useGameStore.getState();
     this.pixelRenderer.setBrightness(initialStore.brightness);
@@ -82,12 +87,13 @@ export class Engine {
       if (state.requestedCaseId && state.requestedCaseId !== prevState.requestedCaseId) {
         const nextCaseId = state.requestedCaseId;
         this.pressedKeys.clear();
+        this.stopCameraAiming();
         if (this.isPointerLocked) document.exitPointerLock();
         state.clearRequestedCase();
         this.caseManager.loadCase(nextCaseId);
         this.savedStreetPosition = null;
         this.savedCarPose = null;
-        this.transitionTo(() => this.createStreetScene());
+        this.transitionTo(() => this.createInitialCaseScene());
         return;
       }
       if (
@@ -98,6 +104,7 @@ export class Engine {
         (state.isMapOpen && !prevState.isMapOpen)
       ) {
         this.pressedKeys.clear();
+        this.stopCameraAiming();
         // Telefone, quadro e exames precisam do cursor: solta o mouse
         if (this.isPointerLocked) document.exitPointerLock();
       }
@@ -120,7 +127,7 @@ export class Engine {
       this.savedStreetPosition = { x: 0, z: 2.5 };
       this.mountScene(this.createInteriorScene(debugLocation.id));
     } else {
-      this.mountScene(this.createStreetScene());
+      this.mountScene(this.createInitialCaseScene());
     }
 
     window.addEventListener('resize', this.handleResize);
@@ -129,6 +136,7 @@ export class Engine {
     window.addEventListener('blur', this.handleBlur);
     this.pixelRenderer.domElement.addEventListener('wheel', this.handleWheel, { passive: false });
     this.container.addEventListener('mousedown', this.handleMouseDown);
+    this.container.addEventListener('contextmenu', this.handleContextMenu);
     document.addEventListener('mousemove', this.handleMouseMove);
     document.addEventListener('mouseup', this.handleMouseUp);
     document.addEventListener('pointerlockchange', this.handlePointerLockChange);
@@ -145,6 +153,20 @@ export class Engine {
   // ---------------------------------------------------------------------------
   // Cenas e transições
   // ---------------------------------------------------------------------------
+
+  private createInitialCaseScene(): SceneData {
+    const startId = this.caseManager.getCaseData().startLocationId;
+    const startLocation = startId ? this.caseManager.getLocationById(startId) : undefined;
+    if (startLocation) {
+      const b = STREET_BUILDINGS[startLocation.streetBuildingIndex];
+      if (b) {
+        const z = b.doorSide === 'south' ? b.z + b.depth / 2 + 1.55 : b.z - b.depth / 2 - 1.55;
+        this.savedStreetPosition = { x: b.x, z };
+      }
+      return this.createInteriorScene(startLocation.id);
+    }
+    return this.createStreetScene();
+  }
 
   private createStreetScene(spawnOverride?: { x: number; z: number }): SceneData {
     return buildStreetSceneData(
@@ -206,6 +228,7 @@ export class Engine {
     this.mode?.dispose();
     this.mode = null;
     this.pressedKeys.clear();
+    this.stopCameraAiming();
     useGameStore.getState().setDriving(false);
 
     const mode = scene.isInterior
@@ -359,22 +382,70 @@ export class Engine {
     );
   }
 
+  private stopCameraAiming(): void {
+    if (useGameStore.getState().isCameraAiming) {
+      useGameStore.getState().setCameraAiming(false);
+    }
+    if (this.mode instanceof FpInteriorMode) {
+      this.mode.setCameraAiming(false);
+    }
+  }
+
+  private handleContextMenu = (event: MouseEvent): void => {
+    if (!this.isOverlayBlocking()) event.preventDefault();
+  };
+
   /** Clique na cena em primeira pessoa captura o mouse (exige gesto do usuário). */
   private handleMouseDown = (event: MouseEvent): void => {
     this.musicPlayer.unlock();
     this.streetAudio.unlock();
-    if (useGameStore.getState().activeModal !== null) {
+    const state = useGameStore.getState();
+    if (!state.isBoardOpen && !state.isNotebookOpen && state.activeModal !== null) {
       // Só a cena inicia o giro; a interface por cima tem os próprios cliques
-      this.isDraggingInspection = event.target === this.pixelRenderer.domElement;
+      this.isDraggingInspection = event.button === 0 && event.target === this.pixelRenderer.domElement;
       return;
     }
-    if (!this.mode?.usesPointerLock || this.isPointerLocked) return;
     if (this.isOverlayBlocking()) return;
-    this.requestLock();
+    if (this.mode?.usesPointerLock && !this.isPointerLocked) {
+      if (event.button === 0) this.requestLock();
+      return;
+    }
+    if (event.button === 2) {
+      event.preventDefault();
+      if (this.mode instanceof FpInteriorMode) {
+        if (state.equippedTool !== 'camera') return;
+        state.setCameraAiming(true);
+        this.mode.setCameraAiming(true);
+      } else {
+        state.setCameraAiming(true);
+        state.setCameraViewfinderReady(true);
+      }
+      return;
+    }
+    if (
+      event.button === 0 &&
+      state.isCameraAiming &&
+      (state.isCameraViewfinderReady || !(this.mode instanceof FpInteriorMode))
+    ) {
+      this.pendingPhotoCapture = true;
+      this.streetAudio.playShutter();
+      return;
+    }
+    if (
+      event.button === 0 &&
+      this.mode instanceof FpInteriorMode &&
+      (state.equippedTool === 'flashlight' || state.equippedTool === 'blacklight')
+    ) {
+      state.toggleToolLight();
+      return;
+    }
   };
 
-  private handleMouseUp = (): void => {
+  private handleMouseUp = (event: MouseEvent): void => {
     this.isDraggingInspection = false;
+    if (event.button === 2 && useGameStore.getState().isCameraAiming) {
+      this.stopCameraAiming();
+    }
   };
 
   private requestLock(): void {
@@ -390,7 +461,10 @@ export class Engine {
   private handlePointerLockChange = (): void => {
     const locked = document.pointerLockElement === this.pixelRenderer.domElement;
     this.isPointerLocked = locked;
-    if (!locked) this.pressedKeys.clear();
+    if (!locked) {
+      this.pressedKeys.clear();
+      this.stopCameraAiming();
+    }
     useGameStore.getState().setPointerLocked(locked);
   };
 
@@ -404,12 +478,30 @@ export class Engine {
   };
 
   private handleWheel = (event: WheelEvent): void => {
-    if (useGameStore.getState().activeModal !== null && this.mode instanceof FpInteriorMode) {
+    const state = useGameStore.getState();
+    if (
+      !state.isBoardOpen &&
+      !state.isNotebookOpen &&
+      state.activeModal !== null &&
+      this.mode instanceof FpInteriorMode
+    ) {
       event.preventDefault();
       this.mode.zoomInspection(event.deltaY);
       return;
     }
-    if (this.isOverlayBlocking() || !this.mode?.onWheel) return;
+    if (this.isOverlayBlocking()) return;
+    if (this.mode instanceof FpInteriorMode) {
+      event.preventDefault();
+      if (!state.isCameraAiming) {
+        const now = performance.now();
+        if (now - this.lastToolWheelMs > 110) {
+          this.lastToolWheelMs = now;
+          state.cycleEquippedTool(event.deltaY > 0 ? 1 : -1);
+        }
+      }
+      return;
+    }
+    if (!this.mode?.onWheel) return;
     event.preventDefault();
     this.mode.onWheel(event.deltaY);
   };
@@ -420,6 +512,7 @@ export class Engine {
 
   private handleBlur = (): void => {
     this.pressedKeys.clear();
+    this.stopCameraAiming();
   };
 
   private handleKeyDown = (event: KeyboardEvent): void => {
@@ -438,15 +531,6 @@ export class Engine {
           state.closeMainMenu();
         }
       }
-      return;
-    }
-
-    if (state.activeModal !== null) {
-      const closesWithE =
-        state.activeModal.type === 'inspect' ||
-        state.activeModal.type === 'alarm' ||
-        state.activeModal.type === 'cctv';
-      if (event.code === 'Escape' || (closesWithE && event.code === 'KeyE')) state.closeModal();
       return;
     }
 
@@ -480,6 +564,19 @@ export class Engine {
       return;
     }
 
+    if (state.activeModal !== null) {
+      if (state.activeModal.type === 'inspect' && event.code === 'KeyQ') {
+        state.setBoardOpen(true);
+        return;
+      }
+      const closesWithE =
+        state.activeModal.type === 'inspect' ||
+        state.activeModal.type === 'alarm' ||
+        state.activeModal.type === 'cctv';
+      if (event.code === 'Escape' || (closesWithE && event.code === 'KeyE')) state.closeModal();
+      return;
+    }
+
     if (state.isMapOpen) {
       if (event.code === 'Escape' || (!isTypingInInput && event.code === 'KeyM')) {
         state.setMapOpen(false);
@@ -504,8 +601,28 @@ export class Engine {
       case 'KeyQ':
         state.toggleBoard();
         return;
-      case 'KeyF':
-        state.toggleFlashlight();
+      case 'Digit1':
+        if (state.viewMode === 'fp') {
+          this.stopCameraAiming();
+          state.setEquippedTool('none');
+        }
+        return;
+      case 'Digit2':
+        if (state.viewMode === 'fp') {
+          this.stopCameraAiming();
+          state.setEquippedTool('flashlight');
+        }
+        return;
+      case 'Digit3':
+        if (state.viewMode === 'fp') {
+          state.setEquippedTool('camera');
+        }
+        return;
+      case 'Digit4':
+        if (state.viewMode === 'fp') {
+          this.stopCameraAiming();
+          state.setEquippedTool('blacklight');
+        }
         return;
       case 'KeyT':
         state.cycleTimeOfDay();
@@ -538,7 +655,8 @@ export class Engine {
     const deltaTime = Math.min(rawDeltaMs / 1000, 0.05);
     this.elapsedSec += deltaTime;
 
-    const { isFlashlightOn, timeOfDay } = useGameStore.getState();
+    const { isFlashlightOn, equippedTool, isCameraViewfinderReady, timeOfDay } =
+      useGameStore.getState();
     const mode = this.mode;
 
     if (mode) {
@@ -549,8 +667,22 @@ export class Engine {
         keys: this.pressedKeys,
         canAct: !this.isOverlayBlocking() && lockOk,
         flashlightOn: isFlashlightOn,
+        equippedTool,
         timeOfDay,
       });
+      if (mode instanceof FpInteriorMode && mode.isCameraViewfinderReady !== isCameraViewfinderReady) {
+        useGameStore.getState().setCameraViewfinderReady(mode.isCameraViewfinderReady);
+      }
+      if (this.pendingPhotoCapture) {
+        this.pendingPhotoCapture = false;
+        const dataUrl = this.pixelRenderer.capture(0.5);
+        const st = useGameStore.getState();
+        st.addCameraPhoto({
+          dataUrl,
+          locationName: st.sceneName,
+          takenAt: selectGameClock(st),
+        });
+      }
       this.activeInteractable = mode.getFocusedInteractable();
       this.setPromptIfChanged(this.activeInteractable?.prompt ?? null);
 
@@ -610,6 +742,7 @@ export class Engine {
     window.removeEventListener('blur', this.handleBlur);
     this.pixelRenderer.domElement.removeEventListener('wheel', this.handleWheel);
     this.container.removeEventListener('mousedown', this.handleMouseDown);
+    this.container.removeEventListener('contextmenu', this.handleContextMenu);
     document.removeEventListener('mousemove', this.handleMouseMove);
     document.removeEventListener('mouseup', this.handleMouseUp);
     document.removeEventListener('pointerlockchange', this.handlePointerLockChange);

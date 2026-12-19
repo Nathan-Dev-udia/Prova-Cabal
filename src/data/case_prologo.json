@@ -1,0 +1,648 @@
+{
+  "id": "case_prologo",
+  "year": 2010,
+  "title": "Prólogo — O Assalto da Agência 04",
+  "summary": "Cobrindo as férias do delegado de Patrimônio, você assume um assalto a banco ocorrido às 08h42. Os suspeitos foram detidos após a van prata da fuga bater; todas as provas apreendidas e o mapa do percurso estão na 2ª DP.",
+  "startLocationId": "casa_detetive",
+  "dispatchSms": {
+    "sender": "Plantão — 2ª DP",
+    "time": "09:05",
+    "kind": "mission",
+    "address": "Rua das Acácias, nº 3 — 2ª Delegacia de Polícia",
+    "waypoint": { "x": -3, "z": 4.5, "label": "2ª DP (Rua das Acácias, nº 3)" },
+    "preview": "Bom dia, detetive. Assalto às 08h42 no Banco Meridional — Agência 04: levaram R$ 180 mil do cofre. A van prata da fuga bateu e os suspeitos foram detidos. Todas as provas apreendidas (3 celulares, vestígios, laudo do banco e o quadro do percurso da van) já estão na Sala de Evidências da 2ª DP (Rua das Acácias, nº 3). B.O. e depoimentos no seu e-mail."
+  },
+  "dossierSubject": "Banco Ag. 04 — B.O. e depoimentos",
+  "dossierBody": "Seguem o B.O., os seis depoimentos colhidos pela manhã e a ficha preliminar da INFOPOL. Todas as provas apreendidas estão dispostas na Sala de Evidências da 2ª DP (térreo, ala leste), junto ao quadro com o percurso da van prata GHT-3092. Quando fechar sua tese, suba até a sua sala no andar superior para enviar o relatório ao juiz.",
+  "boSubheading": "Segunda-feira, 04/10/2010 • Av. das Torres, nº 40 — Banco Meridional (Agência 04)",
+  "policeReport": "Às 08h42, antes da abertura ao público, dois homens encapuzados entraram pela porta lateral de serviço do Banco Meridional — Agência 04, renderam o vigilante Geraldo Santana e subtraíram R$ 180.000,00 do cofre de retaguarda. Na fuga, a van prata (placa GHT-3092) colidiu contra um poste a quatro quadras. Os suspeitos foram detidos pela guarnição e todo o material apreendido (três celulares pré-pagos, luvas, guia de entrega, registros do banco e croqui do percurso da van) encontra-se na Sala de Evidências da 2ª DP.",
+  "statements": [
+    {
+      "id": "stmt_valdir",
+      "author": "Valdir Campos",
+      "role": "Gerente operacional da Agência 04 (48 anos)",
+      "receivedAt": "09:40",
+      "text": "Cheguei às oito e quinze, abri a agência e fui conferir os malotes no fundo. Quando ouvi gritos, já era tarde: dois caras armados estavam na sala. A porta lateral foi arrombada por fora, com certeza. Eles me obrigaram a abrir o cofre? Não, eu disse que não sabia a senha nova — mesmo assim abriram rápido demais. Se eu fosse apostar, olhava o César: sexta ele me pediu dinheiro adiantado e saiu bufando."
+    },
+    {
+      "id": "stmt_bruno",
+      "author": "Bruno Rezende",
+      "role": "Ex-vigilante da agência (31 anos)",
+      "receivedAt": "09:52",
+      "text": "Fui mandado embora por uma besteira de atraso, nada a ver com roubo. Hoje de manhã fiquei no meu bairro resolvendo um bico de pintura na casa da minha tia, mas ela estava dormindo até umas dez. Não pisava perto daquele banco desde junho."
+    },
+    {
+      "id": "stmt_tiago",
+      "author": "Tiago Ferraz",
+      "role": "Técnico terceirizado de cofres (29 anos)",
+      "receivedAt": "10:05",
+      "text": "Só fui na agência sexta-feira para fazer a revisão de rotina. Apertei parafuso, conferi o sensor e fui embora. Hoje acordei tarde e passei a manhã em casa esperando uma peça chegar pelo correio. Não falo com ninguém de lá fora do serviço."
+    },
+    {
+      "id": "stmt_fabio",
+      "author": "Fábio Lemos",
+      "role": "Motorista da Distribuidora Norte (34 anos)",
+      "receivedAt": "10:14",
+      "text": "Às oito e meia eu já estava na Distribuidora Norte carregando o furgão. Saí para entregar no bairro industrial e só voltei depois. Essa van prata não é minha; nunca dirigi isso aí."
+    },
+    {
+      "id": "stmt_cesar",
+      "author": "César Alencar",
+      "role": "Caixa da agência (38 anos)",
+      "receivedAt": "10:25",
+      "text": "Sim, estou devendo no cartão e em jogo de futebol, e briguei com o Valdir sexta porque ele negou adiantamento. Não me orgulho disso. Mas hoje nem cheguei a ir trabalhar: passei a manhã no Pronto-Socorro Municipal com a minha filha, que acordou com febre alta."
+    },
+    {
+      "id": "stmt_geraldo",
+      "author": "Geraldo Santana",
+      "role": "Vigilante do turno da manhã (52 anos)",
+      "receivedAt": "09:20",
+      "text": "Por volta das oito e quarenta e dois, dois sujeitos de balaclava apareceram no corredor vindo da porta lateral. Não ouvi barulho de arrombamento. O mais alto entrou primeiro, apontando um revólver .38 com a mão esquerda — foi direto para o ponto cego da guarita. Antes disso, lá pelas oito e trinta e oito, vi o Valdir saindo em direção à porta lateral. O outro abriu o cofre em menos de dois minutos."
+    }
+  ],
+  "initialTimeline": [
+    {
+      "id": "tl_assalto",
+      "day": "seg",
+      "time": "08:42",
+      "description": "Dois homens encapuzados rendem o vigilante na Agência 04.",
+      "source": "B.O. / Vigilante"
+    }
+  ],
+  "dossierAttachments": [
+    {
+      "id": "doc_infopol_envolvidos",
+      "filename": "INFOPOL_Envolvidos.doc",
+      "title": "Fichas Preliminares — INFOPOL",
+      "sections": [
+        {
+          "heading": "Bruno Rezende",
+          "subheading": "Ex-vigilante bancário",
+          "body": "Porte de arma vencido em maio de 2010. Ficha de reciclagem do curso de tiro registra: \"Atirador canhoto; empunhadura esquerda.\""
+        },
+        {
+          "heading": "César Alencar",
+          "subheading": "Caixa da Agência 04",
+          "body": "Ação de cobrança cível no valor de R$ 22.000,00 (empréstimo pessoal e cartão). Sem antecedentes criminais."
+        },
+        {
+          "heading": "Valdir Campos, Tiago Ferraz e Fábio Lemos",
+          "subheading": "Consulta criminal",
+          "body": "Sem antecedentes criminais registrados na base estadual."
+        }
+      ],
+      "clue": {
+        "id": "clue_infopol_envolvidos",
+        "title": "Fichas INFOPOL dos Envolvidos",
+        "category": "document",
+        "description": "Bruno Rezende consta como atirador canhoto com porte vencido. César Alencar possui ação de cobrança cível de R$ 22.000. Os demais não têm antecedentes."
+      }
+    }
+  ],
+  "infopolRecords": [
+    {
+      "plate": "GHT-3092",
+      "vehicle": "Van prata, ano 2005",
+      "owner": "Roni Teixeira",
+      "status": "Sem queixa de furto ou roubo",
+      "notes": "Endereço cadastrado na mesma rua de Fábio Lemos. B.O. de colisão anterior identifica Roni como cunhado de Fábio.",
+      "clue": {
+        "id": "clue_plate_ght",
+        "title": "INFOPOL: Placa GHT-3092",
+        "category": "digital",
+        "description": "Van prata 2005 em nome de Roni Teixeira, cunhado de Fábio Lemos (mesma rua). Sem registro de furto ou roubo."
+      }
+    }
+  ],
+  "emails": [
+    {
+      "id": "email_operadora",
+      "requiresClueIds": ["clue_cel_a"],
+      "sender": "inteligencia@2dp.pol.gov",
+      "subject": "Retorno operadora: linha (11) 9840-7712",
+      "subtitle": "2ª DP • Quebra de sigilo preliminar",
+      "time": "10:42",
+      "body": "O número pré-pago atribuído a \"Coroa\" — (11) 9840-7712 — está em nome falso, mas recebeu recarga de R$ 20,00 hoje (04/10) às 07h12 na Banca São Bento, a duas quadras do banco. O pagamento foi feito no cartão de débito final 4418. O setor financeiro do Banco Meridional confirmou que o cartão final 4418 pertence a Valdir Campos.",
+      "attachments": [
+        {
+          "id": "doc_recarga",
+          "filename": "Recarga_Banca_SaoBento.doc",
+          "title": "Comprovante de Recarga Pré-Paga",
+          "sections": [
+            {
+              "heading": "Linha (11) 9840-7712 — Codinome \"Coroa\"",
+              "subheading": "Segunda-feira, 04/10/2010 • 07h12",
+              "body": "Recarga de R$ 20,00 realizada na Banca São Bento (Av. das Torres). Débito pago com cartão final 4418, titular confirmado pelo banco: Valdir Campos."
+            }
+          ],
+          "clue": {
+            "id": "clue_recarga_coroa",
+            "title": "Recarga da Linha de Coroa (Cartão 4418)",
+            "category": "digital",
+            "description": "Às 07h12 de segunda (04/10), o chip de Coroa recebeu recarga paga no cartão de débito final 4418, de Valdir Campos."
+          },
+          "timelineEvents": [
+            {
+              "id": "tl_recarga",
+              "day": "seg",
+              "time": "07:12",
+              "description": "Recarga da linha de Coroa na Banca São Bento (cartão final 4418 — Valdir Campos).",
+              "source": "Operadora / Banco"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "email_diligencias",
+      "requiresClueIds": ["clue_cel_c"],
+      "sender": "investigacao@2dp.pol.gov",
+      "subject": "Diligências: Distribuidora Norte e Pronto-Socorro",
+      "subtitle": "2ª DP • Checagem de álibis",
+      "time": "10:58",
+      "body": "Conferimos os dois álibis pendentes. Na Distribuidora Norte, a portaria informou que Fábio Lemos NÃO estava lá às 08h30 — ele chegou a pé às 09h25, ofegante e sujo de pó de cimento, e o furgão não saiu pela manhã. Já no Pronto-Socorro Municipal, a triagem confirmou César Alencar com a filha entre 08h25 e 08h55.",
+      "attachments": [
+        {
+          "id": "doc_alibis",
+          "filename": "Checagem_Alibis_0410.doc",
+          "title": "Relatório de Checagem de Álibis",
+          "sections": [
+            {
+              "heading": "Distribuidora Norte — Portaria",
+              "subheading": "Segunda-feira, 04/10/2010",
+              "body": "Fábio Lemos chegou a pé às 09h25, ofegante e com pó de cimento na barra da calça, alegando atraso de ônibus. O furgão da rota não saiu da garagem pela manhã."
+            },
+            {
+              "heading": "Pronto-Socorro Municipal — Triagem Pediátrica",
+              "subheading": "Segunda-feira, 04/10/2010",
+              "body": "Ficha em nome de César Alencar (responsável) e filha de 5 anos: entrada às 08h25 e receita médica carimbada às 08h55."
+            }
+          ],
+          "clue": {
+            "id": "clue_diligencias",
+            "title": "Portaria da Distribuidora e Pronto-Socorro",
+            "category": "document",
+            "description": "Fábio Lemos chegou a pé à distribuidora às 09h25 (furgão não saiu). César Alencar estava no Pronto-Socorro com a filha das 08h25 às 08h55."
+          },
+          "timelineEvents": [
+            {
+              "id": "tl_cesar_in",
+              "day": "seg",
+              "time": "08:25",
+              "description": "César Alencar dá entrada no Pronto-Socorro Municipal com a filha.",
+              "source": "Pronto-Socorro"
+            },
+            {
+              "id": "tl_cesar_out",
+              "day": "seg",
+              "time": "08:55",
+              "description": "Receita médica carimbada no Pronto-Socorro confirma presença de César.",
+              "source": "Pronto-Socorro"
+            },
+            {
+              "id": "tl_fabio_portaria",
+              "day": "seg",
+              "time": "09:25",
+              "description": "Fábio Lemos chega a pé na portaria da Distribuidora Norte.",
+              "source": "Portaria"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "warrantConfig": {
+    "heading": "Relatório de Indiciamento — Agência 04",
+    "mandatoryHeading": "Identificação da Quadrilha (obrigatório)",
+    "approvedStamp": "MANDADOS DEFERIDOS",
+    "deniedStamp": "RELATÓRIO INCOMPLETO",
+    "approvedMessage": "O juiz deferiu os quatro mandados de prisão preventiva e elogiou o cruzamento dos telefones apreendidos.",
+    "submitLabel": "Enviar Relatório ao Juiz",
+    "fields": [
+      {
+        "id": "chefe",
+        "label": "Chefe / Mentor (Coroa)",
+        "mandatory": true,
+        "points": 2,
+        "options": [
+          { "id": "valdir", "label": "Valdir Campos (gerente operacional)" },
+          { "id": "bruno", "label": "Bruno Rezende (ex-vigilante)" },
+          { "id": "tiago", "label": "Tiago Ferraz (técnico de cofres)" },
+          { "id": "fabio", "label": "Fábio Lemos (motorista)" },
+          { "id": "cesar", "label": "César Alencar (caixa)" }
+        ],
+        "validOptionIds": ["valdir"]
+      },
+      {
+        "id": "armado",
+        "label": "Entrou armado (Canhoto)",
+        "mandatory": true,
+        "points": 2,
+        "options": [
+          { "id": "valdir", "label": "Valdir Campos (gerente operacional)" },
+          { "id": "bruno", "label": "Bruno Rezende (ex-vigilante)" },
+          { "id": "tiago", "label": "Tiago Ferraz (técnico de cofres)" },
+          { "id": "fabio", "label": "Fábio Lemos (motorista)" },
+          { "id": "cesar", "label": "César Alencar (caixa)" }
+        ],
+        "validOptionIds": ["bruno"]
+      },
+      {
+        "id": "cofre",
+        "label": "Abriu o cofre (Fio)",
+        "mandatory": true,
+        "points": 1,
+        "options": [
+          { "id": "valdir", "label": "Valdir Campos (gerente operacional)" },
+          { "id": "bruno", "label": "Bruno Rezende (ex-vigilante)" },
+          { "id": "tiago", "label": "Tiago Ferraz (técnico de cofres)" },
+          { "id": "fabio", "label": "Fábio Lemos (motorista)" },
+          { "id": "cesar", "label": "César Alencar (caixa)" }
+        ],
+        "validOptionIds": ["tiago"]
+      },
+      {
+        "id": "motorista",
+        "label": "Motorista da fuga (Volante)",
+        "mandatory": true,
+        "points": 1,
+        "options": [
+          { "id": "valdir", "label": "Valdir Campos (gerente operacional)" },
+          { "id": "bruno", "label": "Bruno Rezende (ex-vigilante)" },
+          { "id": "tiago", "label": "Tiago Ferraz (técnico de cofres)" },
+          { "id": "fabio", "label": "Fábio Lemos (motorista)" },
+          { "id": "cesar", "label": "César Alencar (caixa)" }
+        ],
+        "validOptionIds": ["fabio"]
+      },
+      {
+        "id": "prova_coroa",
+        "label": "Qual prova liga o chefe diretamente ao codinome Coroa?",
+        "mandatory": false,
+        "points": 1,
+        "options": [
+          { "id": "recarga", "label": "Recarga da linha (11) 9840-7712 no cartão final 4418 e troca da senha mestre" },
+          { "id": "guia", "label": "Guia de entrega assinada no porta-luvas" },
+          { "id": "divida", "label": "Ação de cobrança cível de R$ 22.000" }
+        ],
+        "validOptionIds": ["recarga"]
+      },
+      {
+        "id": "entrada",
+        "label": "Como entraram na agência sem arrombar?",
+        "mandatory": false,
+        "points": 1,
+        "options": [
+          { "id": "porta_dentro", "label": "Porta lateral aberta por dentro por Valdir, com sensor desligado por Tiago" },
+          { "id": "pe_cabra", "label": "Arrombamento com pé-de-cabra pelos fundos" },
+          { "id": "telhado", "label": "Acesso pelo forro do banheiro" }
+        ],
+        "validOptionIds": ["porta_dentro"]
+      },
+      {
+        "id": "desmente_motorista",
+        "label": "Que registro desmente o álibi do motorista?",
+        "mandatory": false,
+        "points": 1,
+        "options": [
+          { "id": "portaria", "label": "Portaria da Distribuidora Norte (chegou a pé às 09h25)" },
+          { "id": "mapa", "label": "Croqui do percurso da van" },
+          { "id": "ps", "label": "Triagem do Pronto-Socorro Municipal" }
+        ],
+        "validOptionIds": ["portaria"]
+      },
+      {
+        "id": "descarte_cesar",
+        "label": "O que descarta César Alencar?",
+        "mandatory": false,
+        "points": 1,
+        "options": [
+          { "id": "ps", "label": "Triagem e receita no Pronto-Socorro Municipal (08h25–08h55)" },
+          { "id": "tia", "label": "Alegou pintar a casa da tia" },
+          { "id": "correio", "label": "Estava esperando uma peça pelo correio" }
+        ],
+        "validOptionIds": ["ps"]
+      }
+    ],
+    "epilogue": [
+      "Confrontado com o comprovante da Banca São Bento e o log do crachá 002, Valdir Campos confessou ter planejado o assalto e tentado jogar a culpa em César Alencar.",
+      "Bruno Rezende, Tiago Ferraz e Fábio Lemos foram indiciados no mesmo dia; parte do dinheiro foi recuperada em um depósito no Bairro Industrial.",
+      "Com o caso resolvido em poucas horas, a chefia da 2ª DP confirma sua transferência definitiva para o Departamento de Homicídios."
+    ]
+  },
+  "locations": [
+    {
+      "id": "casa_detetive",
+      "name": "Casa do Detetive — Rua das Acácias, nº 18",
+      "locationKind": "precinct",
+      "music": { "themeId": "casa_18", "volume": 0.65 },
+      "streetBuildingIndex": 6,
+      "roomSize": { "width": 8, "depth": 8 },
+      "spawnPoint": { "x": 0, "z": 1.6 },
+      "exitDoor": { "x": 0, "z": 3.6 },
+      "objects": [
+        {
+          "id": "obj_bilhete_manha",
+          "label": "Escrivaninha — Bilhete de plantão",
+          "kind": "desk",
+          "position": { "x": -1.8, "z": -2.4 },
+          "size": { "width": 1.6, "height": 0.85, "depth": 0.85 },
+          "color": "#5c4033",
+          "collidable": true,
+          "interactionType": "inspect",
+          "clue": {
+            "id": "clue_bilhete_manha",
+            "title": "Lembrete do Dia",
+            "category": "observation",
+            "description": "Seu bloco de mesa antes de sair para a rua.",
+            "document": {
+              "heading": "SEGUNDA-FEIRA, 04/10/2010",
+              "lines": [
+                "Cobrindo as férias do delegado de Patrimônio.",
+                "Verifique o SMS no telefone [N] para o endereço da ocorrência.",
+                "Clique em \"Rastrear missão\" no SMS para marcar a 2ª DP no mapa [M]."
+              ]
+            }
+          }
+        },
+        {
+          "id": "obj_estante_casa",
+          "label": "Estante de livros",
+          "kind": "cabinet",
+          "position": { "x": 2.4, "z": -2.8 },
+          "size": { "width": 1.5, "height": 1.7, "depth": 0.5 },
+          "color": "#4a3728",
+          "collidable": true
+        },
+        {
+          "id": "obj_mesa_cafe",
+          "label": "Mesa de café",
+          "kind": "table",
+          "position": { "x": 1.6, "z": 0.4 },
+          "size": { "width": 1.1, "height": 0.72, "depth": 1.1 },
+          "color": "#6b4f3a",
+          "collidable": true
+        }
+      ]
+    },
+    {
+      "id": "delegacia_2dp",
+      "name": "2ª Delegacia de Polícia — Rua das Acácias, nº 3",
+      "locationKind": "precinct",
+      "music": { "themeId": "precinct", "volume": 0.8 },
+      "streetBuildingIndex": 5,
+      "roomSize": { "width": 20, "depth": 16 },
+      "spawnPoint": { "x": 0, "z": 6.4 },
+      "exitDoor": { "x": 0, "z": 7.6 },
+      "objects": [
+        {
+          "id": "obj_cel_a",
+          "label": "Evidência 01 — Celular A e luva esquerda",
+          "kind": "answering_machine",
+          "position": { "x": 5.2, "y": -0.11, "z": 0.6 },
+          "size": { "width": 0.7, "height": 0.3, "depth": 0.6 },
+          "color": "#374151",
+          "collidable": true,
+          "interactionType": "inspect",
+          "clue": {
+            "id": "clue_cel_a",
+            "title": "Celular A (Canhoto) + Luva Esquerda",
+            "category": "digital",
+            "description": "Recolhido no banco traseiro da van prata GHT-3092, junto a um casaco escuro e uma luva preta de mão esquerda suja de óleo fino de lubrificação de armamento. Número de Coroa: (11) 9840-7712.",
+            "document": {
+              "heading": "SMS — CELULAR A (CANHOTO)",
+              "lines": [
+                "Dom 03/10, 21h10 | Canhoto → Coroa: Tudo certo pro 08h40? Conheço o ponto cego da guarita e a troca de turno do Geraldo.",
+                "Dom 03/10, 21h14 | Coroa → Canhoto: Confirmado. A senha nova está gravada desde sexta à tarde. Não demora lá dentro.",
+                "Dom 03/10, 21h22 | Coroa → Canhoto: Se mexer na mesa do caixa, deixa quieta. Se sobrar pro César, melhor pra gente.",
+                "Seg 04/10, 07h18 | Coroa → Canhoto: Linha recarregada. Aviso quando a rua limpar. Entra pela lateral."
+              ]
+            }
+          },
+          "timelineEvents": [
+            {
+              "id": "tl_sms_canhoto",
+              "day": "dom",
+              "time": "21:14",
+              "description": "Coroa confirma a Canhoto que a senha nova do cofre foi gravada sexta à tarde.",
+              "source": "Celular A"
+            }
+          ]
+        },
+        {
+          "id": "obj_cel_b",
+          "label": "Evidência 02 — Celular B e luvas nitrílicas",
+          "kind": "answering_machine",
+          "position": { "x": 6.8, "y": -0.11, "z": 0.6 },
+          "size": { "width": 0.7, "height": 0.3, "depth": 0.6 },
+          "color": "#334155",
+          "collidable": true,
+          "interactionType": "inspect",
+          "clue": {
+            "id": "clue_cel_b",
+            "title": "Celular B (Fio) + Luvas com Graxa Azul",
+            "category": "digital",
+            "description": "Recolhido no banco do carona da van prata GHT-3092, junto a luvas nitrílicas com manchas de graxa azul idêntica à encontrada na trava do cofre.",
+            "document": {
+              "heading": "SMS — CELULAR B (FIO)",
+              "lines": [
+                "Sex 01/10, 16h24 | Fio → Coroa: Deixei o sensor da lateral desligado sexta e a trava mecânica no jeito. É só girar com a senha nova.",
+                "Dom 03/10, 21h18 | Coroa → Fio: Vai com o Canhoto. Abriu, enche as bolsas e sai pra van.",
+                "Seg 04/10, 08h31 | Fio → Volante: Já estamos no quarteirão de baixo. Estaciona virado pra avenida."
+              ]
+            }
+          },
+          "timelineEvents": [
+            {
+              "id": "tl_sms_fio",
+              "day": "sex",
+              "time": "16:24",
+              "description": "Fio avisa Coroa que desligou o sensor da porta lateral e preparou a trava do cofre.",
+              "source": "Celular B"
+            }
+          ]
+        },
+        {
+          "id": "obj_cel_c",
+          "label": "Evidência 03 — Celular C e guia de entrega",
+          "kind": "papers",
+          "position": { "x": 8.4, "y": 0.75, "z": 0.6 },
+          "size": { "width": 0.75, "height": 0.25, "depth": 0.6 },
+          "color": "#c7bfa8",
+          "collidable": true,
+          "interactionType": "inspect",
+          "clue": {
+            "id": "clue_cel_c",
+            "title": "Celular C (Volante) + Guia Distribuidora Norte",
+            "category": "digital",
+            "description": "Recolhido no console da van prata GHT-3092. No fundo do porta-luvas havia uma guia de entrega da Distribuidora Norte (01/10/2010), assinada por F. Lemos.",
+            "document": {
+              "heading": "SMS — CELULAR C (VOLANTE) • PLACA GHT-3092",
+              "lines": [
+                "Dom 03/10, 21h26 | Volante → Coroa: Conheço cada semáforo da Avenida das Torres, passo ali de furgão todo dia. Em 4 min estamos fora.",
+                "Seg 04/10, 08h34 | Volante → Fio: Posicionado no poste da esquina. Aguardando vocês.",
+                "Seg 04/10, 08h51 | Volante → Coroa: Bateu na curva. Largamos a van e os aparelhos. Cada um pro seu lado."
+              ]
+            }
+          },
+          "timelineEvents": [
+            {
+              "id": "tl_batida",
+              "day": "seg",
+              "time": "08:51",
+              "description": "Van prata GHT-3092 bate na curva; quadrilha abandona o veículo e os 3 celulares.",
+              "source": "Celular C"
+            }
+          ]
+        },
+        {
+          "id": "obj_porta_lateral",
+          "label": "Laudo — Porta lateral de serviço",
+          "kind": "papers",
+          "position": { "x": 5.2, "y": 0.75, "z": -3.6 },
+          "size": { "width": 0.75, "height": 0.25, "depth": 0.6 },
+          "color": "#d6ccb2",
+          "collidable": true,
+          "interactionType": "inspect",
+          "clue": {
+            "id": "clue_porta_lateral",
+            "title": "Laudo da Porta Lateral de Serviço",
+            "category": "physical",
+            "description": "Fechadura e batente sem sinais de arrombamento. O trinco foi recolhido pelo lado de dentro.",
+            "document": {
+              "heading": "PERÍCIA — PORTA LATERAL",
+              "lines": [
+                "Sem marcas de pé-de-cabra ou raspagem.",
+                "Trinco destrancado pelo interior.",
+                "Sensor magnético desconectado da tomada interna (alarme não disparou às 08h40)."
+              ]
+            }
+          }
+        },
+        {
+          "id": "obj_cofre",
+          "label": "Extrato — Cofre e log eletrônico",
+          "kind": "papers",
+          "position": { "x": 6.8, "y": 0.75, "z": -3.6 },
+          "size": { "width": 0.75, "height": 0.25, "depth": 0.6 },
+          "color": "#cbd5e1",
+          "collidable": true,
+          "interactionType": "inspect",
+          "clue": {
+            "id": "clue_cofre",
+            "title": "Log Eletrônico do Cofre",
+            "category": "digital",
+            "description": "Sem sinais de maçarico ou furadeira. Há manchas recentes de graxa azul de engrenagem na borda interna da trava mecânica.",
+            "document": {
+              "heading": "LOG DO COFRE DE RETAGUARDA",
+              "lines": [
+                "Qui 30/09, 17h48 — Fechamento normal — Crachá 002 (V. Campos)",
+                "Sex 01/10, 17h32 — Alteração da senha mestre — Crachá 002 (V. Campos)",
+                "Seg 04/10, 08h44 — Abertura com senha mestre — Teclado físico"
+              ]
+            }
+          },
+          "timelineEvents": [
+            {
+              "id": "tl_senha_mestre",
+              "day": "sex",
+              "time": "17:32",
+              "description": "Senha mestre do cofre alterada pelo crachá 002 (Valdir Campos).",
+              "source": "Log do cofre"
+            },
+            {
+              "id": "tl_cofre_aberto",
+              "day": "seg",
+              "time": "08:44",
+              "description": "Cofre aberto com a senha mestre.",
+              "source": "Log do cofre"
+            }
+          ]
+        },
+        {
+          "id": "obj_livro_manutencao",
+          "label": "Livro de manutenção apreendido",
+          "kind": "papers",
+          "position": { "x": 8.4, "y": 0.75, "z": -3.6 },
+          "size": { "width": 0.75, "height": 0.25, "depth": 0.6 },
+          "color": "#e2d6bc",
+          "collidable": true,
+          "interactionType": "inspect",
+          "clue": {
+            "id": "clue_livro_manutencao",
+            "title": "Livro de Manutenção",
+            "category": "document",
+            "description": "Registro de prestadores terceirizados que acessaram a área técnica.",
+            "document": {
+              "heading": "LIVRO DE MANUTENÇÃO",
+              "lines": [
+                "Qua 29/09 | 10h10–11h00 | Telecom Sul — Troca de cabo telefônico no hall",
+                "Sex 01/10 | 14h05–16h10 | Tiago Ferraz — Revisão da porta lateral e da trava mecânica do cofre"
+              ]
+            }
+          },
+          "timelineEvents": [
+            {
+              "id": "tl_manutencao",
+              "day": "sex",
+              "time": "14:05",
+              "description": "Tiago Ferraz inicia revisão na porta lateral e na trava mecânica do cofre (até 16h10).",
+              "source": "Livro de manutenção"
+            }
+          ]
+        },
+        {
+          "id": "obj_mapa_percurso",
+          "label": "Quadro — Percurso da van na fuga",
+          "kind": "painting",
+          "position": { "x": 9.9, "z": -1.5 },
+          "size": { "width": 0.2, "height": 1.4, "depth": 2.1 },
+          "color": "#ede7d5",
+          "collidable": false,
+          "interactionType": "inspect",
+          "clue": {
+            "id": "clue_mapa_percurso",
+            "title": "Percurso da Van Prata (GHT-3092)",
+            "category": "observation",
+            "description": "Croqui desenhado pela guarnição com o trajeto da fuga após o assalto e os horários informados por testemunhas.",
+            "document": {
+              "heading": "PERCURSO DA VAN — GHT-3092",
+              "lines": [
+                "08h38 — Vigilante vê Valdir caminhar até o corredor da porta lateral.",
+                "08h42 — Dois encapuzados surgem; o da frente empunha revólver .38 com a mão esquerda.",
+                "08h46 — Saída pelos fundos do Banco Ag. 04 → Av. das Torres → Av. Central Oeste.",
+                "08h51 — Van prata GHT-3092 perde o controle na curva da R. Pinheiros e bate no poste."
+              ]
+            }
+          },
+          "timelineEvents": [
+            {
+              "id": "tl_valdir_lateral",
+              "day": "seg",
+              "time": "08:38",
+              "description": "Valdir vai até o corredor da porta lateral segundo o vigilante Geraldo.",
+              "source": "Croqui / Vigilante"
+            },
+            {
+              "id": "tl_fuga_banco",
+              "day": "seg",
+              "time": "08:46",
+              "description": "Van prata GHT-3092 inicia fuga saindo do Banco Ag. 04.",
+              "source": "Croqui da guarnição"
+            }
+          ]
+        },
+        {
+          "id": "obj_warrant",
+          "label": "Mesa do Detetive — Relatório e Mandado",
+          "kind": "warrant_desk",
+          "position": { "x": 6.6, "y": 2.7, "z": -4.8 },
+          "size": { "width": 3.0, "height": 0.9, "depth": 1.4 },
+          "color": "#4a3728",
+          "collidable": true,
+          "interactionType": "warrant"
+        }
+      ]
+    }
+  ]
+}

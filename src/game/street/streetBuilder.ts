@@ -15,6 +15,7 @@ import {
   SIDEWALK_HEIGHT,
   STREET_BUILDINGS,
   STREET_PROPS,
+  STREET_WORLD_BOUNDS,
   VERTICAL_ROADS,
   type BuildingSpec,
 } from '../scenes/sceneData';
@@ -50,21 +51,26 @@ const SW = SIDEWALK_HEIGHT;
 const WIRE_Y = SW + 5.6;
 
 function buildGround(group: THREE.Group): void {
+  const worldW = STREET_WORLD_BOUNDS.maxX - STREET_WORLD_BOUNDS.minX;
+  const worldD = STREET_WORLD_BOUNDS.maxZ - STREET_WORLD_BOUNDS.minZ;
+  const centerX = (STREET_WORLD_BOUNDS.minX + STREET_WORLD_BOUNDS.maxX) * 0.5;
+  const centerZ = (STREET_WORLD_BOUNDS.minZ + STREET_WORLD_BOUNDS.maxZ) * 0.5;
+
   // Base escura além dos limites (some na neblina)
-  group.add(groundPlane(280, 180, lambert('#11151a'), 0, -0.02, 0));
+  group.add(groundPlane(worldW + 90, worldD + 90, lambert('#11151a'), centerX, -0.02, centerZ));
 
   // Asfalto fosco (Lambert): evita brilho especular direcional variando ao girar a câmera
   const asphaltH = lambert('#ffffff', {
-    map: makePixelTexture('#2b3038', 'asphalt', 190 / 2, (ROAD_HALF_WIDTH * 2) / 2, 31),
+    map: makePixelTexture('#2b3038', 'asphalt', worldW / 2, (ROAD_HALF_WIDTH * 2) / 2, 31),
   });
   const asphaltV = lambert('#ffffff', {
-    map: makePixelTexture('#2b3038', 'asphalt', (ROAD_HALF_WIDTH * 2) / 2, 100 / 2, 32),
+    map: makePixelTexture('#2b3038', 'asphalt', (ROAD_HALF_WIDTH * 2) / 2, worldD / 2, 32),
   });
   for (const rz of HORIZONTAL_ROADS) {
-    group.add(groundPlane(190, ROAD_HALF_WIDTH * 2, asphaltH, 0, 0, rz));
+    group.add(groundPlane(worldW + 2, ROAD_HALF_WIDTH * 2, asphaltH, centerX, 0, rz));
   }
   for (const rx of VERTICAL_ROADS) {
-    group.add(groundPlane(ROAD_HALF_WIDTH * 2, 100, asphaltV, rx, 0.001, 0));
+    group.add(groundPlane(ROAD_HALF_WIDTH * 2, worldD, asphaltV, rx, 0.001, centerZ));
   }
 
   // Remendos de asfalto mais novo
@@ -73,6 +79,7 @@ function buildGround(group: THREE.Group): void {
     [-76, -1.2, 3.4, 1.5], [-56, 1.8, 2.8, 1.4], [-26, 1.5, 3, 1.4],
     [9, -1.2, 2.2, 1.8], [22, 2.4, 4, 1], [54, -1.6, 3.2, 1.4], [72, 1.2, 3.5, 1.6],
     [-42, -24, 1.8, 3.0], [42, 22, 1.8, 3.0], [-14, -44, 3.0, 1.6], [18, 44, 3.2, 1.5],
+    [-64, -45.2, 3.2, 1.4], [24, -42.8, 2.8, 1.5], [-42, -68, 1.8, 3.0], [42, -62, 1.8, 3.0],
   ]) {
     group.add(groundPlane(pw, pd, patch, px, 0.003, pz));
   }
@@ -87,6 +94,7 @@ function buildGround(group: THREE.Group): void {
   const puddleSpots: [number, number][] = [
     [-68, 1.0], [-16.5, -1.0], [-2.0, 2.2], [14.0, -2.5], [27, 1.0],
     [58, 1.4], [76, -1.3], [-42, -18], [42, 16], [-18, -42], [22, 42],
+    [-58, -43.5], [8, -45.5], [62, -43.2], [-10, -87.2],
   ];
   for (const [px, pz] of puddleSpots) {
     const puddle = groundPlane(1, 1, puddleMat, px, 0.004, pz);
@@ -96,36 +104,34 @@ function buildGround(group: THREE.Group): void {
     group.add(puddle);
   }
 
-  // Ilhas elevadas dos 6 quarteirões + calçadas externas do perímetro
+  // Ilhas elevadas geradas dinamicamente para todos os quarteirões da grade
   const sidewalkMat = lambert('#ffffff', {
     map: makePixelTexture('#6a6e74', 'paving', 24, 20, 41),
   });
   const curb = lambert('#8b9098');
-  const blockSpecs = [
-    { minX: -83.38, maxX: -46.62, minZ: -39.38, maxZ: -4.62 },
-    { minX: -37.38, maxX: 37.38, minZ: -39.38, maxZ: -4.62 },
-    { minX: 46.62, maxX: 83.38, minZ: -39.38, maxZ: -4.62 },
-    { minX: -83.38, maxX: -46.62, minZ: 4.62, maxZ: 39.38 },
-    { minX: -37.38, maxX: 37.38, minZ: 4.62, maxZ: 39.38 },
-    { minX: 46.62, maxX: 83.38, minZ: 4.62, maxZ: 39.38 },
-  ];
-  for (const b of blockSpecs) {
-    const bw = b.maxX - b.minX;
-    const bd = b.maxZ - b.minZ;
-    const bx = (b.minX + b.maxX) * 0.5;
-    const bz = (b.minZ + b.maxZ) * 0.5;
-    group.add(box(bw, SW, bd, sidewalkMat, bx, SW / 2, bz, false));
-    group.add(box(bw + 0.1, SW + 0.02, 0.2, curb, bx, (SW + 0.02) / 2, b.minZ + 0.1, false));
-    group.add(box(bw + 0.1, SW + 0.02, 0.2, curb, bx, (SW + 0.02) / 2, b.maxZ - 0.1, false));
-    group.add(box(0.2, SW + 0.02, bd, curb, b.minX + 0.1, (SW + 0.02) / 2, bz, false));
-    group.add(box(0.2, SW + 0.02, bd, curb, b.maxX - 0.1, (SW + 0.02) / 2, bz, false));
+  for (let r = 0; r < HORIZONTAL_ROADS.length - 1; r++) {
+    for (let c = 0; c < VERTICAL_ROADS.length - 1; c++) {
+      const minX = VERTICAL_ROADS[c] + ROAD_HALF_WIDTH;
+      const maxX = VERTICAL_ROADS[c + 1] - ROAD_HALF_WIDTH;
+      const minZ = HORIZONTAL_ROADS[r] + ROAD_HALF_WIDTH;
+      const maxZ = HORIZONTAL_ROADS[r + 1] - ROAD_HALF_WIDTH;
+      const bw = maxX - minX;
+      const bd = maxZ - minZ;
+      const bx = (minX + maxX) * 0.5;
+      const bz = (minZ + maxZ) * 0.5;
+      group.add(box(bw, SW, bd, sidewalkMat, bx, SW / 2, bz, false));
+      group.add(box(bw + 0.1, SW + 0.02, 0.2, curb, bx, (SW + 0.02) / 2, minZ + 0.1, false));
+      group.add(box(bw + 0.1, SW + 0.02, 0.2, curb, bx, (SW + 0.02) / 2, maxZ - 0.1, false));
+      group.add(box(0.2, SW + 0.02, bd, curb, minX + 0.1, (SW + 0.02) / 2, bz, false));
+      group.add(box(0.2, SW + 0.02, bd, curb, maxX - 0.1, (SW + 0.02) / 2, bz, false));
+    }
   }
 
-  // Calçadas/muros externos em volta do bairro
-  for (const side of [-1, 1]) {
-    group.add(box(204, SW, 6, sidewalkMat, 0, SW / 2, side * 51.62, false));
-    group.add(box(8, SW, 110, sidewalkMat, side * 96.62, SW / 2, 0, false));
-  }
+  // Calçadas externas em volta da cidade
+  group.add(box(worldW + 16, SW, 6, sidewalkMat, centerX, SW / 2, STREET_WORLD_BOUNDS.minZ - 1.62, false));
+  group.add(box(worldW + 16, SW, 6, sidewalkMat, centerX, SW / 2, STREET_WORLD_BOUNDS.maxZ + 1.62, false));
+  group.add(box(8, SW, worldD + 12, sidewalkMat, STREET_WORLD_BOUNDS.minX - 2.62, SW / 2, centerZ, false));
+  group.add(box(8, SW, worldD + 12, sidewalkMat, STREET_WORLD_BOUNDS.maxX + 2.62, SW / 2, centerZ, false));
 
   // Faixas tracejadas amarelas (pulando os cruzamentos)
   const yellow = lambert('#c99a18');
@@ -133,47 +139,55 @@ function buildGround(group: THREE.Group): void {
   const nearHorizontalRoad = (z: number) => HORIZONTAL_ROADS.some((rz) => Math.abs(z - rz) < ROAD_HALF_WIDTH + 1.8);
 
   for (const rz of HORIZONTAL_ROADS) {
-    for (let x = -86; x <= 86; x += 5.5) {
+    for (let x = STREET_WORLD_BOUNDS.minX + 8; x <= STREET_WORLD_BOUNDS.maxX - 8; x += 5.5) {
       if (!nearVerticalRoad(x)) group.add(groundPlane(2.4, 0.16, yellow, x, 0.006, rz));
     }
   }
   for (const rx of VERTICAL_ROADS) {
-    for (let z = -42; z <= 42; z += 5.5) {
+    for (let z = STREET_WORLD_BOUNDS.minZ + 8; z <= STREET_WORLD_BOUNDS.maxZ - 8; z += 5.5) {
       if (!nearHorizontalRoad(z)) group.add(groundPlane(0.16, 2.4, yellow, rx, 0.006, z));
     }
   }
 
-  // Faixas de pedestres
+  // Faixas de pedestres (Rua das Acácias e Av. das Torres)
   const zebra = lambert('#b9bec6');
-  for (const zx of [-52, -1.5, 52]) {
-    for (let z = -3.9; z <= 3.9; z += 0.9) {
-      group.add(groundPlane(3.0, 0.45, zebra, zx, 0.006, z));
+  for (const rz of [0, -44]) {
+    for (const zx of [-52, -1.5, 52]) {
+      for (let z = -3.9; z <= 3.9; z += 0.9) {
+        group.add(groundPlane(3.0, 0.45, zebra, zx, 0.006, rz + z));
+      }
     }
   }
 
-  // Bueiros na sarjeta da Rua das Acácias
+  // Bueiros na sarjeta da Rua das Acácias e Av. das Torres
   const drain = lambert('#0d1117');
-  for (const gx of [-78, -60, -12, 3, -5, 24, 58, 78]) {
-    group.add(groundPlane(0.9, 0.4, drain, gx, 0.007, -ROAD_HALF_WIDTH + 0.4));
-    group.add(groundPlane(0.9, 0.4, drain, gx + 1, 0.007, ROAD_HALF_WIDTH - 0.4));
+  for (const rz of [0, -44]) {
+    for (const gx of [-78, -60, -12, 3, -5, 24, 58, 78]) {
+      group.add(groundPlane(0.9, 0.4, drain, gx, 0.007, rz - ROAD_HALF_WIDTH + 0.4));
+      group.add(groundPlane(0.9, 0.4, drain, gx + 1, 0.007, rz + ROAD_HALF_WIDTH - 0.4));
+    }
   }
 
   // Barreiras baixas nas bordas externas do mapa
   const barrierMat = lambert('#475569');
   const stripeMat = lambert('#ca8a04');
-  for (const side of [-1, 1]) {
-    group.add(box(188, 0.6, 0.4, barrierMat, 0, 0.3, side * 50.2));
-    group.add(box(188, 0.14, 0.44, stripeMat, 0, 0.48, side * 50.2, false));
-    group.add(box(0.4, 0.6, 100, barrierMat, side * 94.2, 0.3, 0));
-    group.add(box(0.44, 0.14, 100, stripeMat, side * 94.2, 0.48, 0, false));
+  for (const bz of [STREET_WORLD_BOUNDS.minZ - 0.2, STREET_WORLD_BOUNDS.maxZ + 0.2]) {
+    group.add(box(worldW, 0.6, 0.4, barrierMat, centerX, 0.3, bz));
+    group.add(box(worldW, 0.14, 0.44, stripeMat, centerX, 0.48, bz, false));
+  }
+  for (const bx of [STREET_WORLD_BOUNDS.minX - 0.2, STREET_WORLD_BOUNDS.maxX + 0.2]) {
+    group.add(box(0.4, 0.6, worldD, barrierMat, bx, 0.3, centerZ));
+    group.add(box(0.44, 0.14, worldD, stripeMat, bx, 0.48, centerZ, false));
   }
 }
 
-/** Constrói os edifícios internos dos 6 quarteirões voltados para Av. Norte, Av. Sul e transversais. */
+/** Constrói Praça Central (park) e edifícios internos dos quarteirões urbanos/industriais. */
 function buildCityBlockCores(group: THREE.Group, litWindowMat: THREE.MeshLambertMaterial): void {
   const rand = seededRandom(909);
   const wallPalette = ['#8f7e6c', '#7c8b99', '#a6947c', '#6e7b70', '#96766c', '#b3a792'];
+  const industrialWallPalette = ['#4b5563', '#52525b', '#5c534c', '#3f4b57'];
   const roofMat = lambert('#6e3a28');
+  const indRoofMat = lambert('#323842');
   const darkWin = lambert('#141b24');
   const yardWallMat = lambert('#5b554c');
 
@@ -182,12 +196,70 @@ function buildCityBlockCores(group: THREE.Group, litWindowMat: THREE.MeshLambert
     const bd = block.maxZ - block.minZ;
     const cx = (block.minX + block.maxX) * 0.5;
     const cz = (block.minZ + block.maxZ) * 0.5;
+
+    if (block.kind === 'park') {
+      // Praça Central: gramado, caminhos em cruz, chafariz central, bancos e árvores
+      const grassMat = lambert('#ffffff', {
+        map: makePixelTexture('#2e4a2b', 'grass', bw / 3, bd / 3, 55),
+      });
+      const pathMat = lambert('#9ca3af');
+      group.add(box(bw, 0.05, bd, grassMat, cx, SW + 0.025, cz, false));
+      group.add(box(bw, 0.07, 3.2, pathMat, cx, SW + 0.035, cz, false));
+      group.add(box(3.2, 0.07, bd, pathMat, cx, SW + 0.035, cz, false));
+      group.add(cylinder(5.5, 5.5, 0.09, 12, pathMat, cx, SW + 0.045, cz));
+
+      // Chafariz central
+      const stoneMat = lambert('#cbd5e1');
+      const waterMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
+      group.add(cylinder(2.6, 2.8, 0.55, 12, stoneMat, cx, SW + 0.28, cz));
+      group.add(cylinder(2.2, 2.2, 0.14, 12, waterMat, cx, SW + 0.52, cz));
+      group.add(cylinder(0.42, 0.58, 1.35, 8, stoneMat, cx, SW + 1.0, cz));
+      group.add(cylinder(0.95, 0.45, 0.28, 10, stoneMat, cx, SW + 1.65, cz));
+      group.add(cylinder(0.8, 0.8, 0.08, 10, waterMat, cx, SW + 1.78, cz));
+
+      // 4 bancos voltados para o chafariz
+      const benchMat = lambert('#5c4033');
+      for (const [bx, bz, rot] of [
+        [-6.2, -3.5, Math.PI / 4],
+        [6.2, -3.5, -Math.PI / 4],
+        [-6.2, 3.5, -Math.PI / 4],
+        [6.2, 3.5, Math.PI / 4],
+      ]) {
+        const seat = box(2.1, 0.45, 0.55, benchMat, cx + bx, SW + 0.22, cz + bz);
+        seat.rotation.y = rot;
+        group.add(seat);
+      }
+
+      // Árvores no perímetro da praça
+      const trunkMat = lambert('#4a3526');
+      const leafMats = [
+        lambert('#294923', { flatShading: true }),
+        lambert('#355e2c', { flatShading: true }),
+      ];
+      const treeSpots: [number, number][] = [
+        [-29, -6.5], [-19, -7.2], [-10, -6.5], [10, -6.5], [19, -7.2], [29, -6.5],
+        [-29, 6.5], [-19, 7.2], [-10, 6.5], [10, 6.5], [19, 7.2], [29, 6.5],
+      ];
+      treeSpots.forEach(([tx, tz], i) => {
+        const crown = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(1.75 + (i % 2) * 0.35, 0),
+          leafMats[i % 2]
+        );
+        crown.position.set(cx + tx, SW + 3.0, cz + tz);
+        crown.castShadow = true;
+        group.add(crown);
+        group.add(cylinder(0.2, 0.28, 2.5, 6, trunkMat, cx + tx, SW + 1.25, cz + tz));
+      });
+      return;
+    }
+
     // Piso interno do quarteirão
     group.add(box(bw, 0.04, bd, yardWallMat, cx, SW + 0.02, cz, false));
   });
 
   for (const cell of getCityBlockCoreCells()) {
     const { blockIdx, r, c, bx, bz, w, d, isTree } = cell;
+    const isIndustrial = CITY_BLOCK_CORES[blockIdx]?.kind === 'industrial';
     if (isTree) {
       const treeCrown = new THREE.Mesh(
         new THREE.IcosahedronGeometry(1.4, 0),
@@ -200,13 +272,16 @@ function buildCityBlockCores(group: THREE.Group, litWindowMat: THREE.MeshLambert
       continue;
     }
 
-    const h = 3.2 + Math.floor(rand() * 3) * 2.2;
-    const wallColor = wallPalette[(blockIdx * 3 + r * 2 + c) % wallPalette.length];
+    const h = isIndustrial ? 4.4 + Math.floor(rand() * 2) * 1.8 : 3.2 + Math.floor(rand() * 3) * 2.2;
+    const palette = isIndustrial ? industrialWallPalette : wallPalette;
+    const wallColor = palette[(blockIdx * 3 + r * 2 + c) % palette.length];
     const wallMat = lambert(wallColor);
     group.add(box(w, h, d, wallMat, bx, SW + h / 2, bz));
 
     // Platibanda ou telhado simples
-    if (h < 5) {
+    if (isIndustrial) {
+      group.add(box(w + 0.2, 0.35, d + 0.2, indRoofMat, bx, SW + h + 0.17, bz));
+    } else if (h < 5) {
       group.add(box(w + 0.3, 0.55, d + 0.3, roofMat, bx, SW + h + 0.25, bz));
     } else {
       group.add(box(w + 0.16, 0.35, d + 0.16, lambert('#3f4650'), bx, SW + h + 0.17, bz));
@@ -219,10 +294,10 @@ function buildCityBlockCores(group: THREE.Group, litWindowMat: THREE.MeshLambert
     for (let f = 0; f < floors; f++) {
       for (const wx of [-w * 0.26, 0, w * 0.26]) {
         const pane = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.95, 0.9),
+          new THREE.PlaneGeometry(0.95, isIndustrial ? 0.55 : 0.9),
           rand() < 0.45 ? litWindowMat : darkWin
         );
-        pane.position.set(bx + wx, SW + f * 2.5 + 1.5, winZ);
+        pane.position.set(bx + wx, SW + f * 2.5 + (isIndustrial ? h - 1.2 : 1.5), winZ);
         if (faceSign < 0) pane.rotation.y = Math.PI;
         group.add(pane);
       }
@@ -230,12 +305,19 @@ function buildCityBlockCores(group: THREE.Group, litWindowMat: THREE.MeshLambert
   }
 }
 
-/** Silhuetas de casas atrás das duas fileiras, só para dar profundidade. */
+/** Silhuetas de casas atrás das fileiras norte e sul, só para dar profundidade. */
 function buildBackdrop(group: THREE.Group, litMat: THREE.MeshLambertMaterial): void {
-  for (const side of [-1, 1]) buildBackdropRow(group, litMat, side, side < 0 ? 77 : 78);
+  buildBackdropRow(group, litMat, STREET_WORLD_BOUNDS.minZ - 6, -1, 77);
+  buildBackdropRow(group, litMat, STREET_WORLD_BOUNDS.maxZ + 6, 1, 78);
 }
 
-function buildBackdropRow(group: THREE.Group, litMat: THREE.MeshLambertMaterial, side: number, seed: number): void {
+function buildBackdropRow(
+  group: THREE.Group,
+  litMat: THREE.MeshLambertMaterial,
+  baseZ: number,
+  side: number,
+  seed: number
+): void {
   const rand = seededRandom(seed);
   const bodyMat = lambert('#2a2f38');
   const roofMat = lambert('#3a2622');
@@ -244,7 +326,7 @@ function buildBackdropRow(group: THREE.Group, litMat: THREE.MeshLambertMaterial,
   while (x < 102) {
     const w = 5 + rand() * 4;
     const h = 3 + rand() * (rand() < 0.25 ? 6 : 2.5);
-    const z = side * (56 + rand() * 2);
+    const z = baseZ + side * (rand() * 2);
     const cx = x + w / 2;
     group.add(box(w - 0.3, h, 6, bodyMat, cx, h / 2, z, false));
     if (h < 6) {
@@ -580,8 +662,8 @@ function buildWires(group: THREE.Group): void {
   addWire(new THREE.Vector3(21.5, WIRE_Y - 0.1, 4.9), new THREE.Vector3(16, SW + 5.0, 8), 0.3);
 }
 
-/** Monta toda a Rua das Acácias (estática + luzes animáveis). */
-export function buildStreet(): StreetBuild {
+/** Monta toda a cidade (estática + luzes animáveis) ajustando viaturas/cena de crime ao caso ativo. */
+export function buildStreet(activeCaseId = 'case_prologo'): StreetBuild {
   const group = new THREE.Group();
   const rand = seededRandom(14);
 
@@ -609,15 +691,18 @@ export function buildStreet(): StreetBuild {
   buildCityBlockCores(group, backdropLit);
   buildBackdrop(group, backdropLit);
 
-  buildCrimeScene(group);
-
   const lampBulbMaterial = new THREE.MeshBasicMaterial({ color: '#ffd28a' });
   const { lampLights, lampPositions } = buildLamps(group, lampBulbMaterial);
 
   const sirens: StreetBuild['sirens'] = [];
   const parkedVehicles: ParkedVehicleRef[] = [];
-  buildPoliceVehicle(group, STREET_PROPS.policeSedan.x, STREET_PROPS.policeSedan.z, 'sedan', sirens, parkedVehicles);
-  buildPoliceVehicle(group, STREET_PROPS.policeVan.x, STREET_PROPS.policeVan.z, 'van', sirens, parkedVehicles);
+  if (activeCaseId === 'case_01') {
+    buildCrimeScene(group);
+    buildPoliceVehicle(group, STREET_PROPS.policeSedan.x, STREET_PROPS.policeSedan.z, 'sedan', sirens, parkedVehicles);
+    buildPoliceVehicle(group, STREET_PROPS.policeVan.x, STREET_PROPS.policeVan.z, 'van', sirens, parkedVehicles);
+  } else if (activeCaseId === 'case_prologo') {
+    buildPoliceVehicle(group, -8.5, 3.5, 'sedan', sirens, parkedVehicles);
+  }
   buildParkedCars(group, parkedVehicles);
   buildTrees(group);
   buildStreetFurniture(group);

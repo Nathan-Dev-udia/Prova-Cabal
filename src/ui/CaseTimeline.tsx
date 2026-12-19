@@ -12,9 +12,9 @@ function parseTime(raw: string): string | null {
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
 
-const DAY_LABELS: Record<CaseDay, string> = { seg: 'SEG', ter: 'TER', sab: 'SÁB', dom: 'DOM' };
-const DAY_ORDER: Record<CaseDay, number> = { seg: 0, ter: 1, sab: 2, dom: 3 };
-const NEXT_DAY: Record<CaseDay, CaseDay> = { seg: 'ter', ter: 'sab', sab: 'dom', dom: 'seg' };
+const DAY_LABELS: Record<CaseDay, string> = { sex: 'SEX', sab: 'SÁB', dom: 'DOM', seg: 'SEG', ter: 'TER' };
+const DAY_ORDER: Record<CaseDay, number> = { sex: 0, sab: 1, dom: 2, seg: 3, ter: 4 };
+const NEXT_DAY: Record<CaseDay, CaseDay> = { sex: 'sab', sab: 'dom', dom: 'seg', seg: 'ter', ter: 'sex' };
 const sortKey = (item: { day: CaseDay; time: string }) => `${DAY_ORDER[item.day]}${item.time}`;
 
 /** Largura aproximada do texto de uma linha, para o campo crescer com o conteúdo. */

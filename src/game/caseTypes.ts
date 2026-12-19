@@ -23,7 +23,18 @@ export interface CaseStatement {
   text: string;
 }
 
-export type CaseDay = 'seg' | 'ter' | 'sab' | 'dom';
+export type CaseDay = 'sex' | 'sab' | 'dom' | 'seg' | 'ter';
+
+export type SmsKind = 'mission' | 'info';
+
+export interface DispatchSms {
+  sender: string;
+  time: string;
+  address: string;
+  preview: string;
+  kind?: SmsKind;
+  waypoint?: { x: number; z: number; label: string };
+}
 
 /** Horário como aparece na fonte, mesmo que o relógio dela esteja errado. */
 export interface TimelineEvent {
@@ -180,7 +191,7 @@ export interface CaseObject {
   id: string;
   label: string;
   kind: CaseObjectKind;
-  position: { x: number; z: number };
+  position: { x: number; y?: number; z: number };
   size: { width: number; height: number; depth: number };
   color: string;
   collidable: boolean;
@@ -252,6 +263,8 @@ export interface CaseData {
   year: number;
   title: string;
   summary: string;
+  startLocationId?: string;
+  dispatchSms?: DispatchSms;
   dossierSubject?: string;
   dossierBody?: string;
   boSubheading?: string;

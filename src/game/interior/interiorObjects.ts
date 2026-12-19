@@ -247,6 +247,92 @@ function buildStatuette(obj: CaseObject, group: THREE.Group): void {
   group.add(item);
 }
 
+function makeRouteMapTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 340;
+  const ctx = canvas.getContext('2d')!;
+
+  // Fundo estilo quadro branco / mapa tático
+  ctx.fillStyle = '#ede7d5';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Quadras
+  ctx.fillStyle = '#d3cbb4';
+  const blocks = [
+    [32, 30, 120, 90], [188, 30, 160, 90], [384, 30, 96, 90],
+    [32, 156, 120, 92], [188, 156, 160, 92], [384, 156, 96, 92],
+  ];
+  for (const [bx, by, bw, bh] of blocks) {
+    ctx.fillRect(bx, by, bw, bh);
+  }
+
+  // Ruas
+  ctx.fillStyle = '#5c636e';
+  ctx.fillRect(10, 124, 492, 28); // Av. das Torres
+  ctx.fillRect(10, 252, 492, 28); // Rua das Acácias
+  ctx.fillRect(156, 16, 28, 280);
+  ctx.fillRect(352, 16, 28, 280);
+
+  // Rota tracejada vermelha da van
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 6;
+  ctx.setLineDash([12, 8]);
+  ctx.beginPath();
+  ctx.moveTo(255, 118); // Saída Banco Ag. 04
+  ctx.lineTo(255, 138);
+  ctx.lineTo(170, 138);
+  ctx.lineTo(170, 266);
+  ctx.lineTo(96, 266); // Local da batida
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Marcador do Banco Ag. 04
+  ctx.fillStyle = '#1d4ed8';
+  ctx.fillRect(216, 86, 78, 30);
+  ctx.fillStyle = '#fef08a';
+  ctx.font = 'bold 13px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('BANCO 04', 255, 106);
+
+  // X da batida da van prata
+  ctx.strokeStyle = '#b91c1c';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(82, 252);
+  ctx.lineTo(110, 280);
+  ctx.moveTo(110, 252);
+  ctx.lineTo(82, 280);
+  ctx.stroke();
+
+  // Legendas
+  ctx.fillStyle = '#1c1a13';
+  ctx.font = 'bold 18px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('PERCURSO DA VAN — GHT-3092', 20, 26);
+  ctx.font = 'bold 12px monospace';
+  ctx.fillStyle = '#b91c1c';
+  ctx.fillText('X: BATIDA (08h51)', 26, 306);
+  ctx.fillStyle = '#1e293b';
+  ctx.fillText('AV. DAS TORRES → AV. CENTRAL O. → R. PINHEIROS', 175, 306);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildRouteMapBoard(group: THREE.Group): void {
+  group.add(box(2.1, 1.4, 0.06, lambert('#3b2414'), 0, 1.55, 0.03));
+  const mapPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.94, 1.26),
+    new THREE.MeshLambertMaterial({ map: makeRouteMapTexture() })
+  );
+  mapPlane.position.set(0, 1.55, 0.065);
+  group.add(mapPlane);
+}
+
 function buildPainting(group: THREE.Group): void {
   // Placa comemorativa: moldura escura com placa dourada
   group.add(box(0.9, 0.65, 0.05, lambert('#3b2414'), 0, 1.6, 0.025));
@@ -585,7 +671,11 @@ export function buildCaseObjectMesh(obj: CaseObject, room: RoomBounds): THREE.Gr
       buildStatuette(obj, group);
       break;
     case 'painting': {
-      buildPainting(group);
+      if (obj.id === 'obj_mapa_percurso') {
+        buildRouteMapBoard(group);
+      } else {
+        buildPainting(group);
+      }
       const snap = snapToWall(x, z, room, 0.01);
       ({ x, z, rotY } = snap);
       break;
@@ -628,7 +718,7 @@ export function buildCaseObjectMesh(obj: CaseObject, room: RoomBounds): THREE.Gr
     }
   }
 
-  group.position.set(x, 0, z);
+  group.position.set(x, obj.position.y ?? 0, z);
   group.rotation.y = rotY;
   return group;
 }

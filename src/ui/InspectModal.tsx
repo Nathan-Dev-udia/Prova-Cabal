@@ -10,8 +10,10 @@ import { TypewriterText } from './TypewriterText';
 export function InspectModal() {
   const activeModal = useGameStore((s) => s.activeModal);
   const closeModal = useGameStore((s) => s.closeModal);
+  const isBoardOpen = useGameStore((s) => s.isBoardOpen);
+  const setBoardOpen = useGameStore((s) => s.setBoardOpen);
 
-  if (activeModal?.type !== 'inspect') return null;
+  if (activeModal?.type !== 'inspect' || isBoardOpen) return null;
 
   const meta = activeModal.category ? CLUE_CATEGORY_META[activeModal.category] : null;
 
@@ -51,6 +53,21 @@ export function InspectModal() {
 
           {activeModal.document && <CluePaper document={activeModal.document} />}
           <TypewriterText text={activeModal.description} />
+
+          <button
+            type="button"
+            onClick={() => setBoardOpen(true)}
+            className="pp-bevel-btn"
+            style={{
+              padding: '9px 14px',
+              fontSize: 13,
+              fontWeight: 700,
+              backgroundColor: '#5c5228',
+              color: '#fef08a',
+            }}
+          >
+            Abrir Quadro [Q]
+          </button>
 
           <button
             type="button"

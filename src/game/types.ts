@@ -1,9 +1,11 @@
-/** Axis-aligned bounding box on the horizontal XZ ground plane. */
+/** Axis-aligned bounding box on the horizontal XZ ground plane, with optional vertical slice. */
 export interface AABB {
   minX: number;
   maxX: number;
   minZ: number;
   maxZ: number;
+  minY?: number;
+  maxY?: number;
 }
 
 /** World-space point that triggers an interaction when the player approaches and presses E. */

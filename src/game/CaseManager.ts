@@ -1,5 +1,6 @@
 import case01Raw from '../data/case_01.json';
 import case02Raw from '../data/case_02.json';
+import casePrologoRaw from '../data/case_prologo.json';
 import { useGameStore } from '../store/useGameStore';
 import type {
   CaseClue,
@@ -11,6 +12,7 @@ import type {
 import type { AABB, Interactable } from './types';
 
 const AVAILABLE_CASES: Record<string, CaseData> = {
+  case_prologo: casePrologoRaw as CaseData,
   case_01: case01Raw as CaseData,
   case_02: case02Raw as CaseData,
 };
@@ -27,8 +29,8 @@ export interface InteriorCallbacks {
 export class CaseManager {
   private caseData: CaseData;
 
-  constructor(initialCaseId = 'case_01') {
-    this.caseData = AVAILABLE_CASES[initialCaseId] ?? AVAILABLE_CASES.case_01;
+  constructor(initialCaseId = 'case_prologo') {
+    this.caseData = AVAILABLE_CASES[initialCaseId] ?? AVAILABLE_CASES.case_prologo;
     this.syncStore();
   }
 
@@ -53,6 +55,7 @@ export class CaseManager {
       infopolRecords: this.caseData.infopolRecords ?? [],
       dossierAttachments: this.caseData.dossierAttachments ?? [],
       emails: this.caseData.emails ?? [],
+      dispatchSms: this.caseData.dispatchSms,
       warrantConfig: this.caseData.warrantConfig ?? null,
     });
   }
@@ -82,11 +85,14 @@ export class CaseManager {
 
     for (const obj of location.objects) {
       if (obj.collidable) {
+        const objY = Math.max(0, obj.position.y ?? 0);
         obstacles.push({
           minX: obj.position.x - obj.size.width / 2,
           maxX: obj.position.x + obj.size.width / 2,
           minZ: obj.position.z - obj.size.depth / 2,
           maxZ: obj.position.z + obj.size.depth / 2,
+          minY: objY,
+          maxY: objY + obj.size.height + 0.5,
         });
       }
 

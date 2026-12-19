@@ -1,7 +1,7 @@
 import {
+  useEffect,
   useRef,
   useState,
-  type ChangeEvent,
   type PointerEvent as ReactPointerEvent,
   type WheelEvent as ReactWheelEvent,
 } from 'react';
@@ -11,6 +11,7 @@ import {
   type PostItColor,
 } from '../store/useGameStore';
 import { CaseTimeline } from './CaseTimeline';
+import { CLUE_CATEGORY_META } from './clueCategories';
 import { CluePaper } from './CluePaper';
 
 const STICKY_COLORS: Record<
@@ -162,6 +163,7 @@ function SuspectPortrait({ name }: { name: string }) {
 export function InvestigationBoard() {
   const isBoardOpen = useGameStore((s) => s.isBoardOpen);
   const isNotebookOpen = useGameStore((s) => s.isNotebookOpen);
+  const activeModal = useGameStore((s) => s.activeModal);
   const unreadEmailCount = useGameStore(
     (s) => s.phoneEmails.filter((m) => !m.isRead).length
   );
@@ -169,6 +171,8 @@ export function InvestigationBoard() {
   const toggleNotebook = useGameStore((s) => s.toggleNotebook);
   const collectedClues = useGameStore((s) => s.collectedClues);
   const cluePhotos = useGameStore((s) => s.cluePhotos);
+  const cameraPhotos = useGameStore((s) => s.cameraPhotos);
+  const removeCameraPhoto = useGameStore((s) => s.removeCameraPhoto);
   const statements = useGameStore((s) => s.statements);
   const boardCards = useGameStore((s) => s.boardCards);
   const boardLinks = useGameStore((s) => s.boardLinks);
@@ -184,7 +188,7 @@ export function InvestigationBoard() {
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
 
-  const [openTool, setOpenTool] = useState<'none' | 'sticky' | 'pin'>('none');
+  const [openTool, setOpenTool] = useState<'none' | 'sticky'>('none');
   /** Painel lateral aberto: só um por vez, para o quadro não ficar espremido. */
   const [sidePanel, setSidePanel] = useState<'none' | 'notepad' | 'timeline'>('none');
   const isNotepadOpen = sidePanel === 'notepad';
@@ -199,9 +203,16 @@ export function InvestigationBoard() {
 
   const [editingLinkId, setEditingLinkId] = useState<string | null>(null);
   const [editingLinkDraft, setEditingLinkDraft] = useState('');
+  const [isInspectPanelHidden, setIsInspectPanelHidden] = useState(false);
+  const [photoPicker, setPhotoPicker] = useState<
+    null | { mode: 'new' } | { mode: 'card'; cardId: string }
+  >(null);
+
+  useEffect(() => {
+    if (isBoardOpen) setIsInspectPanelHidden(false);
+  }, [isBoardOpen, activeModal]);
 
   const canvasRef = useRef<HTMLDivElement | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const dragCardRef = useRef<{
     cardId: string;
@@ -229,9 +240,9 @@ export function InvestigationBoard() {
 
   if (!isBoardOpen) return null;
 
-  const pinnedSourceIds = new Set(
-    boardCards.map((c) => c.sourceId).filter((id): id is string => Boolean(id))
-  );
+  const inspectModal = activeModal?.type === 'inspect' ? activeModal : null;
+  const inspectMeta = inspectModal?.category ? CLUE_CATEGORY_META[inspectModal.category] : null;
+  const isInspectPanelOpen = Boolean(inspectModal && !isInspectPanelHidden);
 
   const getDropWorldPos = () => {
     const rect = canvasRef.current?.getBoundingClientRect();
@@ -428,53 +439,6 @@ export function InvestigationBoard() {
     setOpenTool('none');
   };
 
-  const handleImageUpload = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== 'string') return;
-      const pos = getDropWorldPos();
-      const id = `img_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      addBoardCard({
-        id,
-        kind: 'image',
-        title: file.name.replace(/\.[^.]+$/, ''),
-        body: '',
-        color: 'cream',
-        x: pos.x,
-        y: pos.y,
-        imageUrl: reader.result,
-      });
-      setSelectedCardId(id);
-    };
-    reader.readAsDataURL(file);
-    setOpenTool('none');
-  };
-
-  const handlePinClueOrPerson = (
-    sourceId: string,
-    kind: 'clue' | 'suspect',
-    title: string
-  ) => {
-    if (pinnedSourceIds.has(sourceId)) return;
-    const pos = getDropWorldPos();
-    const id = `pin_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    addBoardCard({
-      id,
-      sourceId,
-      kind,
-      title,
-      body: '',
-      color: 'cream',
-      x: pos.x,
-      y: pos.y,
-    });
-    setSelectedCardId(id);
-  };
-
   const handleCardClickInLinkMode = (cardId: string) => {
     if (!isLinkMode) return;
     if (!linkSourceId) {
@@ -586,15 +550,6 @@ export function InvestigationBoard() {
           </button>
         </div>
 
-        {/* Hidden Image File Input */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          style={{ display: 'none' }}
-          onChange={handleImageUpload}
-        />
-
         {/* Main Row: Dark Corkboard Canvas + Docked Bloco de Notas */}
         <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
           {/* Infinite Corkboard Canvas */}
@@ -643,10 +598,10 @@ export function InvestigationBoard() {
                     color: '#e6e2d3',
                   }}
                 >
-                  Use a barra à esquerda para fixar <strong>Notas Adesivas</strong>,{' '}
-                  <strong>Evidências e Envolvidos no caso</strong>, <strong>Desconhecidos (?)</strong>,{' '}
-                  <strong>Imagens</strong> e <strong>Áreas</strong>, ou para abrir o{' '}
-                  <strong>Bloco de Notas</strong> e a <strong>Linha do Tempo</strong>.
+                  Use a barra à esquerda para criar <strong>Notas Adesivas</strong>,{' '}
+                  <strong>Cards Desconhecidos (?)</strong>, <strong>Fotos da Câmera</strong> e{' '}
+                  <strong>Áreas</strong>, ou para abrir o <strong>Bloco de Notas</strong> e a{' '}
+                  <strong>Linha do Tempo</strong>.
                 </div>
               </div>
             )}
@@ -1197,24 +1152,83 @@ export function InvestigationBoard() {
                       </div>
                     </div>
 
-                    {card.kind === 'unknown' && (
-                      <div
-                        style={{
-                          height: 88,
-                          backgroundColor: '#d9d1ba',
-                          border: '1px solid #8c8369',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: 40,
-                          fontWeight: 800,
-                          color: '#991b1b',
-                          flexShrink: 0,
-                        }}
-                      >
-                        ?
-                      </div>
-                    )}
+                    {card.kind === 'unknown' &&
+                      (card.imageUrl ? (
+                        <div
+                          style={{
+                            position: 'relative',
+                            height: 96,
+                            width: '100%',
+                            border: '1px solid #8c8369',
+                            flexShrink: 0,
+                            overflow: 'hidden',
+                            backgroundColor: '#141712',
+                          }}
+                        >
+                          <img
+                            src={card.imageUrl}
+                            alt={card.title}
+                            draggable={false}
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                              imageRendering: 'pixelated',
+                              display: 'block',
+                            }}
+                          />
+                          <button
+                            type="button"
+                            title="Trocar foto"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (!isLinkMode) setPhotoPicker({ mode: 'card', cardId: card.id });
+                            }}
+                            style={{
+                              position: 'absolute',
+                              right: 4,
+                              bottom: 4,
+                              border: '1px solid #d9b44a',
+                              background: 'rgba(20, 23, 18, 0.85)',
+                              color: '#fef08a',
+                              cursor: 'pointer',
+                              fontSize: 11,
+                              lineHeight: 1,
+                              padding: '3px 4px',
+                            }}
+                          >
+                            📷
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          title="Clique para colocar uma foto"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (!isLinkMode) setPhotoPicker({ mode: 'card', cardId: card.id });
+                          }}
+                          style={{
+                            height: 88,
+                            backgroundColor: '#d9d1ba',
+                            border: '1px dashed #8c8369',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 2,
+                            color: '#991b1b',
+                            flexShrink: 0,
+                            cursor: isLinkMode ? 'crosshair' : 'pointer',
+                            padding: 0,
+                          }}
+                        >
+                          <span style={{ fontSize: 38, fontWeight: 800, lineHeight: 1 }}>?</span>
+                          <span style={{ fontSize: 9, fontFamily: 'monospace', color: '#5c5441' }}>
+                            clique p/ foto
+                          </span>
+                        </button>
+                      ))}
 
                     {card.kind === 'suspect' && (
                       <div
@@ -1239,6 +1253,7 @@ export function InvestigationBoard() {
                           height: 102,
                           objectFit: 'cover',
                           border: '1px solid #8c8369',
+                          imageRendering: 'pixelated',
                           display: 'block',
                           flexShrink: 0,
                         }}
@@ -1393,16 +1408,6 @@ export function InvestigationBoard() {
                     },
                   },
                   {
-                    id: 'pin',
-                    icon: '📌',
-                    title: 'Fixar Evidência ou Envolvido no caso',
-                    active: openTool === 'pin',
-                    onClick: () => {
-                      setOpenTool((t) => (t === 'pin' ? 'none' : 'pin'));
-                      setIsLinkMode(false);
-                    },
-                  },
-                  {
                     id: 'unknown',
                     icon: '?',
                     title: 'Card Desconhecido (?)',
@@ -1412,9 +1417,13 @@ export function InvestigationBoard() {
                   {
                     id: 'image',
                     icon: '📷',
-                    title: 'Adicionar Imagem do PC',
-                    active: false,
-                    onClick: () => fileInputRef.current?.click(),
+                    title: 'Fotos da Câmera',
+                    active: photoPicker?.mode === 'new',
+                    onClick: () => {
+                      setOpenTool('none');
+                      setIsLinkMode(false);
+                      setPhotoPicker({ mode: 'new' });
+                    },
                   },
                   {
                     id: 'frame',
@@ -1509,6 +1518,29 @@ export function InvestigationBoard() {
                   />
                 )}
               </button>
+
+              {inspectModal && (
+                <button
+                  type="button"
+                  title="Item em Exame"
+                  onClick={() => setIsInspectPanelHidden((v) => !v)}
+                  className="pp-bevel-btn"
+                  style={{
+                    width: 38,
+                    height: 38,
+                    fontSize: 16,
+                    fontWeight: 700,
+                    backgroundColor: isInspectPanelOpen ? '#5c5228' : '#32372e',
+                    borderColor: isInspectPanelOpen ? '#d9b44a' : '#151813',
+                    color: '#e6e2d3',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  📄
+                </button>
+              )}
             </div>
 
             {/* Sticky-Note Pad Popover */}
@@ -1566,96 +1598,6 @@ export function InvestigationBoard() {
                       </button>
                     );
                   })}
-                </div>
-              </div>
-            )}
-
-            {/* Pin Evidence / Envolvidos no caso Popover */}
-            {openTool === 'pin' && (
-              <div
-                data-board-ui="true"
-                className="pp-panel"
-                style={{
-                  position: 'absolute',
-                  left: 72,
-                  top: 94,
-                  zIndex: 12,
-                  padding: 12,
-                  width: 315,
-                  maxHeight: '72%',
-                  overflowY: 'auto',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8,
-                }}
-              >
-                <div style={{ fontSize: 10.5, fontWeight: 700, color: '#d9b44a' }}>
-                  ENVOLVIDOS NO CASO
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                  {statements.map((stmt) => {
-                    const pinned = pinnedSourceIds.has(stmt.id);
-                    return (
-                      <button
-                        key={stmt.id}
-                        type="button"
-                        disabled={pinned}
-                        onClick={() =>
-                          handlePinClueOrPerson(stmt.id, 'suspect', stmt.author)
-                        }
-                        className="pp-bevel-btn"
-                        style={{
-                          textAlign: 'left',
-                          padding: '6px 9px',
-                          fontSize: 11,
-                          opacity: pinned ? 0.45 : 1,
-                          cursor: pinned ? 'default' : 'pointer',
-                        }}
-                      >
-                        {pinned ? '✓ ' : '+ '}
-                        {stmt.author} ({stmt.role})
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div style={{ fontSize: 10.5, fontWeight: 700, color: '#7dd3fc', marginTop: 6 }}>
-                  EVIDÊNCIAS COLETADAS ({collectedClues.length})
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                  {collectedClues.map((clue) => {
-                    const pinned = pinnedSourceIds.has(clue.id);
-                    return (
-                      <button
-                        key={clue.id}
-                        type="button"
-                        disabled={pinned}
-                        onClick={() =>
-                          handlePinClueOrPerson(
-                            clue.id,
-                            'clue',
-                            clue.title
-                          )
-                        }
-                        className="pp-bevel-btn"
-                        style={{
-                          textAlign: 'left',
-                          padding: '6px 9px',
-                          fontSize: 11,
-                          opacity: pinned ? 0.45 : 1,
-                          cursor: pinned ? 'default' : 'pointer',
-                        }}
-                      >
-                        {pinned ? '✓ ' : '+ '}
-                        {clue.title}
-                      </button>
-                    );
-                  })}
-                  {collectedClues.length === 0 && (
-                    <span style={{ fontSize: 11, color: '#9ca3af' }}>
-                      Nenhuma evidência coletada ainda.
-                    </span>
-                  )}
                 </div>
               </div>
             )}
@@ -1760,6 +1702,79 @@ export function InvestigationBoard() {
               </button>
             </div>
           </div>
+
+          {isInspectPanelOpen && inspectModal && (
+            <div
+              data-board-ui="true"
+              style={{
+                width: 340,
+                flexShrink: 0,
+                backgroundColor: '#262a23',
+                borderLeft: '3px solid #3f443a',
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <div
+                style={{
+                  padding: '8px 12px',
+                  backgroundColor: '#1a1d18',
+                  borderBottom: '2px solid #3f443a',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                  <span style={{ fontSize: 11.5, fontWeight: 700, color: '#d9b44a' }}>
+                    EM EXAME
+                  </span>
+                  {inspectMeta && (
+                    <span style={{ fontSize: 10.5, fontWeight: 700, color: inspectMeta.color }}>
+                      · {inspectMeta.label}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsInspectPanelHidden(true)}
+                  className="pp-bevel-btn"
+                  style={{ padding: '2px 7px', fontSize: 11, fontWeight: 700 }}
+                >
+                  ×
+                </button>
+              </div>
+
+              <div
+                style={{
+                  flex: 1,
+                  overflowY: 'auto',
+                  padding: 12,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                }}
+              >
+                <div style={{ fontSize: 15, fontWeight: 700, color: '#fef08a', lineHeight: 1.3 }}>
+                  {inspectModal.title}
+                </div>
+                {inspectModal.document && <CluePaper document={inspectModal.document} />}
+                {inspectModal.description && (
+                  <div
+                    style={{
+                      fontSize: 12.5,
+                      lineHeight: 1.5,
+                      color: '#e6e2d3',
+                      whiteSpace: 'pre-wrap',
+                    }}
+                  >
+                    {inspectModal.description}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {isTimelineOpen && <CaseTimeline onClose={() => setSidePanel('none')} />}
 
@@ -1923,6 +1938,51 @@ export function InvestigationBoard() {
               />
             )}
 
+            {expandedCard.kind === 'unknown' && (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                {expandedCard.imageUrl ? (
+                  <img
+                    src={expandedCard.imageUrl}
+                    alt={expandedCard.title}
+                    style={{
+                      width: '100%',
+                      maxWidth: 440,
+                      maxHeight: '45vh',
+                      objectFit: 'contain',
+                      border: '2px solid #575b4f',
+                      backgroundColor: '#141712',
+                      imageRendering: 'pixelated',
+                    }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: 170,
+                      height: 170,
+                      backgroundColor: '#d9d1ba',
+                      border: '2px solid #575b4f',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 64,
+                      fontWeight: 800,
+                      color: '#991b1b',
+                    }}
+                  >
+                    ?
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPhotoPicker({ mode: 'card', cardId: expandedCard.id })}
+                  className="pp-bevel-btn"
+                  style={{ padding: '5px 12px', fontSize: 11.5, fontWeight: 700 }}
+                >
+                  📷 Escolher / Trocar Foto
+                </button>
+              </div>
+            )}
+
             {expandedCard.kind === 'suspect' && (
               <div
                 style={{
@@ -1946,6 +2006,7 @@ export function InvestigationBoard() {
                   objectFit: 'contain',
                   border: '2px solid #3f443a',
                   backgroundColor: '#141712',
+                  imageRendering: 'pixelated',
                 }}
               />
             )}
@@ -2022,6 +2083,244 @@ export function InvestigationBoard() {
           </div>
         </div>
       )}
+
+      {/* Camera Photo Gallery Modal (import new card or assign to ? card) */}
+      {photoPicker !== null && (() => {
+        const targetCard =
+          photoPicker.mode === 'card'
+            ? boardCards.find((c) => c.id === photoPicker.cardId) ?? null
+            : null;
+        if (photoPicker.mode === 'card' && !targetCard) return null;
+        const orderedPhotos = [...cameraPhotos].reverse();
+        const headerTitle =
+          photoPicker.mode === 'new'
+            ? `FOTOS DA CÂMERA (${cameraPhotos.length})`
+            : 'ESCOLHER FOTO PARA O CARD';
+        return (
+          <div
+            data-board-ui="true"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 46,
+              background: 'rgba(6, 8, 6, 0.88)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 20,
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              setPhotoPicker(null);
+            }}
+          >
+            <div
+              className="pp-panel"
+              style={{
+                width: '100%',
+                maxWidth: 680,
+                maxHeight: '86vh',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+                color: '#e6e2d3',
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                style={{
+                  padding: '10px 14px',
+                  backgroundColor: '#1a1d18',
+                  borderBottom: '2px solid #3f443a',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#d9b44a' }}>
+                  {headerTitle}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPhotoPicker(null)}
+                  className="pp-bevel-btn"
+                  style={{ padding: '4px 10px', fontSize: 11.5, fontWeight: 700 }}
+                >
+                  FECHAR
+                </button>
+              </div>
+
+              <div
+                style={{
+                  flex: 1,
+                  overflowY: 'auto',
+                  padding: 14,
+                  minHeight: 160,
+                }}
+              >
+                {orderedPhotos.length === 0 ? (
+                  <div
+                    style={{
+                      border: '1px dashed #575b4f',
+                      backgroundColor: '#141712',
+                      padding: 24,
+                      textAlign: 'center',
+                      fontSize: 12.5,
+                      lineHeight: 1.55,
+                      color: '#cbd5e1',
+                    }}
+                  >
+                    Nenhuma foto tirada ainda.<br />
+                    Segure o botão direito do mouse na cena para mirar a câmera e clique com o esquerdo para fotografar.
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+                      gap: 10,
+                    }}
+                  >
+                    {orderedPhotos.map((photo) => (
+                      <div
+                        key={photo.id}
+                        style={{
+                          position: 'relative',
+                          backgroundColor: '#e8e1cc',
+                          color: '#1c1a13',
+                          border: '2px solid #7d745a',
+                          padding: 5,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 4,
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (photoPicker.mode === 'new') {
+                              const pos = getDropWorldPos();
+                              const id = `img_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+                              addBoardCard({
+                                id,
+                                kind: 'image',
+                                title: photo.locationName,
+                                body: '',
+                                color: 'cream',
+                                x: pos.x,
+                                y: pos.y,
+                                imageUrl: photo.dataUrl,
+                              });
+                              setSelectedCardId(id);
+                            } else {
+                              updateBoardCard(photoPicker.cardId, { imageUrl: photo.dataUrl });
+                            }
+                            setPhotoPicker(null);
+                          }}
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            padding: 0,
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            color: 'inherit',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 4,
+                          }}
+                        >
+                          <img
+                            src={photo.dataUrl}
+                            alt={photo.locationName}
+                            style={{
+                              width: '100%',
+                              aspectRatio: '4 / 3',
+                              objectFit: 'cover',
+                              border: '1px solid #8c8369',
+                              imageRendering: 'pixelated',
+                              display: 'block',
+                            }}
+                          />
+                          <span
+                            style={{
+                              fontSize: 10,
+                              fontWeight: 700,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {photo.locationName}
+                          </span>
+                          <span style={{ fontSize: 9.5, color: '#5c5441' }}>{photo.takenAt}</span>
+                        </button>
+                        <button
+                          type="button"
+                          title="Excluir foto"
+                          onClick={() => removeCameraPhoto(photo.id)}
+                          style={{
+                            position: 'absolute',
+                            top: 8,
+                            right: 8,
+                            width: 18,
+                            height: 18,
+                            border: '1px solid #7f1d1d',
+                            backgroundColor: 'rgba(20, 23, 18, 0.85)',
+                            color: '#fca5a5',
+                            fontSize: 12,
+                            fontWeight: 700,
+                            lineHeight: 1,
+                            cursor: 'pointer',
+                            padding: 0,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {photoPicker.mode === 'card' && targetCard?.imageUrl && (
+                <div
+                  style={{
+                    padding: '10px 14px',
+                    backgroundColor: '#1a1d18',
+                    borderTop: '2px solid #3f443a',
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    alignItems: 'center',
+                    gap: 10,
+                    flexShrink: 0,
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateBoardCard(photoPicker.cardId, { imageUrl: undefined });
+                      setPhotoPicker(null);
+                    }}
+                    className="pp-bevel-btn"
+                    style={{
+                      padding: '6px 12px',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      color: '#fca5a5',
+                    }}
+                  >
+                    Remover foto
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

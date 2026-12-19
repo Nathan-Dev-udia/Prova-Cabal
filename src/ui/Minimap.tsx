@@ -5,6 +5,7 @@ import {
   ROAD_HALF_WIDTH,
   STREET_BUILDINGS,
   STREET_PROPS,
+  STREET_WORLD_BOUNDS,
   VERTICAL_ROADS,
 } from '../game/scenes/sceneData';
 import { computeRoadRoute } from '../game/street/roadNavigation';
@@ -43,32 +44,34 @@ export function Minimap() {
       ctx.fillStyle = '#0b121c';
       ctx.fillRect(0, 0, MAP_SIZE, MAP_SIZE);
 
-      // Núcleos dos 6 quarteirões
-      ctx.fillStyle = '#1b2636';
+      // Núcleos dos quarteirões (parque em verde)
       for (const b of CITY_BLOCK_CORES) {
+        ctx.fillStyle = b.kind === 'park' ? '#143322' : '#1b2636';
         ctx.fillRect(toX(b.minX), toY(b.minZ), (b.maxX - b.minX) * scale, (b.maxZ - b.minZ) * scale);
       }
 
       // Ruas horizontais e transversais
       ctx.fillStyle = '#293548';
+      const worldW = STREET_WORLD_BOUNDS.maxX - STREET_WORLD_BOUNDS.minX;
+      const worldD = STREET_WORLD_BOUNDS.maxZ - STREET_WORLD_BOUNDS.minZ;
       const roadW = ROAD_HALF_WIDTH * 2 * scale;
       for (const rz of HORIZONTAL_ROADS) {
-        ctx.fillRect(toX(-94), toY(rz - ROAD_HALF_WIDTH), 188 * scale, roadW);
+        ctx.fillRect(toX(STREET_WORLD_BOUNDS.minX), toY(rz - ROAD_HALF_WIDTH), worldW * scale, roadW);
       }
       for (const rx of VERTICAL_ROADS) {
-        ctx.fillRect(toX(rx - ROAD_HALF_WIDTH), toY(-50), roadW, 100 * scale);
+        ctx.fillRect(toX(rx - ROAD_HALF_WIDTH), toY(STREET_WORLD_BOUNDS.minZ), roadW, worldD * scale);
       }
 
       // Faixas tracejadas amarelas
       ctx.fillStyle = 'rgba(202, 138, 4, 0.7)';
       for (const rz of HORIZONTAL_ROADS) {
-        for (let wx = -86; wx <= 86; wx += 5.5) {
+        for (let wx = STREET_WORLD_BOUNDS.minX + 8; wx <= STREET_WORLD_BOUNDS.maxX - 8; wx += 5.5) {
           if (VERTICAL_ROADS.some((rx) => Math.abs(wx - rx) < ROAD_HALF_WIDTH + 1.8)) continue;
           ctx.fillRect(toX(wx - 1.2), toY(rz) - 0.5, 2.4 * scale, 1);
         }
       }
       for (const rx of VERTICAL_ROADS) {
-        for (let wz = -42; wz <= 42; wz += 5.5) {
+        for (let wz = STREET_WORLD_BOUNDS.minZ + 8; wz <= STREET_WORLD_BOUNDS.maxZ - 8; wz += 5.5) {
           if (HORIZONTAL_ROADS.some((rz) => Math.abs(wz - rz) < ROAD_HALF_WIDTH + 1.8)) continue;
           ctx.fillRect(toX(rx) - 0.5, toY(wz - 1.2), 1, 2.4 * scale);
         }
@@ -126,10 +129,16 @@ export function Minimap() {
         const len = (car.kind === 'hatch' ? 3.7 : 4.2) * scale;
         ctx.fillRect(toX(car.x) - len * 0.5, toY(car.z) - 0.9 * scale, len, 1.8 * scale);
       }
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(toX(STREET_PROPS.policeSedan.x) - 2.1 * scale, toY(STREET_PROPS.policeSedan.z) - 0.9 * scale, 4.2 * scale, 1.8 * scale);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(toX(STREET_PROPS.policeVan.x) - 2.3 * scale, toY(STREET_PROPS.policeVan.z) - 1.0 * scale, 4.6 * scale, 2.0 * scale);
+      const activeCaseId = useGameStore.getState().activeCaseId;
+      if (activeCaseId === 'case_01') {
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(toX(STREET_PROPS.policeSedan.x) - 2.1 * scale, toY(STREET_PROPS.policeSedan.z) - 0.9 * scale, 4.2 * scale, 1.8 * scale);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(toX(STREET_PROPS.policeVan.x) - 2.3 * scale, toY(STREET_PROPS.policeVan.z) - 1.0 * scale, 4.6 * scale, 2.0 * scale);
+      } else if (activeCaseId === 'case_prologo') {
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(toX(-8.5) - 2.1 * scale, toY(3.5) - 0.9 * scale, 4.2 * scale, 1.8 * scale);
+      }
 
       // Carro do jogador quando estacionado
       if (!streetMapState.isDriving) {

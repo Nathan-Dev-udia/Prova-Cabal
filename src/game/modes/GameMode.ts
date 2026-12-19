@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { TimeOfDay } from '../../store/useGameStore';
+import type { EquippedTool, TimeOfDay } from '../../store/useGameStore';
 import type { Interactable } from '../types';
 
 export interface ModeFrame {
@@ -9,6 +9,7 @@ export interface ModeFrame {
   /** Falso com modal aberto, em transição ou (na 1ª pessoa) sem o mouse capturado. */
   canAct: boolean;
   flashlightOn: boolean;
+  equippedTool: EquippedTool;
   timeOfDay: TimeOfDay;
 }
 

@@ -10,8 +10,10 @@ import type {
   CctvConfig,
   ClueCategory,
   ClueDocument,
+  DispatchSms,
   InfopolRecord,
   PcConfig,
+  SmsKind,
   TimelineEvent,
   WarrantConfig,
 } from '../game/caseTypes';
@@ -26,6 +28,13 @@ export type PostItColor = 'yellow' | 'blue' | 'orange' | 'pink' | 'cream';
 export type TimeOfDay = 'dusk' | 'day' | 'night';
 /** 'street': rua vista de cima. 'fp': interior em primeira pessoa. */
 export type ViewMode = 'street' | 'fp';
+export type EquippedTool = 'none' | 'flashlight' | 'camera' | 'blacklight';
+export const EQUIPPED_TOOL_ORDER: readonly EquippedTool[] = [
+  'none',
+  'flashlight',
+  'camera',
+  'blacklight',
+];
 
 export interface BoardCard {
   id: string;
@@ -69,6 +78,24 @@ export interface PhoneEmail {
   body: string;
   isRead: boolean;
   attachments?: CaseEmailAttachment[];
+}
+
+export interface PhoneSms {
+  id: string;
+  sender: string;
+  time: string;
+  address: string;
+  body: string;
+  kind: SmsKind;
+  waypoint?: MapWaypoint;
+  isRead: boolean;
+}
+
+export interface CameraPhoto {
+  id: string;
+  dataUrl: string;
+  locationName: string;
+  takenAt: string;
 }
 
 /** Opção escolhida em cada campo do pedido (id do campo -> id da opção). */
@@ -134,6 +161,7 @@ interface CaseInitPayload {
   infopolRecords: InfopolRecord[];
   dossierAttachments: CaseEmailAttachment[];
   emails: CaseEmail[];
+  dispatchSms?: DispatchSms;
   warrantConfig: WarrantConfig | null;
 }
 
@@ -154,6 +182,11 @@ interface GameState {
   musicVolume: number;
   sfxVolume: number;
   isFlashlightOn: boolean;
+  equippedTool: EquippedTool;
+  isCameraAiming: boolean;
+  isCameraViewfinderReady: boolean;
+  cameraFlashSeq: number;
+  cameraPhotos: CameraPhoto[];
   isMusicMuted: boolean;
   isDriving: boolean;
   timeOfDay: TimeOfDay;
@@ -169,6 +202,7 @@ interface GameState {
   policeReport: string;
   statements: CaseStatement[];
   phoneEmails: PhoneEmail[];
+  phoneSms: PhoneSms[];
   collectedClues: CaseClue[];
   /** Fotos tiradas durante o exame, por id da pista. */
   cluePhotos: Record<string, string>;
@@ -181,6 +215,8 @@ interface GameState {
   pendingEmails: CaseEmail[];
   /** Último e-mail recebido, para o aviso no HUD. */
   emailNotice: { id: string; sender: string; subject: string } | null;
+  /** Último SMS recebido, para o aviso no HUD. */
+  smsNotice: { id: string; sender: string; address: string; preview: string; kind: SmsKind } | null;
   warrantConfig: WarrantConfig | null;
   warrantResult: WarrantEvaluation | null;
   boardCards: BoardCard[];
@@ -210,7 +246,14 @@ interface GameState {
   setSfxVolume: (volume: number) => void;
   resetOptions: () => void;
   toggleFlashlight: () => void;
+  toggleToolLight: () => void;
   setFlashlight: (on: boolean) => void;
+  setEquippedTool: (tool: EquippedTool) => void;
+  cycleEquippedTool: (dir: 1 | -1) => void;
+  setCameraAiming: (isCameraAiming: boolean) => void;
+  setCameraViewfinderReady: (ready: boolean) => void;
+  addCameraPhoto: (photo: Omit<CameraPhoto, 'id'>) => void;
+  removeCameraPhoto: (id: string) => void;
   toggleMusicMuted: () => void;
   setDriving: (isDriving: boolean) => void;
   cycleTimeOfDay: () => void;
@@ -224,8 +267,10 @@ interface GameState {
   addTimelineEvents: (events: TimelineEvent[]) => void;
   unlockPc: (clue?: CaseClue, timelineEvents?: TimelineEvent[]) => void;
   markPhoneEmailRead: (id: string) => void;
+  markSmsRead: (id: string) => void;
   openEmailAttachment: (attachment: CaseEmailAttachment) => void;
   dismissEmailNotice: () => void;
+  dismissSmsNotice: () => void;
   addTimelineNote: (note: Omit<TimelineNote, 'id'>) => void;
   updateTimelineNote: (id: string, patch: Partial<TimelineNote>) => void;
   removeTimelineNote: (id: string) => void;
@@ -367,18 +412,24 @@ export const useGameStore = create<GameState>((set, get) => ({
   musicVolume: initialSettings.musicVolume,
   sfxVolume: initialSettings.sfxVolume,
   isFlashlightOn: false,
+  equippedTool: 'none',
+  isCameraAiming: false,
+  isCameraViewfinderReady: false,
+  cameraFlashSeq: 0,
+  cameraPhotos: [],
   isMusicMuted: readInitialMusicMuted(),
   isDriving: false,
   timeOfDay: 'dusk',
   activeModal: null,
   pcUnlocked: false,
-  activeCaseId: 'case_01',
+  activeCaseId: 'case_prologo',
   requestedCaseId: null,
   caseTitle: '',
   caseSummary: '',
   policeReport: '',
   statements: [],
   phoneEmails: [],
+  phoneSms: [],
   collectedClues: [],
   cluePhotos: {},
   timeline: [],
@@ -386,6 +437,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   infopolRecords: [],
   pendingEmails: [],
   emailNotice: null,
+  smsNotice: null,
   warrantConfig: null,
   warrantResult: null,
   boardCards: [],
@@ -409,7 +461,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       return {
         isNotebookOpen: next,
         isMapOpen: next ? false : state.isMapOpen,
-        activeModal: next ? null : state.activeModal,
+        smsNotice: next ? null : state.smsNotice,
+        activeModal: next
+          ? state.isBoardOpen && state.activeModal?.type === 'inspect'
+            ? state.activeModal
+            : null
+          : state.activeModal,
       };
     }),
 
@@ -417,7 +474,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     set((state) => ({
       isNotebookOpen,
       isMapOpen: isNotebookOpen ? false : state.isMapOpen,
-      activeModal: isNotebookOpen ? null : state.activeModal,
+      smsNotice: isNotebookOpen ? null : state.smsNotice,
+      activeModal: isNotebookOpen
+        ? state.isBoardOpen && state.activeModal?.type === 'inspect'
+          ? state.activeModal
+          : null
+        : state.activeModal,
     })),
 
   toggleBoard: () =>
@@ -426,7 +488,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       return {
         isBoardOpen: next,
         isMapOpen: next ? false : state.isMapOpen,
-        activeModal: next ? null : state.activeModal,
+        activeModal: next
+          ? state.activeModal?.type === 'inspect'
+            ? state.activeModal
+            : null
+          : state.activeModal,
       };
     }),
 
@@ -434,7 +500,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     set((state) => ({
       isBoardOpen,
       isMapOpen: isBoardOpen ? false : state.isMapOpen,
-      activeModal: isBoardOpen ? null : state.activeModal,
+      activeModal: isBoardOpen
+        ? state.activeModal?.type === 'inspect'
+          ? state.activeModal
+          : null
+        : state.activeModal,
     })),
 
   toggleMap: () =>
@@ -535,8 +605,72 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({ ...DEFAULT_SETTINGS });
   },
 
-  toggleFlashlight: () => set((state) => ({ isFlashlightOn: !state.isFlashlightOn })),
-  setFlashlight: (isFlashlightOn) => set({ isFlashlightOn }),
+  toggleFlashlight: () =>
+    set((state) => {
+      if (state.viewMode === 'fp') {
+        const nextTool: EquippedTool = state.equippedTool === 'flashlight' ? 'none' : 'flashlight';
+        return {
+          equippedTool: nextTool,
+          isFlashlightOn: nextTool === 'flashlight',
+          isCameraAiming: false,
+          isCameraViewfinderReady: false,
+        };
+      }
+      return { isFlashlightOn: !state.isFlashlightOn };
+    }),
+  toggleToolLight: () =>
+    set((state) =>
+      state.equippedTool === 'flashlight' || state.equippedTool === 'blacklight'
+        ? { isFlashlightOn: !state.isFlashlightOn }
+        : state
+    ),
+  setFlashlight: (isFlashlightOn) =>
+    set((state) => ({
+      isFlashlightOn,
+      ...(isFlashlightOn && state.equippedTool === 'none'
+        ? { equippedTool: 'flashlight' as EquippedTool }
+        : {}),
+    })),
+  setEquippedTool: (tool) =>
+    set((state) => ({
+      equippedTool: tool,
+      isFlashlightOn: tool === 'flashlight' || tool === 'blacklight',
+      isCameraAiming: tool === 'camera' ? state.isCameraAiming : false,
+      isCameraViewfinderReady: tool === 'camera' ? state.isCameraViewfinderReady : false,
+    })),
+  cycleEquippedTool: (dir) =>
+    set((state) => {
+      const idx = EQUIPPED_TOOL_ORDER.indexOf(state.equippedTool);
+      const next =
+        EQUIPPED_TOOL_ORDER[(idx + dir + EQUIPPED_TOOL_ORDER.length) % EQUIPPED_TOOL_ORDER.length];
+      return {
+        equippedTool: next,
+        isFlashlightOn: next === 'flashlight' || next === 'blacklight',
+        isCameraAiming: next === 'camera' ? state.isCameraAiming : false,
+        isCameraViewfinderReady: next === 'camera' ? state.isCameraViewfinderReady : false,
+      };
+    }),
+  setCameraAiming: (isCameraAiming) =>
+    set((state) => ({
+      isCameraAiming,
+      isCameraViewfinderReady: isCameraAiming ? state.isCameraViewfinderReady : false,
+    })),
+  setCameraViewfinderReady: (isCameraViewfinderReady) => set({ isCameraViewfinderReady }),
+  addCameraPhoto: (photo) =>
+    set((state) => ({
+      cameraPhotos: [
+        ...state.cameraPhotos,
+        {
+          ...photo,
+          id: `cam_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        },
+      ],
+      cameraFlashSeq: state.cameraFlashSeq + 1,
+    })),
+  removeCameraPhoto: (id) =>
+    set((state) => ({
+      cameraPhotos: state.cameraPhotos.filter((p) => p.id !== id),
+    })),
   toggleMusicMuted: () =>
     set((state) => {
       const next = !state.isMusicMuted;
@@ -603,6 +737,21 @@ export const useGameStore = create<GameState>((set, get) => ({
       },
     ];
 
+    const initialSms: PhoneSms[] = data.dispatchSms
+      ? [
+          {
+            id: 'sms_dispatch',
+            sender: data.dispatchSms.sender,
+            time: data.dispatchSms.time,
+            address: data.dispatchSms.address,
+            body: data.dispatchSms.preview,
+            kind: data.dispatchSms.kind ?? 'mission',
+            waypoint: data.dispatchSms.waypoint,
+            isRead: false,
+          },
+        ]
+      : [];
+
     set({
       activeCaseId: data.id,
       caseTitle: data.title,
@@ -610,11 +759,21 @@ export const useGameStore = create<GameState>((set, get) => ({
       policeReport: data.policeReport,
       statements: data.statements,
       phoneEmails: initialEmails,
+      phoneSms: initialSms,
       timeline: data.initialTimeline,
       infopolRecords: data.infopolRecords,
       timelineNotes: [],
       pendingEmails: data.emails,
       emailNotice: null,
+      smsNotice: data.dispatchSms
+        ? {
+            id: 'sms_dispatch',
+            sender: data.dispatchSms.sender,
+            address: data.dispatchSms.address,
+            preview: data.dispatchSms.preview,
+            kind: data.dispatchSms.kind ?? 'mission',
+          }
+        : null,
       warrantConfig: data.warrantConfig,
       warrantResult: null,
       boardCards: [],
@@ -625,6 +784,11 @@ export const useGameStore = create<GameState>((set, get) => ({
       mapWaypoint: null,
       collectedClues: [],
       cluePhotos: {},
+      equippedTool: 'none',
+      isCameraAiming: false,
+      isCameraViewfinderReady: false,
+      cameraFlashSeq: 0,
+      cameraPhotos: [],
       activeModal: null,
       pcUnlocked: false,
     });
@@ -654,6 +818,13 @@ export const useGameStore = create<GameState>((set, get) => ({
       ),
     })),
 
+  markSmsRead: (id) =>
+    set((state) => ({
+      phoneSms: state.phoneSms.map((m) =>
+        m.id === id ? { ...m, isRead: true } : m
+      ),
+    })),
+
   openEmailAttachment: (attachment) =>
     set((state) => ({
       ...registerClues(state, attachment.clue ? [attachment.clue] : []),
@@ -661,6 +832,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     })),
 
   dismissEmailNotice: () => set({ emailNotice: null }),
+  dismissSmsNotice: () => set({ smsNotice: null }),
 
   addTimelineNote: (note) =>
     set((state) => ({
